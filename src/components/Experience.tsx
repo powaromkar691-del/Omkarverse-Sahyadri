@@ -259,6 +259,46 @@ function EntranceBastions() {
   </group>;
 }
 
+
+function RampartWalls() {
+  const wallRuns = [-11.2, -15.2, -19.2, -23.2];
+  return <group>
+    {[-1, 1].map((side) => <group key={side}>
+      {wallRuns.map((z, run) => <group key={z} position={[side * 5.35, -1.16 + run * .035, z]}>
+        <mesh position={[0, .82, 0]} castShadow receiveShadow>
+          <boxGeometry args={[.72, 1.64, 4.12]} />
+          <meshStandardMaterial color={run % 2 ? "#806b52" : "#8c7559"} roughness={.98} />
+        </mesh>
+        <mesh position={[0, 1.68, 0]} castShadow>
+          <boxGeometry args={[.94, .16, 4.28]} />
+          <meshStandardMaterial color="#b0926d" roughness={.96} />
+        </mesh>
+        {[-1.72, -.58, .58, 1.72].map((zOffset, i) => <mesh key={zOffset} position={[0, 1.94, zOffset]} castShadow>
+          <boxGeometry args={[.9, .42, .58]} />
+          <meshStandardMaterial color={i % 2 ? "#927958" : "#a18461"} roughness={.98} />
+        </mesh>)}
+        {[-1, 1].map((zOffset) => <mesh key={zOffset} position={[side * .39, .68, zOffset * 1.55]}>
+          <boxGeometry args={[.06, .9, .08]} />
+          <meshStandardMaterial color="#5d4935" roughness={1} />
+        </mesh>)}
+      </group>)}
+    </group>)}
+  </group>;
+}
+
+function StoneSteps() {
+  return <group>
+    {Array.from({ length: 5 }, (_, i) => <mesh key={i} position={[0, -1.04 + i * .075, -8.15 - i * .72]} castShadow receiveShadow>
+      <boxGeometry args={[4.25, .16, .78]} />
+      <meshStandardMaterial color={i % 2 ? "#9b8467" : "#88745b"} roughness={1} />
+    </mesh>)}
+    {[-1, 1].map((side) => <group key={side} position={[side * 2.34, -1.02, -9.55]}>
+      <mesh position={[0, .28, 0]} castShadow><boxGeometry args={[.3, .56, 4.4]} /><meshStandardMaterial color="#725d45" roughness={1} /></mesh>
+      <mesh position={[0, .58, 0]}><boxGeometry args={[.42, .12, 4.55]} /><meshStandardMaterial color="#a18461" roughness={.98} /></mesh>
+    </group>)}
+  </group>;
+}
+
 function SahyadriTree({ position, scale = 1 }: { position: [number, number, number]; scale?: number }) {
   return <group position={position} scale={scale}>
     <mesh position={[0, .85, 0]} castShadow><cylinderGeometry args={[.12, .2, 1.7, 7]} /><meshStandardMaterial color="#59432f" roughness={1} /></mesh>
@@ -279,6 +319,8 @@ function World({ controls, onNear }: { controls: Controls; onNear: (slug: string
     <Terrain />
     <StoneTrail />
     <EntranceBastions />
+    <RampartWalls />
+    <StoneSteps />
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.17, -7]}><planeGeometry args={[4.8, 45]} /><meshStandardMaterial color="#8b7458" roughness={1} /></mesh>
     <Ridge position={[-8, .2, -11]} scale={[5, 7, 4]} color="#314b3b" />
     <Ridge position={[-4, -.1, -17]} scale={[4, 5, 3]} color="#3c5541" />
