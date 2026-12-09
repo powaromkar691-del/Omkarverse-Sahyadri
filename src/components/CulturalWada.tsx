@@ -172,6 +172,51 @@ function CourtyardWell() {
   </group>;
 }
 
+function WadaSeating() {
+  return <group position={[2.55, .08, 1.45]}>
+    <mesh position={[0, .52, 0]} castShadow receiveShadow><boxGeometry args={[2.15, .16, .48]} /><meshStandardMaterial color="#795338" roughness={.9} /></mesh>
+    <mesh position={[0, .66, -.18]} castShadow><boxGeometry args={[2.15, .42, .12]} /><meshStandardMaterial color="#67452f" roughness={.92} /></mesh>
+    {[-.86, .86].map((x) => <group key={x} position={[x, .24, 0]}>
+      {[-.16, .16].map((z) => <mesh key={z} position={[0, 0, z]} castShadow><boxGeometry args={[.13, .48, .13]} /><meshStandardMaterial color="#503927" roughness={.92} /></mesh>)}
+      <mesh position={[0, -.14, 0]}><boxGeometry args={[.38, .08, .48]} /><meshStandardMaterial color="#62432e" roughness={.94} /></mesh>
+    </group>)}
+    {Array.from({ length: 3 }, (_, index) => <mesh key={index} position={[-.58 + index * .58, .612, .02]}><boxGeometry args={[.42, .012, .34]} /><meshStandardMaterial color={index === 1 ? "#b18a5b" : "#946b45"} roughness={.95} /></mesh>)}
+  </group>;
+}
+
+function EarthenStorage() {
+  return <group position={[-2.85, .08, 2.55]}>
+    {[[-.38, 0, 0, .78], [.42, 0, -.12, .58], [.18, 0, .48, .43]].map(([x, y, z, size], index) => (
+      <group key={index} position={[x, y, z]} scale={size}>
+        <mesh position={[0, .42, 0]} scale={[.48, .62, .48]} castShadow receiveShadow>
+          <sphereGeometry args={[1, 12, 10]} />
+          <meshStandardMaterial color={index === 1 ? "#9a583b" : "#ad6946"} roughness={.97} />
+        </mesh>
+        <mesh position={[0, .82, 0]}><cylinderGeometry args={[.17, .2, .14, 12]} /><meshStandardMaterial color="#704632" roughness={.95} /></mesh>
+        <mesh position={[0, .91, 0]}><torusGeometry args={[.17, .035, 6, 12]} /><meshStandardMaterial color="#c08a61" roughness={.9} /></mesh>
+        <mesh position={[0, .99, 0]}><cylinderGeometry args={[.145, .145, .025, 12]} /><meshStandardMaterial color="#67442f" roughness={.95} /></mesh>
+      </group>
+    ))}
+    <mesh position={[0, .12, 0]}><cylinderGeometry args={[.78, .84, .18, 12]} /><meshStandardMaterial color="#746149" roughness={1} /></mesh>
+  </group>;
+}
+
+function GrainBaskets() {
+  return <group position={[3.05, .08, -2.55]}>
+    {[0, 1].map((index) => <group key={index} position={[index * .72, 0, index * .18]}>
+      <mesh position={[0, .35, 0]} scale={[.46, .5, .46]} castShadow>
+        <sphereGeometry args={[1, 12, 10]} />
+        <meshStandardMaterial color="#a17b4e" roughness={1} />
+      </mesh>
+      {Array.from({ length: 5 }, (_, band) => <mesh key={band} position={[0, .13 + band * .105, 0]} scale={[.43 + Math.sin((band / 4) * Math.PI) * .04, 1, .43 + Math.sin((band / 4) * Math.PI) * .04]}>
+        <torusGeometry args={[1, .018, 5, 16]} />
+        <meshStandardMaterial color="#d0aa72" roughness={1} />
+      </mesh>)}
+      <mesh position={[0, .68, 0]}><torusGeometry args={[.29, .045, 6, 16]} /><meshStandardMaterial color="#c29a64" roughness={.95} /></mesh>
+    </group>)}
+  </group>;
+}
+
 function CourtyardPlant({ position, scale = 1 }: { position: [number, number, number]; scale?: number }) {
   return <group position={position} scale={scale}>
     <mesh position={[0, .16, 0]} castShadow><cylinderGeometry args={[.28, .22, .32, 10]} /><meshStandardMaterial color="#9b6040" roughness={.96} /></mesh>
@@ -219,6 +264,9 @@ export function CulturalWada({ position = [14, -1.15, -35] }: { position?: [numb
     <VillageApproach />
     <EntranceToran />
     <CourtyardWell />
+    <WadaSeating />
+    <EarthenStorage />
+    <GrainBaskets />
     <CourtyardPlant position={[-6.15, .04, 2.1]} scale={1.05} />
     <CourtyardPlant position={[6.15, .04, -2.05]} scale={.9} />
     <CourtyardPlant position={[-5.95, .04, -2.35]} scale={.82} />
