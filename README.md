@@ -1,14 +1,14 @@
-# OMKARVERSE: SAHYADRI
+# OMKARVERSE: SAHYADRI — RAIGAD FORT
 
 **Rooted in Heritage. Driven by Curiosity. Built for the Future.**
 
-An immersive portfolio world inspired by the Sahyadri mountains, Maharashtra's forts and Marathi cultural details. The world is fictional and connected for exploration; it is not an exact reconstruction of a historical fort or a historical simulation.
+An immersive portfolio world whose defining historical setting is Raigad Fort, Maharashtra. The experience combines a research-led interpretation of Raigad's documented landmarks with clearly fictional portfolio installations. It is not a surveyed reconstruction or a historical simulation.
 
 ## Current milestone: playable entrance prototype
 
 - Next.js App Router, React and TypeScript
 - Three.js through React Three Fiber and Drei
-- Cinematic Sahyadri-inspired entrance with a stone gateway, twin bastion towers, a stone-paved approach, procedural rolling terrain, roadside trees, mountain silhouettes, saffron flags, atmospheric fog and particles
+- Cinematic Raigad Fort-inspired entrance prototype; its current gateway, bastions and terrain remain procedural greybox elements and are not yet verified architectural reconstructions
 - Procedural horse prototype with idle movement and animated legs
 - Third-person follow camera
 - Keyboard riding controls: **W / A / S / D** or arrow keys to ride and steer, **Shift** to gallop, **Space** to brake, **R** to reset
@@ -20,7 +20,7 @@ An immersive portfolio world inspired by the Sahyadri mountains, Maharashtra's f
 
 The horse and architecture are currently procedural prototypes. They are not final production assets. The terrain is a generated mesh, not a surveyed or historically accurate landscape. Horse movement now samples the procedural terrain height and smoothly adjusts the rider's vertical position. This is basic height-following, not a full physics simulation; robust collision handling, gamepad support and full animation rigs remain future work.
 
-## Run locally
+See `docs/research/raigad-reference-register.md` and `docs/raigad-fort-environment-production-spec.md` for the research baseline and production acceptance rules.\n\n## Run locally
 
 Requirements: Node.js 20.9+ and npm.
 
@@ -41,7 +41,7 @@ npm run typecheck
 
 1. **Foundation and playable entrance** — current milestone; establish the world, movement, camera and first project interaction.
 2. **Horse production asset** — replace the procedural model with a properly rigged, detailed horse and authored gait animations.
-3. **World production** — research fort-specific architecture, then build optimized terrain, walls, gateways, vegetation, trails and environmental details.
+3. **Raigad Fort production** — research the Maha Darwaja approach, Raj Darbar and Nagarkhana Darwaja, Gangasagar Lake, Hirkani Buruj and other documented precincts; then build evidence-led architecture, terrain and trails.
 4. **Project strongholds** — create verified case studies for ProxyAI, Smart Village Management System and Interview Coach.
 5. **Engineering workshop and journey** — present skills, learning milestones and verified achievements.
 6. **Cultural village and final horizon** — add researched Maharashtrian architectural and cultural details, About, resume and contact.
@@ -53,14 +53,14 @@ npm run typecheck
 - Saffron: `#E87522`
 - Antique gold: `#C7A15B`
 - Forest green: `#294737`
-- Deep Sahyadri: `#172D25`
+- Deep fort green: `#172D25`
 - Parchment: `#E9DDC7`
 
 English is the primary interface language, with Marathi names and cultural details added only after verification.
 
 ## Accuracy, licensing and portfolio integrity
 
-Historical references, fort-specific architecture and Marathi text must be researched and checked before publication. Do not invent historical claims or imply that fictional world geography is an exact historical map. Use original, properly licensed or public-domain assets and audio.
+Raigad-specific architecture and Marathi text must be researched and checked against official and scholarly references before publication. The current world coordinates and procedural structures are fictional prototypes. Do not invent historical claims or imply that fictional world geography is an exact historical map. Use original, properly licensed or public-domain assets and audio.
 
 Project descriptions, current status, technologies, screenshots, metrics and achievements must be verified before being presented as facts.
 
