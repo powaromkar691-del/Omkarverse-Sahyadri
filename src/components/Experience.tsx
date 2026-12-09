@@ -440,7 +440,7 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
     if (barrel.current) {
       // Subtle ribcage expansion remains independent of the physics capsule.
       const breath = Math.sin(state.clock.elapsedTime * (absoluteSpeed > .22 ? 3.1 : 1.65)) * .006;
-      barrel.current.scale.y = 1 + breath;
+      barrel.current.scale.set(.36, .34 * (1 + breath), .72);
     }
     const gaitMode = absoluteSpeed < .22 ? "idle" : absoluteSpeed < 2.15 ? "walk" : absoluteSpeed < 4.8 ? "trot" : "gallop";
     const gaitFrequency = gaitMode === "gallop" ? 7.1 : gaitMode === "trot" ? 5.5 : 3.8;
@@ -546,7 +546,7 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
     <group ref={root} position={[0, -1.02, 2]} rotation={[0, 0, 0]} scale={.9}>
     {/* A horizontal barrel and distinct shoulder/haunch masses give the
         silhouette an equine profile instead of a vertical capsule shape. */}
-    <group ref={barrel} position={[0, .99, 0]}>
+    <group ref={barrel} position={[0, .99, 0]} scale={[.36, .34, .72]}>
       <mesh castShadow scale={[1, 1, 1.12]}><sphereGeometry args={[1, 24, 18]} /><meshStandardMaterial color="#493326" roughness={.84} /></mesh>
       <mesh position={[0, -.035, -.48]} scale={[.91, .94, .62]} castShadow><sphereGeometry args={[.43, 18, 14]} /><meshStandardMaterial color="#523a2a" roughness={.84} /></mesh>
       <mesh position={[0, -.025, .49]} scale={[1.02, 1.02, .65]} castShadow><sphereGeometry args={[.42, 18, 14]} /><meshStandardMaterial color="#493326" roughness={.86} /></mesh>
