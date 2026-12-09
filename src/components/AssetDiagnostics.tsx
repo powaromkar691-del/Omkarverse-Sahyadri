@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useProgress } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { EXPERIENCE_ASSETS } from "@/experience/assets/manifest";
@@ -13,27 +13,27 @@ type RendererStats = {
   textures: number;
 };
 
-function RendererTelemetry({ onSample }: { onSample: (stats: RendererStats) => void }) {
+export function RendererTelemetry({ onSample }: { onSample: (stats: RendererStats) => void }) {
   const { gl } = useThree();
-  let elapsed = 0;
-  let frames = 0;
+  const elapsed = useRef(0);
+  const frames = useRef(0);
 
   useFrame((_, delta) => {
     gl.info.autoReset = false;
-    elapsed += Math.min(delta, .1);
-    frames += 1;
-    if (elapsed < 1.5) return;
+    elapsed.current += Math.min(delta, .1);
+    frames.current += 1;
+    if (elapsed.current < 1.5) return;
     const info = gl.info;
     onSample({
-      fps: Math.round(frames / elapsed),
-      calls: Math.round(info.render.calls / frames),
-      triangles: Math.round(info.render.triangles / frames),
+      fps: Math.round(frames.current / elapsed.current),
+      calls: Math.round(info.render.calls / frames.current),
+      triangles: Math.round(info.render.triangles / frames.current),
       geometries: info.memory.geometries,
       textures: info.memory.textures
     });
     info.reset();
-    elapsed = 0;
-    frames = 0;
+    elapsed.current = 0;
+    frames.current = 0;
   });
 
   useEffect(() => () => { gl.info.autoReset = true; }, [gl]);
@@ -45,7 +45,6 @@ export default function AssetDiagnostics() {
   const [enabled, setEnabled] = useState(false);
   const [stats, setStats] = useState<RendererStats | null>(null);
   const { active, progress, loaded, total, item, errors } = useProgress();
-  const onSample = useCallback((next: RendererStats) => setStats(next), []);
 
   useEffect(() => {
     setEnabled(new URLSearchParams(window.location.search).get("diagnostics") === "1");
@@ -76,7 +75,6 @@ export default function AssetDiagnostics() {
         <div className="mt-2 text-[#e9ddc7]/55">{errors.length ? `${errors.length} asset load error(s)` : "No loader errors reported"}</div>
         <div className="mt-3 border-t border-white/10 pt-2 text-[9px] leading-relaxed text-[#e9ddc7]/40">Renderer counters are averaged over each sample window. Geometry and texture counts are resource counts, not GPU VRAM usage.</div>
       </aside>
-      <RendererTelemetry onSample={onSample} />
     </>
   );
 }
