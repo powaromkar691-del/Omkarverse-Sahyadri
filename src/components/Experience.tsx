@@ -673,6 +673,41 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
         <boxGeometry args={[.31, .035, .025]} />
         <meshStandardMaterial color="#c7a15b" metalness={.28} roughness={.62} />
       </mesh>
+      {/* Tailored riding coat: raised collar, front facings, waist belt and hem panels. */}
+      <mesh position={[0, 2.015, -.19]} rotation={[.12, 0, 0]} castShadow>
+        <boxGeometry args={[.19, .105, .035]} />
+        <meshStandardMaterial color="#1d382c" roughness={.88} />
+      </mesh>
+      {[-1, 1].map((side) => <group key={side}>
+        <mesh position={[side * .082, 1.86, -.205]} rotation={[0, 0, side * -.16]} castShadow>
+          <boxGeometry args={[.075, .27, .022]} />
+          <meshStandardMaterial color="#203c2e" roughness={.9} />
+        </mesh>
+        <mesh position={[side * .09, 1.91, -.22]} rotation={[0, 0, side * -.28]}>
+          <boxGeometry args={[.012, .19, .009]} />
+          <meshStandardMaterial color="#c7a15b" metalness={.35} roughness={.58} />
+        </mesh>
+        <mesh position={[side * .13, 1.55, .13]} rotation={[0, 0, side * -.16]} castShadow>
+          <boxGeometry args={[.12, .34, .075]} />
+          <meshStandardMaterial color="#20382c" roughness={.94} />
+        </mesh>
+        <mesh position={[side * .245, 1.29, -.015]} rotation={[0, 0, side * -.38]}>
+          <torusGeometry args={[.087, .012, 6, 14]} />
+          <meshStandardMaterial color="#8e6847" roughness={.9} />
+        </mesh>
+      </group>)}
+      <mesh position={[0, 1.645, -.018]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[.178, .014, 7, 24]} />
+        <meshStandardMaterial color="#493326" roughness={.72} />
+      </mesh>
+      <mesh position={[0, 1.645, -.205]}>
+        <boxGeometry args={[.075, .065, .018]} />
+        <meshStandardMaterial color="#c7a15b" metalness={.68} roughness={.32} />
+      </mesh>
+      <mesh position={[.035, 1.72, -.213]} rotation={[0, 0, -.32]}>
+        <boxGeometry args={[.035, .22, .012]} />
+        <meshStandardMaterial color="#8f3929" roughness={.88} />
+      </mesh>
       {/* Neck and head */}
       <mesh position={[0, 2.13, -.065]} rotation={[.12, 0, 0]} castShadow>
         <cylinderGeometry args={[.105, .13, .22, 12]} />
@@ -691,6 +726,19 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
         <torusGeometry args={[.145, .035, 7, 18]} />
         <meshStandardMaterial color="#d28a43" roughness={.9} />
       </mesh>
+      {/* Overlapping cloth ridges give the pagdi a wrapped, textile profile. */}
+      <mesh position={[0, 2.505, -.075]} rotation={[.08, 0, .12]}>
+        <torusGeometry args={[.112, .026, 6, 20]} />
+        <meshStandardMaterial color="#d17a32" roughness={.97} />
+      </mesh>
+      <mesh position={[0, 2.455, -.145]} rotation={[.18, 0, -.12]}>
+        <torusGeometry args={[.13, .018, 6, 20]} />
+        <meshStandardMaterial color="#9e4a24" roughness={.98} />
+      </mesh>
+      <mesh position={[.105, 2.49, -.085]} rotation={[.1, 0, -.3]}>
+        <capsuleGeometry args={[.018, .11, 4, 8]} />
+        <meshStandardMaterial color="#e19a4c" roughness={.95} />
+      </mesh>
       {/* Bent legs sit beside the saddle and finish at the existing stirrups. */}
       {[-1, 1].map((side) => <group key={side}>
         <mesh ref={(node) => { riderThighs.current[side === -1 ? 0 : 1] = node; }} position={[side * .245, 1.28, -.015]} rotation={[0, 0, side * -.38]} castShadow>
@@ -705,6 +753,14 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
           <boxGeometry args={[.105, .075, .22]} />
           <meshStandardMaterial color="#30231b" roughness={.84} />
         </mesh>
+        <mesh position={[side * .385, .79, -.075]} rotation={[0, 0, side * .08]} castShadow>
+          <sphereGeometry args={[.056, 12, 8]} />
+          <meshStandardMaterial color="#241b16" roughness={.76} />
+        </mesh>
+        <mesh position={[side * .385, .835, .015]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[.049, .009, 5, 12]} />
+          <meshStandardMaterial color="#8f6a43" roughness={.72} />
+        </mesh>
         {/* Sleeves and forearms reach forward toward the reins. */}
         <mesh position={[side * .235, 1.91, -.25]} rotation={[.38, 0, side * -.22]} castShadow>
           <capsuleGeometry args={[.075, .28, 6, 10]} />
@@ -716,8 +772,13 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
         </mesh>
         <mesh position={[side * .16, 1.76, -.57]} castShadow>
           <sphereGeometry args={[.065, 10, 8]} />
-          <meshStandardMaterial color="#a97855" roughness={.92} />
+          <meshStandardMaterial color="#493326" roughness={.82} />
         </mesh>
+        {/* Small articulated finger forms wrap around the rein line. */}
+        {[-1, 0, 1].map((finger) => <mesh key={finger} position={[side * .16 + finger * .018, 1.735, -.615]} rotation={[.2, 0, finger * .12]}>
+          <capsuleGeometry args={[.012, .045, 3, 6]} />
+          <meshStandardMaterial color="#493326" roughness={.84} />
+        </mesh>)}
       </group>)}
       {/* A narrow shoulder mantle catches warm light without overpowering the tack. */}
       <mesh position={[0, 1.94, .02]} rotation={[0, 0, 0]} castShadow>
