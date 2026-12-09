@@ -1,8 +1,9 @@
 "use client";
 
 import { Canvas, useFrame } from "@react-three/fiber";
+import { CapsuleCollider, CylinderCollider, CuboidCollider, Physics, RigidBody, useRapier, type RapierCollider, type RapierRigidBody } from "@react-three/rapier";
 import { Float, Sparkles, Text } from "@react-three/drei";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { AssetModel } from "@/components/AssetModel";
 import AssetDiagnostics from "@/components/AssetDiagnostics";
@@ -97,6 +98,28 @@ function resolveWorldPosition(
 
   return { x, z, collided };
 }
+
+function StaticWorldColliders() {
+  return <>
+    {WORLD_OBSTACLES.map((obstacle, index) => (
+      <RigidBody
+        key={index}
+        type="fixed"
+        colliders={false}
+        position={[obstacle.x, terrainHeight(obstacle.x, obstacle.z) + 2.6, obstacle.z]}
+      >
+        <CylinderCollider args={[2.6, obstacle.radius + .06]} />
+      </RigidBody>
+    ))}
+    {/* The rampart corridor uses long, low-profile static wall colliders. */}
+    {[-4.7, 4.7].map((x) => (
+      <RigidBody key={x} type="fixed" colliders={false} position={[x, 1.3, -19.05]}>
+        <CuboidCollider args={[.25, 2.5, 8.35]} />
+      </RigidBody>
+    ))}
+  </>;
+}
+
 function Ridge({ position, scale, color }: { position: [number, number, number]; scale: [number, number, number]; color: string }) {
   return <mesh position={position} scale={scale} castShadow receiveShadow>
     <coneGeometry args={[1, 1.8, 6]} />
@@ -244,13 +267,33 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
   const speed = useRef(0);
   const heading = useRef(0);
   const lastSafe = useRef({ x: 0, z: 2, heading: 0 });
+  const physicsBody = useRef<RapierRigidBody>(null);
+  const physicsCollider = useRef<RapierCollider>(null);
+  const { world } = useRapier();
+  const characterController = useRef<ReturnType<typeof world.createCharacterController> | null>(null);
   const [near, setNear] = useState<string | null>(null);
+
+  useEffect(() => {
+    const controller = world.createCharacterController(.04);
+    controller.setApplyImpulsesToDynamicBodies(false);
+    controller.setMaxSlopeClimbAngle(THREE.MathUtils.degToRad(42));
+    controller.setMinSlopeSlideAngle(THREE.MathUtils.degToRad(50));
+    characterController.current = controller;
+    return () => {
+      world.removeCharacterController(controller);
+      characterController.current = null;
+    };
+  }, [world]);
+
   useEffect(() => {
     const reset = () => {
       if (!root.current) return;
-      root.current.position.set(lastSafe.current.x, terrainHeight(lastSafe.current.x, lastSafe.current.z) + .18, lastSafe.current.z);
+      const { x, z, heading: safeHeading } = lastSafe.current;
+      const y = terrainHeight(x, z) + .18;
+      root.current.position.set(x, y, z);
       root.current.rotation.set(0, 0, 0);
-      heading.current = lastSafe.current.heading;
+      physicsBody.current?.setTranslation({ x, y, z }, true);
+      heading.current = safeHeading;
       speed.current = 0;
     };
     window.addEventListener("horse-reset", reset);
@@ -275,34 +318,49 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
     const previousZ = root.current.position.z;
     const nextX = previousX + Math.sin(heading.current) * speed.current * dt;
     const nextZ = previousZ - Math.cos(heading.current) * speed.current * dt;
-    // Keep the rider inside the playable valley and resolve solid scene props.
+    // Rapier's kinematic character controller sweeps the horse capsule
+    // through real static colliders and returns a wall-sliding translation.
     const boundedX = THREE.MathUtils.clamp(nextX, -13, 13);
     const boundedZ = THREE.MathUtils.clamp(nextZ, -30, 8);
-    let resolved = resolveWorldPosition(previousX, previousZ, boundedX, boundedZ);
-    if (resolved.collided) {
-      // Prefer the larger unobstructed axis when a diagonal step meets an
-      // obstacle. This lets the horse naturally slide along walls and rocks.
-      const slideX = resolveWorldPosition(previousX, previousZ, boundedX, previousZ);
-      const slideZ = resolveWorldPosition(previousX, previousZ, previousX, boundedZ);
-      const directDistance = Math.hypot(resolved.x - previousX, resolved.z - previousZ);
-      const clearSlides = [slideX, slideZ].filter((candidate) => !candidate.collided);
-      const bestSlide = clearSlides
-        .map((candidate) => ({
-          candidate,
-          distance: Math.hypot(candidate.x - previousX, candidate.z - previousZ)
-        }))
-        .sort((a, b) => b.distance - a.distance)[0];
-      if (bestSlide && bestSlide.distance > directDistance + .01) {
-        resolved = bestSlide.candidate;
-      }
+    const desiredX = boundedX - previousX;
+    const desiredZ = boundedZ - previousZ;
+    let resolvedX = boundedX;
+    let resolvedZ = boundedZ;
+    let collided = boundedX !== nextX || boundedZ !== nextZ;
+    const controller = characterController.current;
+    const body = physicsBody.current;
+    const capsule = physicsCollider.current;
+
+    if (controller && body && capsule) {
+      const desiredY = terrainHeight(boundedX, boundedZ) - terrainHeight(previousX, previousZ);
+      controller.computeColliderMovement(
+        capsule,
+        { x: desiredX, y: desiredY, z: desiredZ },
+        undefined,
+        undefined,
+        (candidate) => candidate.handle !== capsule.handle
+      );
+      const corrected = controller.computedMovement();
+      resolvedX = previousX + corrected.x;
+      resolvedZ = previousZ + corrected.z;
+      const horizontalError = Math.hypot(corrected.x - desiredX, corrected.z - desiredZ);
+      collided = collided || horizontalError > .015;
+    } else {
+      // Keep a deterministic fallback during physics-world initialization.
+      const fallback = resolveWorldPosition(previousX, previousZ, boundedX, boundedZ);
+      resolvedX = fallback.x;
+      resolvedZ = fallback.z;
+      collided = collided || fallback.collided;
     }
-    root.current.position.x = resolved.x;
-    root.current.position.z = resolved.z;
-    if (resolved.collided || boundedX !== nextX || boundedZ !== nextZ) {
+
+    const resolvedY = terrainHeight(resolvedX, resolvedZ) + .18;
+    root.current.position.set(resolvedX, resolvedY, resolvedZ);
+    body?.setNextKinematicTranslation({ x: resolvedX, y: resolvedY, z: resolvedZ });
+    if (collided) {
       speed.current = 0;
     } else {
       // Only commit checkpoints after a clean, collision-free movement step.
-      lastSafe.current = { x: resolved.x, z: resolved.z, heading: heading.current };
+      lastSafe.current = { x: resolvedX, z: resolvedZ, heading: heading.current };
     }
 
     const travelDistance = Math.hypot(root.current.position.x - previousX, root.current.position.z - previousZ);
@@ -374,7 +432,18 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
     const active = closest.distance < 4.8 ? closest.slug : null;
     if (active !== near) { setNear(active); onNear(active); }
   });
-  return <group ref={root} position={[0, -1.02, 2]} rotation={[0, 0, 0]} scale={.9}>
+  return <>
+    <RigidBody
+      ref={physicsBody}
+      type="kinematicPosition"
+      colliders={false}
+      position={[0, -1.02, 2]}
+      gravityScale={0}
+      enabledRotations={[false, false, false]}
+    >
+      <CapsuleCollider ref={physicsCollider} args={[.58, .42]} position={[0, 1, 0]} />
+    </RigidBody>
+    <group ref={root} position={[0, -1.02, 2]} rotation={[0, 0, 0]} scale={.9}>
     <mesh position={[0, .92, 0]} castShadow><capsuleGeometry args={[.34, 1.05, 6, 12]} /><meshStandardMaterial color="#493326" roughness={.82} /></mesh>
     <mesh position={[0, 1.5, -.48]} rotation={[-.35, 0, 0]} castShadow><capsuleGeometry args={[.19, .72, 5, 10]} /><meshStandardMaterial color="#523a2a" roughness={.82} /></mesh>
     <group ref={head} position={[0, 1.82, -.72]}>
@@ -417,7 +486,8 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
       {[-.045, 0, .045].map((x) => <mesh key={x} position={[x, -.04, .35]} rotation={[.3, 0, x * 2]}><capsuleGeometry args={[.025, .42, 4, 6]} /><meshStandardMaterial color="#211712" roughness={1} /></mesh>)}
     </group>
     <mesh position={[0, 2.03, -.83]}><torusGeometry args={[.21, .025, 6, 20]} /><meshStandardMaterial color="#c7a15b" metalness={.5} /></mesh>
-  </group>;
+    </group>
+  </>;
 }
 
 function FollowCamera({ target, galloping }: { target: React.RefObject<THREE.Group | null>; galloping: boolean }) {
@@ -1018,6 +1088,7 @@ function World({ controls, onNear }: { controls: Controls; onNear: (slug: string
     <ProjectShrine position={[8, -1.1, -26]} title="INTERVIEW COACH" accent="#8aa8c1" />
     <Flag position={[-4, -1.2, -5]} scale={.8} />
     <Flag position={[4, -1.2, -5]} scale={.8} />
+    <StaticWorldColliders />
     <Horse root={horseRef} controls={controls} onNear={onNear} />
     <FollowCamera target={horseRef} galloping={controls.gallop} />
     <Float speed={.35} rotationIntensity={.04} floatIntensity={.1}><mesh position={[-6, 3.5, -12]}><sphereGeometry args={[.8, 20, 16]} /><meshBasicMaterial color="#d6a46a" transparent opacity={.1} /></mesh></Float>
@@ -1053,7 +1124,11 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
   }, [setKey]);
   return <div className="absolute inset-0">
     <Canvas fallback={<div className="grid h-full place-items-center bg-[#172d25] p-8 text-center text-sm text-[#e9ddc7]/75">This interactive scene needs WebGL. Use the project and journey pages from the navigation instead.</div>} shadows camera={{ position: [0, 2.5, 10], fov: 48 }} dpr={[1, 1.5]}>
-      <World controls={keys} onNear={setNear} />
+      <Suspense fallback={null}>
+        <Physics gravity={[0, -9.81, 0]} colliders={false}>
+          <World controls={keys} onNear={setNear} />
+        </Physics>
+      </Suspense>
     </Canvas>
     <AssetDiagnostics />
     <div className="pointer-events-none absolute bottom-7 left-1/2 hidden -translate-x-1/2 items-center gap-5 rounded-full border border-[#e9ddc7]/20 bg-[#101915]/65 px-6 py-3 text-[9px] uppercase tracking-[.16em] text-[#e9ddc7]/75 backdrop-blur-xl md:flex">
