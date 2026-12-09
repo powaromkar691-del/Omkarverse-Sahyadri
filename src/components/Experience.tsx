@@ -154,7 +154,7 @@ export default function Experience({ onProject }: { onProject: () => void }) {
     <div className="pointer-events-none absolute bottom-7 left-1/2 hidden -translate-x-1/2 items-center gap-5 rounded-full border border-[#e9ddc7]/20 bg-[#101915]/65 px-6 py-3 text-[9px] uppercase tracking-[.16em] text-[#e9ddc7]/75 backdrop-blur-xl md:flex">
       <span><b className="text-[#e87522]">W A S D</b> Ride</span><span><b className="text-[#e87522]">SHIFT</b> Gallop</span><span><b className="text-[#e87522]">SPACE</b> Stop</span><span><b className="text-[#e87522]">R</b> Reset</span><span><b className="text-[#e87522]">E</b> Interact</span>
     </div>
-    <div className="absolute bottom-5 right-4 flex flex-col gap-2 md:hidden">
+    <div className="absolute bottom-5 right-4 z-30 flex flex-col gap-2 md:hidden">
       <div className="grid grid-cols-3 gap-2">
         <span />
         <button aria-label="Move forward" onPointerDown={() => setKeys((v) => ({ ...v, forward: true }))} onPointerUp={() => setKeys((v) => ({ ...v, forward: false }))} onPointerLeave={() => setKeys((v) => ({ ...v, forward: false }))} className="mobile-control">▲</button>
@@ -164,6 +164,6 @@ export default function Experience({ onProject }: { onProject: () => void }) {
       <button onPointerDown={() => setKeys((v) => ({ ...v, gallop: true }))} onPointerUp={() => setKeys((v) => ({ ...v, gallop: false }))} onPointerLeave={() => setKeys((v) => ({ ...v, gallop: false }))} className="mobile-control mobile-control-wide">Hold to gallop</button>
       <button onClick={() => window.dispatchEvent(new CustomEvent("horse-reset"))} className="mobile-control mobile-control-wide">Reset horse</button>
     </div>
-    {near && <button onClick={onProject} className="absolute bottom-24 left-1/2 -translate-x-1/2 rounded-full border border-[#e87522]/60 bg-[#172d25]/90 px-5 py-3 text-xs uppercase tracking-[.15em] text-[#f4f0e8] shadow-xl backdrop-blur-xl">Press E · Explore ProxyAI</button>}
+    {near && <button onClick={onProject} className="absolute bottom-24 left-1/2 z-30 -translate-x-1/2 rounded-full border border-[#e87522]/60 bg-[#172d25]/90 px-5 py-3 text-xs uppercase tracking-[.15em] text-[#f4f0e8] shadow-xl backdrop-blur-xl">Press E · Explore ProxyAI</button>}
   </div>;
 }
