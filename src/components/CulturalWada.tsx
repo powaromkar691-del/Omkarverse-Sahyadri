@@ -145,6 +145,30 @@ function EntranceToran() {
   </group>;
 }
 
+function VillageCultivation() {
+  const plots = [-1, 1];
+  return <group>
+    {plots.map((side) => <group key={side} position={[side * 3.25, 0, 17.15]}>
+      <mesh position={[0, .045, 0]} receiveShadow><boxGeometry args={[2.25, .12, 6.2]} /><meshStandardMaterial color="#66513a" roughness={1} /></mesh>
+      {[-1, 1].map((edge) => <mesh key={edge} position={[edge * 1.12, .13, 0]} castShadow><boxGeometry args={[.16, .22, 6.3]} /><meshStandardMaterial color="#88765b" roughness={1} /></mesh>)}
+      {Array.from({ length: 5 }, (_, row) => <group key={row} position={[(row - 2) * .39, .12, 0]}>
+        <mesh position={[0, .018, 0]}><boxGeometry args={[.055, .025, 5.85]} /><meshStandardMaterial color="#473d2c" roughness={1} /></mesh>
+        {Array.from({ length: 9 }, (_, plant) => <group key={plant} position={[0, .08, -2.72 + plant * .68]} rotation={[0, (plant % 2 ? 1 : -1) * .12, 0]}>
+          <mesh position={[0, .35, 0]}><cylinderGeometry args={[.018, .03, .7, 5]} /><meshStandardMaterial color="#78804a" roughness={1} /></mesh>
+          {[-1, 1].map((leaf) => <mesh key={leaf} position={[leaf * .085, .34, 0]} rotation={[0, 0, leaf * -.52]} scale={[.07, .22, .035]}><sphereGeometry args={[1, 7, 5]} /><meshStandardMaterial color={plant % 3 === 0 ? "#78804a" : "#667345"} roughness={1} /></mesh>)}
+          <mesh position={[0, .72, 0]} rotation={[0, 0, .12]}><cylinderGeometry args={[.012, .025, .22, 5]} /><meshStandardMaterial color="#b39a60" roughness={1} /></mesh>
+        </group>)}
+      </group>)}
+    </group>)}
+    {/* A shallow stone trough beside the track, kept outside the clear riding line. */}
+    <group position={[-2.85, .08, 12.15]}>
+      <mesh position={[0, .16, 0]} castShadow receiveShadow><boxGeometry args={[1.2, .32, .72]} /><meshStandardMaterial color="#88765b" roughness={1} /></mesh>
+      <mesh position={[0, .34, 0]}><boxGeometry args={[.94, .025, .48]} /><meshStandardMaterial color="#385a55" roughness={.22} metalness={.08} /></mesh>
+      {[-.53, .53].map((x) => <mesh key={x} position={[x, .36, 0]}><boxGeometry args={[.12, .1, .82]} /><meshStandardMaterial color="#a18c6c" roughness={1} /></mesh>)}
+    </group>
+  </group>;
+}
+
 function CourtyardWell() {
   return <group position={[-2.65, .08, -2.15]}>
     <mesh position={[0, .12, 0]}><cylinderGeometry args={[.91, .98, .22, 16]} /><meshStandardMaterial color="#78664f" roughness={1} /></mesh>
@@ -262,6 +286,7 @@ export function CulturalWada({ position = [14, -1.15, -35] }: { position?: [numb
     <WadaWing position={[4.45, 0, 0]} rotation={Math.PI / 2} />
     <CourtyardPaving />
     <VillageApproach />
+    <VillageCultivation />
     <EntranceToran />
     <CourtyardWell />
     <WadaSeating />
