@@ -135,10 +135,17 @@ const PROJECT_LANDMARKS: readonly WorldLandmark[] = [
   { id: "interview-coach", x: 8, z: -26, radius: 1.35, title: "INTERVIEW COACH", accent: "#8aa8c1" }
 ] as const;
 
+const JOURNEY_MARKERS = [
+  { id: "ridge-one", x: -4.1, z: 15, title: "LEARN", subtitle: "Curiosity becomes direction", accent: "#c7a15b" },
+  { id: "ridge-two", x: 4.1, z: 26, title: "BUILD", subtitle: "Ideas become systems", accent: "#e87522" },
+  { id: "ridge-three", x: -4.1, z: 37, title: "SHARE", subtitle: "Knowledge moves forward", accent: "#9db18a" }
+] as const;
+
 const WORLD_OBSTACLES: readonly WorldObstacle[] = [
   ...ENTRANCE_BASTIONS.map(({ x, z, radius }) => ({ x, z, radius })),
   ...APPROACH_TREES.map(({ x, z, radius }) => ({ x, z, radius })),
-  ...PROJECT_LANDMARKS.map(({ x, z, radius }) => ({ x, z, radius }))
+  ...PROJECT_LANDMARKS.map(({ x, z, radius }) => ({ x, z, radius })),
+  ...JOURNEY_MARKERS.map(({ x, z }) => ({ x, z, radius: .55 }))
 ];
 
 function resolveWorldPosition(
@@ -437,6 +444,45 @@ function ProjectShrine({ position, title, accent = "#e87522" }: { position: [num
     <mesh position={[0, 2.75, -.5]}><coneGeometry args={[1.05, .65, 4]} /><meshStandardMaterial color={accent} /></mesh>
     <Text position={[0, 3.55, 0]} fontSize={title.length > 10 ? .22 : .29} color="#f4e8ce" anchorX="center" outlineWidth={.018} outlineColor="#172d25">{title}</Text>
     <pointLight position={[0, 2.2, 2]} color={accent} intensity={2} distance={7} />
+  </group>;
+}
+
+function JourneyMarker({ position, title, subtitle, accent }: { position: [number, number, number]; title: string; subtitle: string; accent: string }) {
+  return <group position={position}>
+    <mesh position={[0, .16, 0]} castShadow receiveShadow><boxGeometry args={[1.25, .28, .82]} /><meshStandardMaterial color="#76634c" roughness={1} /></mesh>
+    {[-.48, .48].map((x) => <mesh key={x} position={[x, 1.08, 0]} castShadow><boxGeometry args={[.12, 1.8, .12]} /><meshStandardMaterial color="#563b29" roughness={.94} /></mesh>)}
+    <mesh position={[0, 1.48, 0]} castShadow><boxGeometry args={[1.18, .72, .13]} /><meshStandardMaterial color="#69482f" roughness={.92} /></mesh>
+    <mesh position={[0, 1.48, .078]}><boxGeometry args={[1.02, .56, .018]} /><meshStandardMaterial color="#b58a60" roughness={.9} /></mesh>
+    <mesh position={[0, 1.48, .092]}><boxGeometry args={[.94, .48, .012]} /><meshStandardMaterial color="#26382d" roughness={.95} /></mesh>
+    <Text position={[0, 1.57, .11]} fontSize={.19} color={accent} anchorX="center" outlineWidth={.008} outlineColor="#172d25">{title}</Text>
+    <mesh position={[0, 2.02, 0]}><boxGeometry args={[1.28, .09, .18]} /><meshStandardMaterial color="#a17a50" roughness={.9} /></mesh>
+    <Text position={[0, 2.28, .02]} fontSize={.105} maxWidth={3.4} color="#e9ddc7" anchorX="center" outlineWidth={.006} outlineColor="#172d25">{subtitle}</Text>
+    <mesh position={[0, .34, .02]}><boxGeometry args={[.7, .035, .66]} /><meshStandardMaterial color={accent} roughness={.9} /></mesh>
+  </group>;
+}
+
+function SahyadriJourneyTrail() {
+  const stones = Array.from({ length: 42 }, (_, index) => {
+    const z = 9 + index * .72;
+    const x = Math.sin(index * .19) * 1.12;
+    return { x, z, width: .72 + (index % 3) * .08, depth: .42 + (index % 2) * .07, rotation: Math.sin(index * .31) * .12 };
+  });
+  return <group>
+    {stones.map((stone, index) => <mesh key={index} position={[stone.x, terrainHeight(stone.x, stone.z) + .045, stone.z]} rotation={[-Math.PI / 2, 0, stone.rotation]} receiveShadow>
+      <boxGeometry args={[stone.width, stone.depth, .09]} />
+      <meshStandardMaterial color={["#81745e", "#96866b", "#6e6654", "#a18d70"][index % 4]} roughness={1} />
+    </mesh>)}
+    {JOURNEY_MARKERS.map((marker) => <JourneyMarker key={marker.id} position={[marker.x, terrainHeight(marker.x, marker.z), marker.z]} title={marker.title} subtitle={marker.subtitle} accent={marker.accent} />)}
+    {/* Small basalt cairns sit beside the route as quiet wayfinding cues. */}
+    {[-1, 1].flatMap((side) => [19, 31, 42].map((z, index) => {
+      const x = side * (3.15 + (index % 2) * .25);
+      return <group key={side + ":" + z} position={[x, terrainHeight(x, z), z]}>
+        {[0, 1, 2].map((level) => <mesh key={level} position={[0, .14 + level * .22, 0]} rotation={[0, level * .38, 0]} castShadow receiveShadow>
+          <dodecahedronGeometry args={[.24 - level * .035, 0]} />
+          <meshStandardMaterial color={level === 1 ? "#8c8068" : "#716854"} roughness={1} flatShading />
+        </mesh>)}
+      </group>;
+    }))}
   </group>;
 }
 
@@ -745,7 +791,8 @@ function Horse({ controls, onNear, onZone, root }: { controls: Controls; onNear:
       { slug: "proxyai", x: 0, z: -17, range: 4.8 },
       { slug: "smart-village-management", x: -8, z: -26, range: 4.8 },
       { slug: "interview-coach", x: 8, z: -26, range: 4.8 },
-      { slug: "culture", x: 14, z: -35, range: 6.2 }
+      { slug: "culture", x: 14, z: -35, range: 6.2 },
+      { slug: "journey", x: 4.1, z: 26, range: 5.4 }
     ];
     const closest = landmarks
       .map((landmark) => ({ slug: landmark.slug, range: landmark.range, distance: Math.hypot(x - landmark.x, z - landmark.z) }))
@@ -1895,6 +1942,7 @@ function World({ controls, onNear, onZone, cameraOrbit, cameraZoom, profile }: {
     {APPROACH_TREES.map((tree) => <SahyadriTree key={tree.x + ":" + tree.z} position={[tree.x, terrainHeight(tree.x, tree.z), tree.z]} scale={tree.scale} />)}
     {PROJECT_LANDMARKS.map((landmark) => <ProjectShrine key={landmark.id} position={[landmark.x, terrainHeight(landmark.x, landmark.z), landmark.z]} title={landmark.title} accent={landmark.accent} />)}
     <CulturalWada position={[14, terrainHeight(14, -35) - .12, -35]} />
+    <SahyadriJourneyTrail />
     <WadaPhysicsBoundary />
     <Flag position={[-4, -1.2, -5]} scale={.8} />
     <Flag position={[4, -1.2, -5]} scale={.8} />
@@ -2215,7 +2263,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
       </div>
     </div>
     {near && <button onClick={() => onProject(near)} className="absolute bottom-24 left-1/2 z-30 -translate-x-1/2 rounded-full border border-[#e87522]/60 bg-[#172d25]/90 px-5 py-3 text-xs uppercase tracking-[.15em] text-[#f4f0e8] shadow-xl backdrop-blur-xl">
-      {near === "maha-darwaja" ? "Press E · Enter through Maha Darwaja" : `Press E · Explore ${near === "proxyai" ? "ProxyAI" : near === "smart-village-management" ? "Digital Gram" : near === "culture" ? "Cultural Village" : "Interview Coach"}`}
+      {near === "maha-darwaja" ? "Press E · Enter through Maha Darwaja" : `Press E · Explore ${near === "proxyai" ? "ProxyAI" : near === "smart-village-management" ? "Digital Gram" : near === "culture" ? "Cultural Village" : near === "journey" ? "Sahyadri Journey" : "Interview Coach"}`}
     </button>}
   </div>;
 }
