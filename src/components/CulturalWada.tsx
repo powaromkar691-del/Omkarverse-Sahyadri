@@ -1,11 +1,56 @@
 import { Float } from "@react-three/drei";
 
-function WadaWing({ position, rotation = 0 }: { position: [number, number, number]; rotation?: number }) {
+function WadaFacadeDetails() {
+  return <group position={[0, 0, -.665]} rotation={[0, Math.PI, 0]}>
+    {[-2.35, 2.35].map((x, index) => <group key={x} position={[x, 1.12, .025]}>
+      {/* Deep shadowed window recess with paired timber shutters and a dressed sill. */}
+      <mesh><boxGeometry args={[1.02, .82, .045]} /><meshStandardMaterial color="#26372f" roughness={1} /></mesh>
+      {[-.52, .52].map((side) => <mesh key={side} position={[side, 0, .055]}><boxGeometry args={[.09, .94, .12]} /><meshStandardMaterial color="#68472f" roughness={.92} /></mesh>)}
+      {[-.45, .45].map((y) => <mesh key={y} position={[0, y, .06]}><boxGeometry args={[1.12, .09, .14]} /><meshStandardMaterial color="#9b7650" roughness={.9} /></mesh>)}
+      {[-.235, .235].map((side) => <group key={side} position={[side, 0, .105]}>
+        <mesh><boxGeometry args={[.39, .7, .065]} /><meshStandardMaterial color={index ? "#68462f" : "#765239"} roughness={.93} /></mesh>
+        {[-.22, -.07, .08, .23].map((y) => <mesh key={y} position={[0, y, .04]}><boxGeometry args={[.33, .035, .025]} /><meshStandardMaterial color="#a17a50" roughness={.92} /></mesh>)}
+        <mesh position={[0, 0, .055]}><boxGeometry args={[.025, .62, .025]} /><meshStandardMaterial color="#4e3829" roughness={.94} /></mesh>
+      </group>)}
+      <mesh position={[0, -.54, .075]}><boxGeometry args={[1.28, .13, .24]} /><meshStandardMaterial color="#88745a" roughness={1} /></mesh>
+      <mesh position={[0, .56, .075]}><boxGeometry args={[1.22, .12, .2]} /><meshStandardMaterial color="#65452f" roughness={.92} /></mesh>
+      {[-.36, .36].map((side) => <mesh key={side} position={[side, .59, .19]}><sphereGeometry args={[.035, 8, 6]} /><meshStandardMaterial color="#c7a15b" metalness={.48} roughness={.56} /></mesh>)}
+    </group>)}
+    {/* A framed, closed double-leaf door is represented as joinery, not an open passage. */}
+    <group position={[0, .77, .04]}>
+      <mesh><boxGeometry args={[1.42, 1.56, .075]} /><meshStandardMaterial color="#493629" roughness={.95} /></mesh>
+      {[-.34, .34].map((x) => <group key={x} position={[x, 0, .055]}>
+        <mesh><boxGeometry args={[.62, 1.42, .045]} /><meshStandardMaterial color="#765239" roughness={.93} /></mesh>
+        {[-.47, 0, .47].map((y) => <mesh key={y} position={[0, y, .03]}><boxGeometry args={[.5, .035, .025]} /><meshStandardMaterial color="#a17a50" roughness={.9} /></mesh>)}
+        <mesh position={[0, 0, .035]}><boxGeometry args={[.025, 1.28, .025]} /><meshStandardMaterial color="#523a2b" roughness={.94} /></mesh>
+        <mesh position={[x < 0 ? .22 : -.22, -.02, .07]}><sphereGeometry args={[.045, 8, 6]} /><meshStandardMaterial color="#c7a15b" metalness={.58} roughness={.42} /></mesh>
+      </group>)}
+      <mesh position={[0, .83, .015]}><boxGeometry args={[1.62, .16, .2]} /><meshStandardMaterial color="#a17a50" roughness={.9} /></mesh>
+      <mesh position={[0, -.83, .015]}><boxGeometry args={[1.62, .13, .22]} /><meshStandardMaterial color="#88745a" roughness={1} /></mesh>
+    </group>
+  </group>;
+}
+
+function WadaWing({ position, rotation = 0, entryPassage = false }: { position: [number, number, number]; rotation?: number; entryPassage?: boolean }) {
   return <group position={position} rotation={[0, rotation, 0]}>
-    <mesh position={[0, .88, -.48]} castShadow receiveShadow>
-      <boxGeometry args={[8.15, 1.72, .34]} />
-      <meshStandardMaterial color="#765b43" roughness={.96} />
-    </mesh>
+    {entryPassage ? <>
+      {[-2.6375, 2.6375].map((x) => <mesh key={x} position={[x, .88, -.48]} castShadow receiveShadow>
+        <boxGeometry args={[2.875, 1.72, .34]} />
+        <meshStandardMaterial color="#765b43" roughness={.96} />
+      </mesh>)}
+      {/* Paired basalt jambs and a timber lintel make the courtyard entry legible. */}
+      {[-1, 1].map((side) => <group key={side} position={[side * 1.2, .9, -.48]}>
+        <mesh castShadow receiveShadow><boxGeometry args={[.28, 1.8, .48]} /><meshStandardMaterial color="#766a58" roughness={1} /></mesh>
+        <mesh position={[0, .94, 0]} castShadow><boxGeometry args={[.42, .16, .58]} /><meshStandardMaterial color="#9a866a" roughness={1} /></mesh>
+      </group>)}
+      <mesh position={[0, 1.82, -.48]} castShadow><boxGeometry args={[2.7, .18, .42]} /><meshStandardMaterial color="#65452f" roughness={.92} /></mesh>
+    </> : <>
+      <mesh position={[0, .88, -.48]} castShadow receiveShadow>
+        <boxGeometry args={[8.15, 1.72, .34]} />
+        <meshStandardMaterial color="#765b43" roughness={.96} />
+      </mesh>
+      <WadaFacadeDetails />
+    </>}
     <mesh position={[0, .16, -.45]} castShadow receiveShadow>
       <boxGeometry args={[8.55, .32, 3.05]} />
       <meshStandardMaterial color="#66513e" roughness={1} />
@@ -776,7 +821,7 @@ export function CulturalWada({ position = [14, -1.15, -35] }: { position?: [numb
       <boxGeometry args={[16.9, .08, 16.9]} />
       <meshStandardMaterial color="#75644f" roughness={1} />
     </mesh>
-    <WadaWing position={[0, 0, 4.45]} />
+    <WadaWing position={[0, 0, 4.45]} entryPassage />
     <WadaWing position={[0, 0, -4.45]} rotation={Math.PI} />
     <WadaWing position={[-4.45, 0, 0]} rotation={-Math.PI / 2} />
     <WadaWing position={[4.45, 0, 0]} rotation={Math.PI / 2} />
