@@ -8,15 +8,17 @@ An immersive portfolio world inspired by the Sahyadri mountains, Maharashtra's f
 
 - Next.js App Router, React and TypeScript
 - Three.js through React Three Fiber and Drei
-- Cinematic Sahyadri-inspired entrance with a stone gateway, mountain silhouettes, saffron flags, atmospheric fog and particles
+- Cinematic Sahyadri-inspired entrance with a stone gateway, procedural rolling terrain, roadside trees, mountain silhouettes, saffron flags, atmospheric fog and particles
 - Procedural horse prototype with idle movement and animated legs
 - Third-person follow camera
 - Keyboard riding controls: **W / A / S / D** or arrow keys to ride and steer, **Shift** to gallop, **Space** to brake, **R** to reset
 - Touch controls for mobile browsers
 - A first project landmark that opens the ProxyAI project information panel when approached; press **E** or use the on-screen interaction prompt
+- Dedicated Projects archive, individual case-study routes, About, Journey and Contact pages
+- Responsive mobile navigation, keyboard skip link and WebGL fallback message
 - Responsive landing page, keyboard-accessible project dialog and reduced-motion CSS handling
 
-The horse and architecture are currently procedural prototypes. They are not final production assets, and terrain physics, collision handling, gamepad support and full animation rigs are not implemented yet.
+The horse and architecture are currently procedural prototypes. They are not final production assets. The terrain is a generated mesh, not a surveyed or historically accurate landscape. Horse movement has basic world bounds but not terrain-following physics, robust collision handling, gamepad support or full animation rigs.
 
 ## Run locally
 
