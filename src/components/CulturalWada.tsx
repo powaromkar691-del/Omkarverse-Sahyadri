@@ -123,6 +123,36 @@ function WadaWing({ position, rotation = 0 }: { position: [number, number, numbe
   </group>;
 }
 
+function WadaCornerJoinery() {
+  const corners = [-1, 1].flatMap((x) => [-1, 1].map((z) => [x, z] as const));
+  return <group>
+    {/* Timber tie members visually bind adjacent veranda beams at each courtyard corner. */}
+    {corners.map(([sx, sz]) => <group key={sx + ":" + sz} position={[sx * 3.98, 2.57, sz * 3.98]}>
+      <mesh position={[-sx * .42, 0, 0]} castShadow>
+        <boxGeometry args={[1.02, .16, .2]} />
+        <meshStandardMaterial color="#60412d" roughness={.92} />
+      </mesh>
+      <mesh position={[0, 0, -sz * .42]} castShadow>
+        <boxGeometry args={[.2, .16, 1.02]} />
+        <meshStandardMaterial color="#684831" roughness={.92} />
+      </mesh>
+      {/* A compact corner plate and timber pegs make the overlap read as joinery. */}
+      <mesh position={[-sx * .08, .095, -sz * .08]} castShadow>
+        <boxGeometry args={[.34, .045, .34]} />
+        <meshStandardMaterial color="#a17a50" roughness={.86} />
+      </mesh>
+      {[-1, 1].map((offset) => <mesh key={offset} position={[-sx * (.22 + offset * .075), .124, -sz * (.22 - offset * .075)]}>
+        <cylinderGeometry args={[.027, .027, .018, 8]} />
+        <meshStandardMaterial color="#c7a15b" metalness={.42} roughness={.58} />
+      </mesh>)}
+      <mesh position={[-sx * .9, -.13, -sz * .9]} rotation={[0, sx * sz * .12, sx * -.42]} castShadow>
+        <boxGeometry args={[.14, .38, .14]} />
+        <meshStandardMaterial color="#553a29" roughness={.94} />
+      </mesh>
+    </group>)}
+  </group>;
+}
+
 function CourtyardRangoli() {
   const petals = Array.from({ length: 8 }, (_, index) => index * Math.PI / 4);
   return <group position={[1.55, -.015, 1.55]} rotation={[-Math.PI / 2, 0, 0]}>
@@ -656,6 +686,7 @@ export function CulturalWada({ position = [14, -1.15, -35] }: { position?: [numb
     <WadaWing position={[0, 0, -4.45]} rotation={Math.PI} />
     <WadaWing position={[-4.45, 0, 0]} rotation={-Math.PI / 2} />
     <WadaWing position={[4.45, 0, 0]} rotation={Math.PI / 2} />
+    <WadaCornerJoinery />
     <CourtyardPaving />
     <VillageApproach />
     <VillageCultivation />
