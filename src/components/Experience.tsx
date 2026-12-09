@@ -428,6 +428,37 @@ function RampartWalls() {
 }
 
 
+function BastionRampartReturns() {
+  const tones = ["#806b52", "#927858", "#78634d", "#9a8060", "#887253"];
+  return <group>
+    {[-1, 1].map((side) => <group key={side} position={[side * 4.55, -1.16, -8.38]}>
+      {/* A short battered return overlaps both the tower flank and first curtain-wall bay. */}
+      <mesh position={[0, .82, 0]} castShadow receiveShadow>
+        <boxGeometry args={[1.18, 1.64, 2.52]} />
+        <meshStandardMaterial color="#5f4e3a" roughness={1} />
+      </mesh>
+      {Array.from({ length: 4 }, (_, course) => Array.from({ length: 5 }, (_, index) => {
+        const z = -1.02 + index * .51 + (course % 2) * .12;
+        return <mesh key={course + ":" + index}
+          position={[side * .59, .24 + course * .39, z]} castShadow receiveShadow>
+          <boxGeometry args={[.13, .37, .49]} />
+          <meshStandardMaterial color={tones[(course * 2 + index) % tones.length]} roughness={.99} />
+        </mesh>;
+      }))}
+      <mesh position={[side * .61, 1.68, 0]} castShadow receiveShadow>
+        <boxGeometry args={[1.32, .17, 2.68]} />
+        <meshStandardMaterial color="#a18a6c" roughness={.98} />
+      </mesh>
+      {[-.86, 0, .86].map((z, index) => <mesh key={z}
+        position={[0, 1.96, z]} castShadow receiveShadow>
+        <boxGeometry args={[1.12, .42, .52]} />
+        <meshStandardMaterial color={index % 2 ? "#927958" : "#a18461"} roughness={.98} />
+      </mesh>)}
+    </group>)}
+  </group>;
+}
+
+
 function StoneSteps() {
   const courses = useMemo(() => Array.from({ length: 7 }, (_, i) => ({
     z: -8.05 - i * .58,
@@ -593,6 +624,7 @@ function World({ controls, onNear }: { controls: Controls; onNear: (slug: string
     <StoneTrail />
     <EntranceBastions />
     <RampartWalls />
+    <BastionRampartReturns />
     <StoneSteps />
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.17, -7]}><planeGeometry args={[4.8, 45]} /><meshStandardMaterial color="#8b7458" roughness={1} /></mesh>
     <Ridge position={[-8, .2, -11]} scale={[5, 7, 4]} color="#314b3b" />
