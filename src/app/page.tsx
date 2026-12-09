@@ -61,6 +61,61 @@ export default function Home() {
       </div>
     </section>
 
+    <section id="identity" aria-labelledby="identity-title" className="identity-reveal relative z-10 border-t border-[#e9ddc7]/15 px-6 py-20 md:px-16 md:py-28 lg:px-24">
+      <div className="identity-grid">
+        <div className="identity-copy">
+          <p className="eyebrow">The person behind the journey</p>
+          <h2 id="identity-title" className="display-title mt-5 text-4xl leading-tight text-[#f4f0e8] md:text-6xl">
+            Curiosity, <span className="text-[#d6a46a]">put to work.</span>
+          </h2>
+          <p className="mt-7 max-w-xl text-base leading-8 text-[#e9ddc7]/80">
+            I’m Omkar Powar — a computer science and business systems student who learns by building.
+            My interests move across software engineering, intelligent systems, cybersecurity and the
+            deeper mechanics of how computers work.
+          </p>
+          <p className="mt-4 max-w-xl text-sm leading-7 text-[#e9ddc7]/60">
+            This portfolio is a record of experiments, useful products, lessons and unfinished questions —
+            with the work and its limits presented honestly.
+          </p>
+          <div className="mt-8 flex flex-wrap gap-2" aria-label="Areas of interest">
+            {["Systems engineering", "AI & applied ML", "Cybersecurity", "Product building", "Learning in public"].map((item) =>
+              <span key={item} className="identity-chip">{item}</span>
+            )}
+          </div>
+        </div>
+        <nav aria-label="Portfolio destinations" className="identity-destinations">
+          <a href="/about" className="identity-destination">
+            <span className="identity-index">01 / PROFILE</span>
+            <span className="identity-destination-title">About</span>
+            <span className="identity-destination-copy">Background, principles and the direction I’m working towards.</span>
+            <ArrowUpRight size={18} aria-hidden="true" />
+          </a>
+          <a href="/projects" className="identity-destination">
+            <span className="identity-index">02 / SELECTED WORK</span>
+            <span className="identity-destination-title">Projects</span>
+            <span className="identity-destination-copy">Experiments, prototypes and engineering case studies.</span>
+            <ArrowUpRight size={18} aria-hidden="true" />
+          </a>
+          <a href="/engineering" className="identity-destination">
+            <span className="identity-index">03 / TOOLKIT</span>
+            <span className="identity-destination-title">Skills & Engineering</span>
+            <span className="identity-destination-copy">Technologies, methods and the systems behind the work.</span>
+            <ArrowUpRight size={18} aria-hidden="true" />
+          </a>
+          <a href="/contact" className="identity-destination">
+            <span className="identity-index">04 / OPEN DOOR</span>
+            <span className="identity-destination-title">Contact</span>
+            <span className="identity-destination-copy">Ideas, collaboration and conversations worth having.</span>
+            <ArrowUpRight size={18} aria-hidden="true" />
+          </a>
+        </nav>
+      </div>
+      <div className="identity-foot">
+        <span>OMKAR POWAR <i>·</i> MAHARASHTRA, INDIA</span>
+        <span>ROOTED IN HERITAGE <i>·</i> BUILT FOR WHAT’S NEXT</span>
+      </div>
+    </section>
+
     <section id="journey" className="relative z-10 border-t border-[#e9ddc7]/10 bg-[#101915]/95 px-6 py-24 md:px-16 lg:px-24">
       <p className="eyebrow">Beyond the entrance</p>
       <h2 className="display-title mt-5 max-w-3xl text-4xl leading-tight text-[#f4f0e8] md:text-6xl">A world built from <span className="text-[#d6a46a]">curiosity.</span></h2>
