@@ -19,8 +19,8 @@ button { font: inherit; cursor: pointer; }
 .enter-link { display: inline-flex; align-items: center; gap: .8rem; border: 1px solid rgba(233,221,199,.35); padding: 1rem 1.25rem; border-radius: 999px; transition: .3s ease; }
 .enter-link:hover { background: #e87522; color: #101915; border-color: #e87522; transform: translateY(-2px); }
 .enter-link:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid #e87522; outline-offset: 4px; }
-.scene-frame { position: absolute; inset: 0; opacity: .96; }
-.scene-vignette { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(16,25,21,.22), transparent 36%, rgba(16,25,21,.7)), radial-gradient(ellipse at center, transparent 25%, rgba(9,15,12,.38) 100%); }
+.scene-frame { position: fixed; inset: 0; z-index: 0; opacity: .96; }
+.scene-vignette { position: fixed; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(180deg, rgba(16,25,21,.22), transparent 36%, rgba(16,25,21,.7)), radial-gradient(ellipse at center, transparent 25%, rgba(9,15,12,.38) 100%); }
 @media (max-width: 767px) { .scene-frame { opacity: .72; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 
