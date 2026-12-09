@@ -99,6 +99,52 @@ function WadaLantern({ position }: { position: [number, number, number] }) {
   </Float>;
 }
 
+function VillageApproach() {
+  const pathStones = Array.from({ length: 42 }, (_, index) => {
+    const row = Math.floor(index / 3);
+    const lane = index % 3;
+    return {
+      x: (lane - 1) * .88 + Math.sin(row * .58) * .32,
+      z: 9.8 + row * .34,
+      width: .78 + Math.sin(index * 1.7) * .08,
+      depth: .29 + Math.cos(index * .9) * .035,
+      tone: (row + lane * 2) % 4
+    };
+  });
+  const stoneTones = ["#9a876c", "#82735d", "#a18e72", "#766750"];
+  return <group>
+    {pathStones.map((stone, index) => <mesh key={index} position={[stone.x, -.005 + (index % 3) * .003, stone.z]} rotation={[-Math.PI / 2, 0, Math.sin(index) * .025]} receiveShadow>
+      <boxGeometry args={[stone.width, stone.depth, .09]} />
+      <meshStandardMaterial color={stoneTones[stone.tone]} roughness={1} />
+    </mesh>)}
+    {[-1, 1].map((side) => <group key={side}>
+      {Array.from({ length: 9 }, (_, index) => <mesh key={index} position={[side * (1.72 + Math.sin(index * .48) * .12), .11, 10.2 + index * .31]} castShadow receiveShadow>
+        <boxGeometry args={[.3, .22 + (index % 3) * .035, .52]} />
+        <meshStandardMaterial color={index % 2 ? "#75634d" : "#89765a"} roughness={1} />
+      </mesh>)}
+      {Array.from({ length: 5 }, (_, index) => <group key={index} position={[side * (2.25 + (index % 2) * .22), .05, 10.8 + index * 1.05]}>
+        <mesh position={[0, .18, 0]} scale={[.17, .32, .14]}><sphereGeometry args={[1, 8, 6]} /><meshStandardMaterial color={index % 2 ? "#526b43" : "#66794c"} roughness={1} /></mesh>
+        <mesh position={[.12, .12, .08]} scale={[.11, .22, .1]}><sphereGeometry args={[1, 8, 6]} /><meshStandardMaterial color="#718052" roughness={1} /></mesh>
+      </group>)}
+    </group>)}
+  </group>;
+}
+
+function EntranceToran() {
+  return <group position={[0, 3.02, 8.1]}>
+    <mesh position={[0, .08, 0]}><boxGeometry args={[2.55, .08, .12]} /><meshStandardMaterial color="#5b422d" roughness={.9} /></mesh>
+    {Array.from({ length: 13 }, (_, index) => {
+      const x = -1.18 + index * .196;
+      const drop = .12 + Math.sin((index / 12) * Math.PI) * .18;
+      return <group key={index} position={[x, -.04 - drop, .015]}>
+        <mesh rotation={[0, 0, (index % 2 ? 1 : -1) * .25]}><sphereGeometry args={[.105, 8, 6]} /><meshStandardMaterial color={index % 3 === 0 ? "#c68c53" : "#65784c"} roughness={1} /></mesh>
+        <mesh position={[0, -.12, .01]} scale={[.62, 1.35, .55]}><sphereGeometry args={[.09, 8, 6]} /><meshStandardMaterial color="#718553" roughness={1} /></mesh>
+      </group>;
+    })}
+    {[-1.12, 1.12].map((x) => <mesh key={x} position={[x, -.03, .08]}><sphereGeometry args={[.12, 10, 8]} /><meshStandardMaterial color="#c28b52" roughness={.9} /></mesh>)}
+  </group>;
+}
+
 function CourtyardWell() {
   return <group position={[-2.65, .08, -2.15]}>
     <mesh position={[0, .12, 0]}><cylinderGeometry args={[.91, .98, .22, 16]} /><meshStandardMaterial color="#78664f" roughness={1} /></mesh>
@@ -170,6 +216,8 @@ export function CulturalWada({ position = [14, -1.15, -35] }: { position?: [numb
     <WadaWing position={[-4.45, 0, 0]} rotation={-Math.PI / 2} />
     <WadaWing position={[4.45, 0, 0]} rotation={Math.PI / 2} />
     <CourtyardPaving />
+    <VillageApproach />
+    <EntranceToran />
     <CourtyardWell />
     <CourtyardPlant position={[-6.15, .04, 2.1]} scale={1.05} />
     <CourtyardPlant position={[6.15, .04, -2.05]} scale={.9} />
