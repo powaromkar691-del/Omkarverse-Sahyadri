@@ -726,14 +726,15 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
     }
 
     const landmarks = [
-      { slug: "proxyai", x: 0, z: -17 },
-      { slug: "smart-village-management", x: -8, z: -26 },
-      { slug: "interview-coach", x: 8, z: -26 }
+      { slug: "maha-darwaja", x: MAHA_DARWAJA_APPROACH.gatePosition[0], z: MAHA_DARWAJA_APPROACH.gatePosition[2], range: 3.9 },
+      { slug: "proxyai", x: 0, z: -17, range: 4.8 },
+      { slug: "smart-village-management", x: -8, z: -26, range: 4.8 },
+      { slug: "interview-coach", x: 8, z: -26, range: 4.8 }
     ];
     const closest = landmarks
-      .map((landmark) => ({ slug: landmark.slug, distance: Math.hypot(x - landmark.x, z - landmark.z) }))
+      .map((landmark) => ({ slug: landmark.slug, range: landmark.range, distance: Math.hypot(x - landmark.x, z - landmark.z) }))
       .sort((a, b) => a.distance - b.distance)[0];
-    const active = closest.distance < 4.8 ? closest.slug : null;
+    const active = closest.distance < closest.range ? closest.slug : null;
     if (active !== near) { setNear(active); onNear(active); }
   });
   return <>
@@ -2052,6 +2053,8 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
         <button aria-label="Reset horse position" onClick={() => window.dispatchEvent(new CustomEvent("horse-reset"))} className="mobile-control mobile-control-wide">Reset</button>
       </div>
     </div>
-    {near && <button onClick={() => onProject(near)} className="absolute bottom-24 left-1/2 z-30 -translate-x-1/2 rounded-full border border-[#e87522]/60 bg-[#172d25]/90 px-5 py-3 text-xs uppercase tracking-[.15em] text-[#f4f0e8] shadow-xl backdrop-blur-xl">Press E · Explore {near === "proxyai" ? "ProxyAI" : near === "smart-village-management" ? "Digital Gram" : "Interview Coach"}</button>}
+    {near && <button onClick={() => onProject(near)} className="absolute bottom-24 left-1/2 z-30 -translate-x-1/2 rounded-full border border-[#e87522]/60 bg-[#172d25]/90 px-5 py-3 text-xs uppercase tracking-[.15em] text-[#f4f0e8] shadow-xl backdrop-blur-xl">
+      {near === "maha-darwaja" ? "Press E · Enter through Maha Darwaja" : `Press E · Explore ${near === "proxyai" ? "ProxyAI" : near === "smart-village-management" ? "Digital Gram" : "Interview Coach"}`}
+    </button>}
   </div>;
 }
