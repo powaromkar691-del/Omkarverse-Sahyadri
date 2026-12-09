@@ -308,6 +308,7 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
   const { world } = useRapier();
   const characterController = useRef<ReturnType<typeof world.createCharacterController> | null>(null);
   const [near, setNear] = useState<string | null>(null);
+  const [horseAnimation, setHorseAnimation] = useState("Idle");
 
   useEffect(() => {
     const controller = world.createCharacterController(.04);
@@ -443,6 +444,12 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
       barrel.current.scale.set(.36, .34 * (1 + breath), .72);
     }
     const gaitMode = absoluteSpeed < .22 ? "idle" : absoluteSpeed < 2.15 ? "walk" : absoluteSpeed < 4.8 ? "trot" : "gallop";
+    const animationName = controls.stop && absoluteSpeed > .3
+      ? "Stop"
+      : Math.abs(steering) > .38 && absoluteSpeed > .45
+        ? "Turn"
+        : gaitMode === "idle" ? "Idle" : gaitMode === "walk" ? "Walk" : gaitMode === "trot" ? "Trot" : "Gallop";
+    if (animationName !== horseAnimation) setHorseAnimation(animationName);
     const gaitFrequency = gaitMode === "gallop" ? 7.1 : gaitMode === "trot" ? 5.5 : 3.8;
     gaitPhase.current += travelDistance * gaitFrequency * (speed.current < 0 ? -1 : 1);
     const moving = gaitMode !== "idle";
@@ -544,6 +551,7 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
       <CapsuleCollider ref={physicsCollider} args={[.58, .42]} position={[0, .83, 0]} />
     </RigidBody>
     <group ref={root} position={[0, -1.02, 2]} rotation={[0, 0, 0]} scale={.9}>
+    <AssetModel assetId="horse-companion" animation={horseAnimation} animationFadeDuration={.24}>
     {/* A horizontal barrel and distinct shoulder/haunch masses give the
         silhouette an equine profile instead of a vertical capsule shape. */}
     <group ref={barrel} position={[0, .99, 0]} scale={[.36, .34, .72]}>
@@ -626,6 +634,7 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
       {[-.045, 0, .045].map((x) => <mesh key={x} position={[x, -.04, .35]} rotation={[.3, 0, x * 2]}><capsuleGeometry args={[.025, .42, 4, 6]} /><meshStandardMaterial color="#211712" roughness={1} /></mesh>)}
     </group>
     <mesh position={[0, 2.03, -.83]}><torusGeometry args={[.21, .025, 6, 20]} /><meshStandardMaterial color="#c7a15b" metalness={.5} /></mesh>
+    </AssetModel>
     </group>
   </>;
 }
