@@ -1167,6 +1167,8 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
   const [joystickPoint, setJoystickPoint] = useState({ x: 0, y: 0 });
   const joystickRef = useRef<HTMLDivElement>(null);
   const joystickPointer = useRef<number | null>(null);
+  const [gamepadConnected, setGamepadConnected] = useState(false);
+  const gamepadButtons = useRef({ interact: false, reset: false });
   const updateJoystick = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
     const bounds = event.currentTarget.getBoundingClientRect();
     const radius = Math.min(bounds.width, bounds.height) * .34;
@@ -1191,6 +1193,50 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
     if (key.toLowerCase() === "r" && down) window.dispatchEvent(new CustomEvent("horse-reset"));
     if (key.toLowerCase() === "e" && down && near) onProject(near);
   }, [near, onProject]);
+  useEffect(() => {
+    let frame = 0;
+    let previousTime = 0;
+    let wasConnected = false;
+    const deadzone = (value: number) => Math.abs(value) < .16 ? 0 : Math.sign(value) * ((Math.abs(value) - .16) / .84);
+    const poll = (time: number) => {
+      const pad = Array.from(navigator.getGamepads?.() ?? []).find((candidate) => candidate?.connected) ?? null;
+      if (Boolean(pad) !== wasConnected) {
+        wasConnected = Boolean(pad);
+        setGamepadConnected(wasConnected);
+        if (!pad) {
+          setKeys((current) => ({ ...current, moveX: 0, moveY: 0, gallop: false, stop: false }));
+          gamepadButtons.current = { interact: false, reset: false };
+        }
+      }
+      if (pad) {
+        const dt = previousTime ? Math.min((time - previousTime) / 1000, .05) : 0;
+        const moveX = deadzone(pad.axes[0] ?? 0);
+        const moveY = -deadzone(pad.axes[1] ?? 0);
+        const rightX = deadzone(pad.axes[2] ?? 0);
+        const rightY = deadzone(pad.axes[3] ?? 0);
+        setKeys((current) => {
+          const next = { ...current, moveX, moveY, gallop: Boolean(pad.buttons[2]?.pressed), stop: Boolean(pad.buttons[1]?.pressed) };
+          return current.moveX === next.moveX && current.moveY === next.moveY && current.gallop === next.gallop && current.stop === next.stop ? current : next;
+        });
+        if (dt > 0 && (Math.abs(rightX) > 0 || Math.abs(rightY) > 0)) {
+          setCameraOrbit((value) => ({ x: THREE.MathUtils.clamp(value.x - rightX * dt * 1.7, -1.15, 1.15), y: THREE.MathUtils.clamp(value.y + rightY * dt * 1.1, -.18, .72) }));
+        }
+        if (dt > 0 && Math.abs(pad.axes[3] ?? 0) < .12 && Math.abs(pad.axes[2] ?? 0) < .12) {
+          // No-op: camera framing remains where the right stick last placed it.
+        }
+        const interact = Boolean(pad.buttons[0]?.pressed);
+        const reset = Boolean(pad.buttons[3]?.pressed);
+        if (interact && !gamepadButtons.current.interact && near) onProject(near);
+        if (reset && !gamepadButtons.current.reset) window.dispatchEvent(new CustomEvent("horse-reset"));
+        gamepadButtons.current = { interact, reset };
+      }
+      previousTime = time;
+      frame = window.requestAnimationFrame(poll);
+    };
+    frame = window.requestAnimationFrame(poll);
+    return () => window.cancelAnimationFrame(frame);
+  }, [near, onProject]);
+
   useEffect(() => {
     const down = (event: KeyboardEvent) => { if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(event.key)) event.preventDefault(); setKey(event.key, true); };
     const up = (event: KeyboardEvent) => setKey(event.key, false);
@@ -1235,6 +1281,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
       onPointerCancel={() => { cameraPointer.current = null; }}
       onLostPointerCapture={() => { cameraPointer.current = null; }}
     />
+    {gamepadConnected && <div className="pointer-events-none absolute left-1/2 top-4 z-30 hidden -translate-x-1/2 rounded-full border border-[#c7a15b]/40 bg-[#101915]/75 px-4 py-2 text-[9px] uppercase tracking-[.16em] text-[#e9ddc7]/80 backdrop-blur-xl md:block">Controller connected · Left stick ride · Right stick camera · A explore · X gallop · B stop · Y reset</div>}
     <div className="pointer-events-none absolute bottom-7 left-1/2 hidden -translate-x-1/2 items-center gap-5 rounded-full border border-[#e9ddc7]/20 bg-[#101915]/65 px-6 py-3 text-[9px] uppercase tracking-[.16em] text-[#e9ddc7]/75 backdrop-blur-xl md:flex">
       <span><b className="text-[#e87522]">W A S D</b> Ride</span><span><b className="text-[#e87522]">SHIFT</b> Gallop</span><span><b className="text-[#e87522]">SPACE</b> Stop</span><span><b className="text-[#e87522]">R</b> Reset</span><span><b className="text-[#e87522]">E</b> Interact</span>
     </div>
