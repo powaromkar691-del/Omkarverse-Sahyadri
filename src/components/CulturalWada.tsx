@@ -120,6 +120,46 @@ function WadaWing({ position, rotation = 0 }: { position: [number, number, numbe
       <boxGeometry args={[.035, .16, .045]} />
       <meshStandardMaterial color="#c39a62" roughness={.8} />
     </mesh>)}
+    {/* Segmented terracotta ridge caps overlap along the roof apex. */}
+    {Array.from({ length: 17 }, (_, index) => {
+      const x = -4.05 + index * .506;
+      return <group key={index} position={[x, 3.235, -.97]}>
+        <mesh rotation={[0, 0, Math.PI / 2]} castShadow>
+          <cylinderGeometry args={[.145, .145, .53, 10, 1, false, 0, Math.PI]} />
+          <meshStandardMaterial color={index % 3 === 0 ? "#99563a" : "#82452f"} roughness={.97} side={2} />
+        </mesh>
+        <mesh position={[0, .015, 0]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[.035, .035, .54, 8]} />
+          <meshStandardMaterial color="#b2744d" roughness={.98} />
+        </mesh>
+      </group>;
+    })}
+    {/* Closed verge boards finish the exposed gable ends and conceal tile edges. */}
+    {[-1, 1].map((side) => <group key={side} position={[side * 4.43, 2.99, -.96]}>
+      <mesh rotation={[.34, 0, 0]} castShadow>
+        <boxGeometry args={[.14, .2, 2.05]} />
+        <meshStandardMaterial color="#563a29" roughness={.94} />
+      </mesh>
+      <mesh position={[0, -.04, .02]} rotation={[.34, 0, 0]}>
+        <boxGeometry args={[.17, .055, 1.92]} />
+        <meshStandardMaterial color="#9a6845" roughness={.92} />
+      </mesh>
+    </group>)}
+    {/* Short terracotta drip channels terminate the two outer eaves. */}
+    {[-1, 1].map((side) => <group key={side} position={[side * 4.12, 2.49, .82]}>
+      <mesh position={[side * .16, -.035, .08]} rotation={[0, 0, side * -.08]} castShadow>
+        <boxGeometry args={[.62, .075, .22]} />
+        <meshStandardMaterial color="#82452f" roughness={.97} />
+      </mesh>
+      <mesh position={[side * .43, -.12, .08]} castShadow>
+        <boxGeometry args={[.12, .22, .16]} />
+        <meshStandardMaterial color="#9a593b" roughness={.98} />
+      </mesh>
+      <mesh position={[side * .43, -.245, .08]}>
+        <sphereGeometry args={[.045, 8, 6]} />
+        <meshStandardMaterial color="#b77a50" roughness={.95} />
+      </mesh>
+    </group>)}
   </group>;
 }
 
