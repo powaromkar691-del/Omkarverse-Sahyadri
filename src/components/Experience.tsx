@@ -168,7 +168,6 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
     return () => window.removeEventListener("horse-reset", reset);
   }, [root]);
   const gaitPhase = useRef(0);
-  const previousPosition = useRef(new THREE.Vector3(0, -1.02, 2));
   useFrame((state, delta) => {
     if (!root.current) return;
     const dt = Math.min(delta, .033);
@@ -262,7 +261,6 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
       .sort((a, b) => a.distance - b.distance)[0];
     const active = closest.distance < 4.8 ? closest.slug : null;
     if (active !== near) { setNear(active); onNear(active); }
-    previousPosition.current.set(x, root.current.position.y, z);
   });
   return <group ref={root} position={[0, -1.02, 2]} rotation={[0, 0, 0]} scale={.9}>
     <mesh position={[0, .92, 0]} castShadow><capsuleGeometry args={[.34, 1.05, 6, 12]} /><meshStandardMaterial color="#493326" roughness={.82} /></mesh>
