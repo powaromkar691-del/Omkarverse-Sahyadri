@@ -314,6 +314,17 @@ function Gate({ position }: { position: [number, number, number] }) {
     {archStones.map((geometry, index) => <mesh key={index} geometry={geometry} position={[0, 2.55, .12]} castShadow receiveShadow>
       <meshStandardMaterial color={archTones[(index * 5 + 2) % archTones.length]} roughness={.97} metalness={0} />
     </mesh>)}
+    {/* Dressed impost stones make the transition from vertical jambs to the arch legible. */}
+    {[-1, 1].map((side) => <group key={"impost-" + side} position={[side * 1.43, 2.48, .12]}>
+      <mesh castShadow receiveShadow><boxGeometry args={[.76, .28, 1.08]} /><meshStandardMaterial color="#a08766" roughness={.97} /></mesh>
+      <mesh position={[0, -.19, .04]} castShadow receiveShadow><boxGeometry args={[.68, .1, 1.02]} /><meshStandardMaterial color="#6f5b44" roughness={.99} /></mesh>
+      <mesh position={[side * .34, -.02, .565]}><boxGeometry args={[.035, .19, .018]} /><meshStandardMaterial color="#4f4130" roughness={1} /></mesh>
+    </group>)}
+    {/* A worn multi-piece basalt sill bridges the gateway threshold; it is scene dressing, not a surveyed dimension. */}
+    {[-1, 0, 1].map((index) => <mesh key={"sill-" + index} position={[index * .77, .035, .57]} castShadow receiveShadow>
+      <boxGeometry args={[.75, .13, .38]} />
+      <meshStandardMaterial color={index === 0 ? "#8d775b" : "#79664f"} roughness={1} />
+    </mesh>)}
     {/* Paired lotus reliefs follow the published description; their exact carving is interpretive, not a measured replica. */}
     {[-1, 1].map((side) => <group key={"lotus-" + side} position={[side * 1.34, 2.22, .61]}>
       <mesh position={[0, 0, -.018]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[.23, .23, .035, 20]} /><meshStandardMaterial color="#594632" roughness={1} /></mesh>
