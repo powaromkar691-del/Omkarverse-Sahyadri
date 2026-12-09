@@ -183,6 +183,50 @@ function VillageUtilityCorner() {
   </group>;
 }
 
+function VillageGatheringSpace() {
+  return <group position={[8.1, .08, 16.05]}>
+    {/* Raised basalt gathering pad, set clear of the central riding approach. */}
+    <mesh position={[0, .13, 0]} castShadow receiveShadow>
+      <boxGeometry args={[4.9, .26, 3.75]} />
+      <meshStandardMaterial color="#74624d" roughness={1} />
+    </mesh>
+    <mesh position={[0, .275, 0]} receiveShadow>
+      <boxGeometry args={[4.55, .035, 3.42]} />
+      <meshStandardMaterial color="#a08a6a" roughness={1} />
+    </mesh>
+    {/* Four timber uprights and a simple shaded slatted canopy. */}
+    {[-2.05, 2.05].flatMap((x) => [-1.35, 1.35].map((z) => <group key={x + ":" + z} position={[x, 1.72, z]}>
+      <mesh castShadow><boxGeometry args={[.17, 2.9, .17]} /><meshStandardMaterial color="#5b3d2b" roughness={.92} /></mesh>
+      <mesh position={[0, 1.42, 0]}><boxGeometry args={[.3, .13, .3]} /><meshStandardMaterial color="#a17a50" roughness={.88} /></mesh>
+    </group>))}
+    <mesh position={[0, 3.18, 0]} castShadow><boxGeometry args={[4.65, .16, 3.35]} /><meshStandardMaterial color="#67452f" roughness={.94} /></mesh>
+    {Array.from({ length: 9 }, (_, index) => <mesh key={index} position={[-2.05 + index * .51, 3.29, 0]} castShadow>
+      <boxGeometry args={[.11, .12, 3.22]} /><meshStandardMaterial color={index % 2 ? "#855b3b" : "#704a32"} roughness={.92} />
+    </mesh>)}
+    {/* Two facing timber benches. */}
+    {[-1.12, 1.12].map((z) => <group key={z} position={[0, .52, z]}>
+      <mesh castShadow><boxGeometry args={[2.75, .14, .42]} /><meshStandardMaterial color="#765137" roughness={.9} /></mesh>
+      {[-1.12, 1.12].map((x) => <mesh key={x} position={[x, -.22, 0]} castShadow><boxGeometry args={[.13, .46, .34]} /><meshStandardMaterial color="#59402d" roughness={.92} /></mesh>)}
+      <mesh position={[0, .48, z < 0 ? -.13 : .13]} castShadow><boxGeometry args={[2.75, .72, .12]} /><meshStandardMaterial color="#67472f" roughness={.9} /></mesh>
+    </group>)}
+    {/* Community board with a framed, replaceable-looking notice surface. */}
+    <group position={[0, 1.72, -1.62]}>
+      <mesh castShadow><boxGeometry args={[1.72, 1.52, .16]} /><meshStandardMaterial color="#5c3d2a" roughness={.9} /></mesh>
+      <mesh position={[0, 0, .095]}><boxGeometry args={[1.46, 1.25, .035]} /><meshStandardMaterial color="#d8c7a4" roughness={.98} /></mesh>
+      {[-.42, 0, .42].map((y) => <mesh key={y} position={[0, y, .12]}><boxGeometry args={[1.1, .025, .018]} /><meshStandardMaterial color="#9c815c" roughness={1} /></mesh>)}
+      {[-.48, .48].map((x) => <mesh key={x} position={[x, -.43, .125]}><boxGeometry args={[.17, .24, .025]} /><meshStandardMaterial color="#b98d55" roughness={.9} /></mesh>)}
+    </group>
+    {/* Subtle rangoli-inspired geometric inlay on the open floor. */}
+    <group position={[0, .305, .15]} rotation={[-Math.PI / 2, 0, 0]}>
+      <mesh><ringGeometry args={[.48, .53, 8]} /><meshStandardMaterial color="#c7a15b" roughness={.8} /></mesh>
+      <mesh><circleGeometry args={[.12, 8]} /><meshStandardMaterial color="#a65f42" roughness={.9} /></mesh>
+      {Array.from({ length: 8 }, (_, index) => <mesh key={index} position={[Math.cos(index * Math.PI / 4) * .32, Math.sin(index * Math.PI / 4) * .32, 0]}>
+        <circleGeometry args={[.055, 7]} /><meshStandardMaterial color="#e2d2b3" roughness={.9} />
+      </mesh>)}
+    </group>
+  </group>;
+}
+
 function VillageDwelling() {
   return <group position={[-6.35, .08, 16.2]}>
     {/* A modest contemporary interpretation of a regional rural dwelling. */}
@@ -387,6 +431,7 @@ export function CulturalWada({ position = [14, -1.15, -35] }: { position?: [numb
     <VillageCultivation />
     <VillageDwelling />
     <VillageUtilityCorner />
+    <VillageGatheringSpace />
     <EntranceToran />
     <CourtyardWell />
     <WadaSeating />
