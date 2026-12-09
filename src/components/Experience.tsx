@@ -557,6 +557,8 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
     <group ref={head} position={[0, 1.82, -.72]}>
       <mesh position={[0, .13, -.05]} rotation={[-.28, 0, 0]} castShadow><sphereGeometry args={[.235, 18, 14]} /><meshStandardMaterial color="#523a2a" roughness={.82} /></mesh>
       <mesh position={[0, -.02, -.27]} rotation={[-.18, 0, 0]} castShadow><capsuleGeometry args={[.13, .22, 5, 10]} /><meshStandardMaterial color="#493326" roughness={.85} /></mesh>
+      <mesh position={[0, -.055, -.405]} scale={[1, .78, .88]} castShadow><sphereGeometry args={[.12, 16, 12]} /><meshStandardMaterial color="#35231b" roughness={.88} /></mesh>
+      {[-1, 1].map((side) => <mesh key={side} position={[side * .088, -.025, -.48]} rotation={[0, 0, side * -.18]}><ellipseGeometry args={[.025, .014, 10]} /><meshStandardMaterial color="#120e0c" roughness={.8} /></mesh>)}
       {[-1, 1].map((side) => <group key={side}>
         <group ref={(node) => { ears.current[side === -1 ? 0 : 1] = node; }} position={[side * .14, .36, -.04]} rotation={[0, 0, -side * .22]}>
           <mesh castShadow><coneGeometry args={[.065, .25, 7]} /><meshStandardMaterial color="#3c2920" roughness={.9} /></mesh>
@@ -609,10 +611,14 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
       { x: -.28, z: .4, index: 2 },
       { x: .28, z: .4, index: 3 }
     ].map(({ x, z, index }) => <group key={index} ref={(node) => { if (node) legs.current[index] = node; }} position={[x, .65, z]}>
-      <mesh position={[0, -.22, 0]} castShadow><capsuleGeometry args={[.085, .42, 5, 8]} /><meshStandardMaterial color="#3b291f" roughness={.9} /></mesh>
+      {/* Upper limb tapers into a defined knee; the lower cannon stays slim. */}
+      <mesh position={[0, -.205, 0]} scale={[1, 1, 1]} castShadow><capsuleGeometry args={[index < 2 ? .078 : .092, .39, 7, 12]} /><meshStandardMaterial color="#3b291f" roughness={.9} /></mesh>
+      <mesh position={[0, -.405, -.012]} castShadow><sphereGeometry args={[.072, 12, 10]} /><meshStandardMaterial color="#493326" roughness={.88} /></mesh>
       <group ref={(node) => { if (node) knees.current[index] = node; }} position={[0, -.43, 0]}>
-        <mesh position={[0, -.16, 0]} castShadow><capsuleGeometry args={[.061, .32, 5, 8]} /><meshStandardMaterial color="#30231d" roughness={.92} /></mesh>
-        <mesh position={[0, -.34, -.035]} castShadow><boxGeometry args={[.17, .1, .24]} /><meshStandardMaterial color="#211a16" roughness={1} /></mesh>
+        <mesh position={[0, -.15, 0]} castShadow><capsuleGeometry args={[.052, .31, 7, 12]} /><meshStandardMaterial color="#30231d" roughness={.92} /></mesh>
+        <mesh position={[0, -.305, -.012]} castShadow><sphereGeometry args={[.055, 10, 8]} /><meshStandardMaterial color="#493326" roughness={.9} /></mesh>
+        <mesh position={[0, -.345, -.025]} rotation={[0, .12, 0]} castShadow><cylinderGeometry args={[.082, .112, .12, 5]} /><meshStandardMaterial color="#211a16" roughness={.96} /></mesh>
+        <mesh position={[0, -.286, -.018]}><torusGeometry args={[.054, .012, 6, 12]} /><meshStandardMaterial color="#6b4934" roughness={.86} /></mesh>
       </group>
     </group>)}
     <group ref={tail} position={[0, 1.02, .62]}>
