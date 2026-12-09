@@ -30,7 +30,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install GLB authoring dependencies
-        run: python -m pip install --disable-pip-version-check trimesh numpy
+        run: python -m pip install --disable-pip-version-check trimesh numpy scipy
       - name: Generate optimized Wada architecture GLB
         run: python scripts/build-wada-glb.py
       - name: Commit generated Wada asset
