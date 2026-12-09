@@ -2,7 +2,7 @@
 
 import { Canvas, useFrame } from "@react-three/fiber";
 import { Float, Sparkles, Text } from "@react-three/drei";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 
 type Controls = { forward: boolean; back: boolean; left: boolean; right: boolean; gallop: boolean; stop: boolean };
@@ -37,7 +37,7 @@ function Gate() {
 }
 
 function ProjectShrine() {
-  return <group position={[4.4, -1.1, -15]}>
+  return <group position={[0, -1.1, -17]}>
     <mesh position={[0, .65, 0]} castShadow><boxGeometry args={[3.2, 1.3, 2.5]} /><meshStandardMaterial color="#806348" roughness={.9} /></mesh>
     <mesh position={[0, 1.45, 0]}><boxGeometry args={[3.55, .22, 2.8]} /><meshStandardMaterial color="#b58a60" /></mesh>
     <mesh position={[0, 2.1, -.5]}><boxGeometry args={[1.5, 1.1, 1.25]} /><meshStandardMaterial color="#4a3829" /></mesh>
@@ -68,11 +68,13 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (near: 
     root.current.rotation.y = THREE.MathUtils.damp(root.current.rotation.y, heading.current, 7, dt);
     root.current.position.x += Math.sin(heading.current) * speed.current * dt;
     root.current.position.z -= Math.cos(heading.current) * speed.current * dt;
+    root.current.position.x = THREE.MathUtils.clamp(root.current.position.x, -13, 13);
+    root.current.position.z = THREE.MathUtils.clamp(root.current.position.z, -30, 8);
     root.current.position.y = -1.02 + (moving && Math.abs(speed.current) > .4 ? Math.abs(Math.sin(state.clock.elapsedTime * (controls.gallop ? 13 : 8))) * .055 : Math.sin(state.clock.elapsedTime * 2) * .018);
     legs.current.forEach((leg, i) => {
       if (leg) leg.rotation.x = moving ? Math.sin(state.clock.elapsedTime * (controls.gallop ? 13 : 8) + (i % 2) * Math.PI) * (controls.gallop ? .62 : .32) : Math.sin(state.clock.elapsedTime * 1.8 + i) * .025;
     });
-    const distance = Math.hypot(root.current.position.x - 4.4, root.current.position.z + 15);
+    const distance = Math.hypot(root.current.position.x, root.current.position.z + 17);
     const isNear = distance < 4.4;
     if (isNear !== near) { setNear(isNear); onNear(isNear); }
   });
@@ -105,6 +107,35 @@ function FollowCamera({ target }: { target: React.RefObject<THREE.Group | null> 
   return null;
 }
 
+function Terrain() {
+  const geometry = useMemo(() => {
+    const geo = new THREE.PlaneGeometry(100, 100, 72, 72);
+    geo.rotateX(-Math.PI / 2);
+    const positions = geo.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < positions.count; i++) {
+      const x = positions.getX(i);
+      const z = positions.getZ(i);
+      const edge = Math.min(1, Math.abs(x) / 8);
+      const rolling = Math.sin(x * .19) * .22 + Math.cos(z * .13) * .2 + Math.sin((x + z) * .11) * .12;
+      const height = Math.abs(x) < 2.7 ? -1.2 : -1.2 + rolling * edge;
+      positions.setY(i, height);
+    }
+    positions.needsUpdate = true;
+    geo.computeVertexNormals();
+    return geo;
+  }, []);
+  return <mesh geometry={geometry} receiveShadow><meshStandardMaterial color="#294737" roughness={1} flatShading /></mesh>;
+}
+
+function SahyadriTree({ position, scale = 1 }: { position: [number, number, number]; scale?: number }) {
+  return <group position={position} scale={scale}>
+    <mesh position={[0, .85, 0]} castShadow><cylinderGeometry args={[.12, .2, 1.7, 7]} /><meshStandardMaterial color="#59432f" roughness={1} /></mesh>
+    <mesh position={[0, 1.9, 0]} castShadow><icosahedronGeometry args={[.95, 1]} /><meshStandardMaterial color="#294737" roughness={1} flatShading /></mesh>
+    <mesh position={[-.45, 1.55, .15]} castShadow><icosahedronGeometry args={[.58, 1]} /><meshStandardMaterial color="#35563e" roughness={1} flatShading /></mesh>
+    <mesh position={[.42, 1.62, -.1]} castShadow><icosahedronGeometry args={[.62, 1]} /><meshStandardMaterial color="#213d30" roughness={1} flatShading /></mesh>
+  </group>;
+}
+
 function World({ controls, onNear }: { controls: Controls; onNear: (near: boolean) => void }) {
   const horseRef = useRef<THREE.Group>(null);
   return <>
@@ -113,7 +144,7 @@ function World({ controls, onNear }: { controls: Controls; onNear: (near: boolea
     <ambientLight intensity={.85} />
     <directionalLight position={[-7, 11, 5]} intensity={2.1} castShadow shadow-mapSize={[1024, 1024]} />
     <hemisphereLight args={["#d9c9a7", "#24382d", 1.1]} />
-    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.2, -5]} receiveShadow><planeGeometry args={[100, 100]} /><meshStandardMaterial color="#294737" roughness={1} /></mesh>
+    <Terrain />
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.17, -7]}><planeGeometry args={[4.8, 45]} /><meshStandardMaterial color="#8b7458" roughness={1} /></mesh>
     <Ridge position={[-8, .2, -11]} scale={[5, 7, 4]} color="#314b3b" />
     <Ridge position={[-4, -.1, -17]} scale={[4, 5, 3]} color="#3c5541" />
@@ -121,6 +152,11 @@ function World({ controls, onNear }: { controls: Controls; onNear: (near: boolea
     <Ridge position={[13, -.2, -7]} scale={[4, 5.5, 3]} color="#3a5140" />
     <Ridge position={[-13, -.2, -5]} scale={[4, 5, 3]} color="#263e31" />
     <Gate />
+    {[
+      [-5.2, -1.2, -3], [-6.8, -1.2, -9], [-5.3, -1.2, -16], [-7.5, -1.2, -23],
+      [5.8, -1.2, -4], [7.2, -1.2, -10], [5.8, -1.2, -21], [8.1, -1.2, -26],
+      [-10, -1.2, -14], [11, -1.2, -18]
+    ].map((position, index) => <SahyadriTree key={index} position={position as [number, number, number]} scale={.8 + (index % 3) * .16} />)}
     <ProjectShrine />
     <Flag position={[-4, -1.2, -5]} scale={.8} />
     <Flag position={[4, -1.2, -5]} scale={.8} />
