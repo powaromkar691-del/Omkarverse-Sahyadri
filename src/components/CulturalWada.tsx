@@ -550,13 +550,44 @@ function CourtyardPaving() {
   const stones = Array.from({ length: 49 }, (_, index) => {
     const row = Math.floor(index / 7);
     const column = index % 7;
-    return { x: (column - 3) * .78, z: (row - 3) * .78, tone: (row * 3 + column * 5) % 4 };
+    const stagger = row % 2 ? .075 : 0;
+    return {
+      x: (column - 3) * .78 + stagger + Math.sin(index * 2.17) * .025,
+      z: (row - 3) * .78 + Math.cos(index * 1.31) * .022,
+      tone: (row * 3 + column * 5) % 4,
+      width: .69 + (index % 3) * .018,
+      depth: .66 + (index % 4) * .014,
+      rotation: (index % 3 - 1) * .018
+    };
   });
   const tones = ["#88765e", "#9b8669", "#75654f", "#a08c6f"];
   return <group>
-    {stones.map((stone, index) => <mesh key={index} position={[stone.x, -.025, stone.z]} rotation={[-Math.PI / 2, 0, (index % 3) * .025]} receiveShadow>
-      <boxGeometry args={[.72, .7, .07]} />
+    {stones.map((stone, index) => <mesh key={index} position={[stone.x, -.025 + (index % 5) * .0015, stone.z]} rotation={[-Math.PI / 2, 0, stone.rotation]} receiveShadow>
+      <boxGeometry args={[stone.width, stone.depth, .065]} />
       <meshStandardMaterial color={tones[stone.tone]} roughness={1} />
+    </mesh>)}
+    {/* A shallow open runnel collects courtyard runoff along the rear paving edge. */}
+    <mesh position={[0, -.052, -3.08]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+      <boxGeometry args={[5.35, .22, .018]} />
+      <meshStandardMaterial color="#3e4038" roughness={1} />
+    </mesh>
+    {[-1, 1].map((side) => <mesh key={side} position={[0, -.008, -3.08 + side * .16]} receiveShadow castShadow>
+      <boxGeometry args={[5.55, .09, .12]} />
+      <meshStandardMaterial color="#6e6657" roughness={1} />
+    </mesh>)}
+    {Array.from({ length: 9 }, (_, index) => <mesh key={index} position={[-2.38 + index * .595, -.014, -3.08]} receiveShadow>
+      <boxGeometry args={[.035, .012, .16]} />
+      <meshStandardMaterial color="#292f2a" roughness={.95} />
+    </mesh>)}
+    {/* Small stone catch basin at the end of the channel. */}
+    <group position={[2.9, -.025, -3.08]}>
+      <mesh receiveShadow castShadow><boxGeometry args={[.48, .13, .42]} /><meshStandardMaterial color="#776a57" roughness={1} /></mesh>
+      <mesh position={[0, .071, 0]}><boxGeometry args={[.31, .012, .25]} /><meshStandardMaterial color="#303c38" roughness={.42} metalness={.05} /></mesh>
+    </group>
+    {/* Perimeter border course visually separates the paved court from the veranda edge. */}
+    {[-1, 1].map((side) => <mesh key={side} position={[side * 2.92, -.018, 0]} receiveShadow>
+      <boxGeometry args={[.16, .07, 5.8]} />
+      <meshStandardMaterial color="#6f6250" roughness={1} />
     </mesh>)}
   </group>;
 }
