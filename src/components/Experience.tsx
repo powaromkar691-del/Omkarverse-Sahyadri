@@ -3,7 +3,7 @@
 import { Canvas, useFrame } from "@react-three/fiber";
 import { CapsuleCollider, CylinderCollider, CuboidCollider, Physics, RigidBody, useRapier, type RapierCollider, type RapierRigidBody } from "@react-three/rapier";
 import { Float, Sparkles, Text } from "@react-three/drei";
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import * as THREE from "three";
 import { AssetModel } from "@/components/AssetModel";
 import AssetDiagnostics from "@/components/AssetDiagnostics";
@@ -1160,7 +1160,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
   const [joystickPoint, setJoystickPoint] = useState({ x: 0, y: 0 });
   const joystickRef = useRef<HTMLDivElement>(null);
   const joystickPointer = useRef<number | null>(null);
-  const updateJoystick = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
+  const updateJoystick = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
     const bounds = event.currentTarget.getBoundingClientRect();
     const radius = Math.min(bounds.width, bounds.height) * .34;
     const dx = event.clientX - (bounds.left + bounds.width / 2);
