@@ -284,6 +284,32 @@ function VillageDwelling() {
     </mesh>)}
     <mesh position={[0, .72, 3.28]}><boxGeometry args={[1.7, .11, .48]} /><meshStandardMaterial color="#765238" roughness={.9} /></mesh>
     <mesh position={[0, .08, 0]}><boxGeometry args={[5.6, .12, 4.8]} /><meshStandardMaterial color="#8d785d" roughness={1} /></mesh>
+    {/* Hand-finished doorway: shallow timber panels, brass pins and a carved lintel. */}
+    <group position={[0, 0, 2.105]}>
+      {[-.29, .29].map((x) => <group key={x} position={[x, .82, .012]}>
+        <mesh><boxGeometry args={[.38, 1.34, .035]} /><meshStandardMaterial color="#80583a" roughness={.9} /></mesh>
+        <mesh><boxGeometry args={[.29, 1.22, .045]} /><meshStandardMaterial color="#68452f" roughness={.94} /></mesh>
+        <mesh><boxGeometry args={[.22, .94, .052]} /><meshStandardMaterial color="#795238" roughness={.92} /></mesh>
+        {[-.48, .48].map((y) => <mesh key={y} position={[0, y, .035]}><sphereGeometry args={[.035, 8, 6]} /><meshStandardMaterial color="#c7a15b" metalness={.58} roughness={.42} /></mesh>)}
+      </group>)}
+      <mesh position={[0, 1.72, .025]}><boxGeometry args={[1.62, .14, .16]} /><meshStandardMaterial color="#63432e" roughness={.9} /></mesh>
+      {[-.56, 0, .56].map((x) => <group key={x} position={[x, 1.72, .12]}>
+        <mesh><torusGeometry args={[.075, .018, 5, 12]} /><meshStandardMaterial color="#c7a15b" metalness={.42} roughness={.58} /></mesh>
+        <mesh><circleGeometry args={[.025, 8]} /><meshStandardMaterial color="#d8b879" roughness={.8} /></mesh>
+      </group>)}
+    </group>
+    {/* Restrained timber bands and shutter rails articulate the front windows. */}
+    {[-1.55, 1.55].map((x) => <group key={x} position={[x, 1.42, 2.12]}>
+      <mesh position={[0, .53, 0]}><boxGeometry args={[.98, .09, .16]} /><meshStandardMaterial color="#9a7650" roughness={.9} /></mesh>
+      <mesh position={[0, -.53, 0]}><boxGeometry args={[.98, .09, .16]} /><meshStandardMaterial color="#9a7650" roughness={.9} /></mesh>
+      {[-.22, 0, .22].map((offset) => <mesh key={offset} position={[offset, 0, .075]}><boxGeometry args={[.035, .78, .035]} /><meshStandardMaterial color="#b18a5b" roughness={.88} /></mesh>)}
+    </group>)}
+    {/* Small earthen oil lamps sit on the veranda edge; flames are emissive, not extra lights. */}
+    {[-1.75, 1.75].map((x) => <group key={x} position={[x, .58, 3.02]}>
+      <mesh position={[0, .035, 0]} rotation={[Math.PI, 0, 0]}><cylinderGeometry args={[.13, .07, .09, 10]} /><meshStandardMaterial color="#a96340" roughness={.96} /></mesh>
+      <mesh position={[0, .09, 0]}><torusGeometry args={[.105, .018, 5, 10]} /><meshStandardMaterial color="#c58b5d" roughness={.9} /></mesh>
+      <mesh position={[.015, .18, 0]} scale={[.045, .1, .045]}><sphereGeometry args={[1, 7, 6]} /><meshStandardMaterial color="#f0a34d" emissive="#e87522" emissiveIntensity={1.15} roughness={.5} /></mesh>
+    </group>)}
   </group>;
 }
 
