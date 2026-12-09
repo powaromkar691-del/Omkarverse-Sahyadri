@@ -526,6 +526,63 @@ function FinalHorizonViewpoint() {
   </group>;
 }
 
+function JourneyWindGrass() {
+  const entries = useMemo(() => Array.from({ length: 96 }, (_, index) => {
+    const side = index % 2 === 0 ? -1 : 1;
+    const row = Math.floor(index / 2);
+    const x = side * (4.65 + (row % 5) * .58 + Math.sin(row * .83) * .2);
+    const z = 12.8 + row * .78;
+    return {
+      x,
+      z,
+      height: .34 + (row % 4) * .075,
+      width: .72 + (row % 3) * .12,
+      phase: row * .47 + (side > 0 ? 1.2 : 0)
+    };
+  }), []);
+
+  const mesh = useMemo(() => {
+    const geometry = new THREE.ConeGeometry(.065, 1, 4);
+    geometry.translate(0, .5, 0);
+    const material = new THREE.MeshStandardMaterial({
+      color: "#ffffff",
+      roughness: 1,
+      vertexColors: true,
+      flatShading: true
+    });
+    const instanced = new THREE.InstancedMesh(geometry, material, entries.length);
+    instanced.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    instanced.frustumCulled = false;
+    entries.forEach((entry, index) => instanced.setColorAt(index, new THREE.Color(["#66794a", "#788452", "#536d43", "#8a8b55"][index % 4])));
+    if (instanced.instanceColor) instanced.instanceColor.needsUpdate = true;
+    return instanced;
+  }, [entries]);
+
+  const dummy = useMemo(() => new THREE.Object3D(), []);
+
+  useFrame(({ clock }) => {
+    const time = clock.elapsedTime;
+    entries.forEach((entry, index) => {
+      const gust = Math.sin(time * 1.12 + entry.phase) * .13 + Math.sin(time * .47 + entry.phase * 1.7) * .055;
+      dummy.position.set(entry.x, terrainHeight(entry.x, entry.z) + .012, entry.z);
+      dummy.rotation.set(gust * .24, entry.phase * .13, gust * entry.width);
+      dummy.scale.set(entry.width, entry.height, entry.width);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(index, dummy.matrix);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+  });
+
+  useEffect(() => () => {
+    mesh.geometry.dispose();
+    const material = mesh.material;
+    if (Array.isArray(material)) material.forEach((item) => item.dispose());
+    else material.dispose();
+  }, [mesh]);
+
+  return <primitive object={mesh} />;
+}
+
 function JourneyEcology() {
   const batches = useMemo(() => {
     const build = (
@@ -624,6 +681,7 @@ function JourneyEcology() {
   });
 
   return <>
+    <JourneyWindGrass />
     <primitive object={batches.rocks} castShadow receiveShadow />
     <primitive object={batches.shrubs} castShadow receiveShadow />
     <primitive object={batches.trunks} castShadow receiveShadow />
