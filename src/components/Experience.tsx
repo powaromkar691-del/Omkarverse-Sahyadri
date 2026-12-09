@@ -167,51 +167,102 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
     window.addEventListener("horse-reset", reset);
     return () => window.removeEventListener("horse-reset", reset);
   }, [root]);
+  const gaitPhase = useRef(0);
+  const previousPosition = useRef(new THREE.Vector3(0, -1.02, 2));
   useFrame((state, delta) => {
     if (!root.current) return;
-    const dt = Math.min(delta, .04);
-    const targetSpeed = controls.stop ? 0 : controls.forward ? (controls.gallop ? 8.2 : 3.4) : controls.back ? -1.5 : 0;
-    speed.current = THREE.MathUtils.damp(speed.current, targetSpeed, controls.stop ? 8 : 2.8, dt);
-    const moving = Math.abs(speed.current) > .4;
-    if (controls.left) heading.current += dt * (Math.abs(speed.current) > .15 ? 1.45 : .7);
-    if (controls.right) heading.current -= dt * (Math.abs(speed.current) > .15 ? 1.45 : .7);
-    root.current.rotation.y = THREE.MathUtils.damp(root.current.rotation.y, heading.current, 7, dt);
-    root.current.position.x += Math.sin(heading.current) * speed.current * dt;
-    root.current.position.z -= Math.cos(heading.current) * speed.current * dt;
-    root.current.position.x = THREE.MathUtils.clamp(root.current.position.x, -13, 13);
-    root.current.position.z = THREE.MathUtils.clamp(root.current.position.z, -30, 8);
-    const gaitBounce = moving
-      ? Math.abs(Math.sin(state.clock.elapsedTime * (controls.gallop ? 13 : 8))) * .055
-      : Math.sin(state.clock.elapsedTime * 2) * .018;
-    const groundTarget = terrainHeight(root.current.position.x, root.current.position.z) + .18 + gaitBounce;
-    root.current.position.y = THREE.MathUtils.damp(root.current.position.y, groundTarget, 12, dt);
-    const gaitPhase = state.clock.elapsedTime * (controls.gallop ? 13 : 7.2);
-    legs.current.forEach((leg, i) => {
-      const phase = gaitPhase + (i === 0 || i === 3 ? 0 : Math.PI);
-      const stride = moving ? Math.sin(phase) : Math.sin(state.clock.elapsedTime * 1.5 + i) * .025;
-      if (leg) leg.rotation.x = moving ? stride * (controls.gallop ? .72 : .38) : stride;
-      if (knees.current[i]) {
-        const flex = moving ? Math.max(0, Math.sin(phase + .7)) : 0;
-        knees.current[i].rotation.x = moving ? flex * (controls.gallop ? .9 : .48) : 0;
+    const dt = Math.min(delta, .033);
+    const desiredSpeed = controls.stop ? 0 : controls.forward ? (controls.gallop ? 8.2 : 3.4) : controls.back ? -1.5 : 0;
+    const acceleration = controls.stop ? 10 : desiredSpeed === 0 ? 3.6 : 2.4;
+    speed.current = THREE.MathUtils.damp(speed.current, desiredSpeed, acceleration, dt);
+
+    // Steering follows the horse's travel direction: reverse steering is inverted.
+    const steering = Number(controls.right) - Number(controls.left);
+    const travelFactor = Math.abs(speed.current) > .15 ? Math.sign(speed.current) : 1;
+    const turnRate = THREE.MathUtils.lerp(.72, 1.55, THREE.MathUtils.clamp(Math.abs(speed.current) / 5, 0, 1));
+    heading.current += steering * turnRate * travelFactor * dt;
+    root.current.rotation.y = THREE.MathUtils.damp(root.current.rotation.y, heading.current, 8, dt);
+
+    const previousX = root.current.position.x;
+    const previousZ = root.current.position.z;
+    const nextX = previousX + Math.sin(heading.current) * speed.current * dt;
+    const nextZ = previousZ - Math.cos(heading.current) * speed.current * dt;
+    // Keep the rider inside the authored playable valley instead of letting the
+    // procedural terrain's visual edge become an invisible fall.
+    root.current.position.x = THREE.MathUtils.clamp(nextX, -13, 13);
+    root.current.position.z = THREE.MathUtils.clamp(nextZ, -30, 8);
+    const hitBoundary = root.current.position.x !== nextX || root.current.position.z !== nextZ;
+    if (hitBoundary) speed.current = 0;
+
+    const travelDistance = Math.hypot(root.current.position.x - previousX, root.current.position.z - previousZ);
+    const gaitFrequency = controls.gallop ? 8.2 : 5.1;
+    gaitPhase.current += travelDistance * gaitFrequency * (speed.current < 0 ? -1 : 1);
+    const moving = Math.abs(speed.current) > .38;
+    const stride = moving ? Math.sin(gaitPhase.current) : 0;
+    const bodyBob = moving
+      ? Math.abs(Math.sin(gaitPhase.current * (controls.gallop ? 1.15 : .8))) * (controls.gallop ? .075 : .035)
+      : Math.sin(state.clock.elapsedTime * 2.1) * .012;
+
+    // Sample the terrain around the mount to adapt its body pitch and bank to
+    // the actual local slope rather than only following a single height value.
+    const x = root.current.position.x;
+    const z = root.current.position.z;
+    const yaw = heading.current;
+    const forwardX = Math.sin(yaw);
+    const forwardZ = -Math.cos(yaw);
+    const sideX = Math.cos(yaw);
+    const sideZ = Math.sin(yaw);
+    const sampleDistance = .72;
+    const frontHeight = terrainHeight(x + forwardX * sampleDistance, z + forwardZ * sampleDistance);
+    const rearHeight = terrainHeight(x - forwardX * sampleDistance, z - forwardZ * sampleDistance);
+    const leftHeight = terrainHeight(x - sideX * sampleDistance, z - sideZ * sampleDistance);
+    const rightHeight = terrainHeight(x + sideX * sampleDistance, z + sideZ * sampleDistance);
+    const slopePitch = THREE.MathUtils.clamp(Math.atan2(frontHeight - rearHeight, sampleDistance * 2), -.16, .16);
+    const slopeRoll = THREE.MathUtils.clamp(Math.atan2(rightHeight - leftHeight, sampleDistance * 2), -.14, .14);
+    const ground = terrainHeight(x, z);
+    root.current.position.y = THREE.MathUtils.damp(root.current.position.y, ground + .18 + bodyBob, 13, dt);
+    root.current.rotation.x = THREE.MathUtils.damp(root.current.rotation.x, slopePitch + (moving ? (controls.gallop ? -.025 : -.01) : 0), 5, dt);
+    root.current.rotation.z = THREE.MathUtils.damp(
+      root.current.rotation.z,
+      slopeRoll + (controls.left ? -.035 : controls.right ? .035 : 0),
+      5,
+      dt
+    );
+
+    const legOffsets = [0, Math.PI, Math.PI, 0];
+    legs.current.forEach((leg, index) => {
+      const phase = gaitPhase.current + legOffsets[index];
+      if (leg) {
+        const amplitude = controls.gallop ? .72 : .4;
+        const target = moving ? Math.sin(phase) * amplitude : Math.sin(state.clock.elapsedTime * 1.5 + index) * .018;
+        leg.rotation.x = THREE.MathUtils.damp(leg.rotation.x, target, 12, dt);
+      }
+      if (knees.current[index]) {
+        const flex = moving ? Math.max(0, Math.sin(phase + .65)) * (controls.gallop ? .92 : .5) : 0;
+        knees.current[index].rotation.x = THREE.MathUtils.damp(knees.current[index].rotation.x, flex, 11, dt);
       }
     });
-    root.current.rotation.z = THREE.MathUtils.damp(root.current.rotation.z, controls.left ? .055 : controls.right ? -.055 : 0, 4, dt);
-    root.current.rotation.x = THREE.MathUtils.damp(root.current.rotation.x, moving ? (controls.gallop ? -.035 : -.012) : 0, 3, dt);
-    if (head.current) head.current.rotation.x = Math.sin(state.clock.elapsedTime * (moving ? 5 : 1.3)) * (moving ? .045 : .025);
-    if (tail.current) {
-      tail.current.rotation.x = .18 + Math.sin(state.clock.elapsedTime * (moving ? 5.5 : 1.8)) * .16;
-      tail.current.rotation.z = Math.sin(state.clock.elapsedTime * 1.2) * .08;
+
+    if (head.current) {
+      const headMotion = moving ? Math.sin(gaitPhase.current * .5) * .055 : Math.sin(state.clock.elapsedTime * 1.25) * .025;
+      head.current.rotation.x = THREE.MathUtils.damp(head.current.rotation.x, headMotion, 5, dt);
     }
+    if (tail.current) {
+      tail.current.rotation.x = .18 + Math.sin(state.clock.elapsedTime * (moving ? 5.5 : 1.8)) * (moving ? .19 : .12);
+      tail.current.rotation.z = THREE.MathUtils.damp(tail.current.rotation.z, Math.sin(state.clock.elapsedTime * 1.2) * .08, 3, dt);
+    }
+
     const landmarks = [
       { slug: "proxyai", x: 0, z: -17 },
       { slug: "smart-village-management", x: -8, z: -26 },
       { slug: "interview-coach", x: 8, z: -26 }
     ];
     const closest = landmarks
-      .map((landmark) => ({ slug: landmark.slug, distance: Math.hypot(root.current!.position.x - landmark.x, root.current!.position.z - landmark.z) }))
+      .map((landmark) => ({ slug: landmark.slug, distance: Math.hypot(x - landmark.x, z - landmark.z) }))
       .sort((a, b) => a.distance - b.distance)[0];
     const active = closest.distance < 4.8 ? closest.slug : null;
     if (active !== near) { setNear(active); onNear(active); }
+    previousPosition.current.set(x, root.current.position.y, z);
   });
   return <group ref={root} position={[0, -1.02, 2]} rotation={[0, 0, 0]} scale={.9}>
     <mesh position={[0, .92, 0]} castShadow><capsuleGeometry args={[.34, 1.05, 6, 12]} /><meshStandardMaterial color="#493326" roughness={.82} /></mesh>
