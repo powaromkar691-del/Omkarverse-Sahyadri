@@ -554,6 +554,7 @@ function FinalHorizonViewpoint() {
       <boxGeometry args={[1.85 - step * .18, .52, .12]} />
       <meshStandardMaterial color={step === 2 ? "#a18b6b" : "#746b58"} roughness={1} flatShading />
     </mesh>)}
+    <FinalHorizonLandscapeFrame baseY={position[1]} />
     {/* Layered rock shoulders frame the lookout while leaving its approach open. */}
     {[-1, 1].map((side) => <group key={side} position={[side * 2.55, .12, -.25]}>
       {[0, 1, 2].map((level) => <mesh key={level} position={[side * .12, .12 + level * .2, level * -.24]} rotation={[0, side * .18, side * .04]} castShadow receiveShadow>
@@ -561,6 +562,81 @@ function FinalHorizonViewpoint() {
         <meshStandardMaterial color={level === 1 ? "#89765b" : "#6d604d"} roughness={1} flatShading />
       </mesh>)}
     </group>)}
+  </group>;
+}
+
+function FinalHorizonLandscapeFrame({ baseY }: { baseY: number }) {
+  const batches = useMemo(() => {
+    const make = (
+      geometry: THREE.BufferGeometry,
+      material: THREE.Material,
+      entries: { x: number; z: number; height: number; width: number; color: string; rotation: number }[]
+    ) => {
+      const mesh = new THREE.InstancedMesh(geometry, material, entries.length);
+      const dummy = new THREE.Object3D();
+      entries.forEach((entry, index) => {
+        const worldX = -5.1 + entry.x;
+        const worldZ = 50 + entry.z;
+        const ground = terrainHeight(worldX, worldZ) - baseY;
+        dummy.position.set(entry.x, ground + entry.height * .48, entry.z);
+        dummy.rotation.set(.04 * Math.sin(index), entry.rotation, .035 * Math.cos(index * .7));
+        dummy.scale.set(entry.width, entry.height, entry.width * (index % 2 ? .82 : 1.16));
+        dummy.updateMatrix();
+        mesh.setMatrixAt(index, dummy.matrix);
+        mesh.setColorAt(index, new THREE.Color(entry.color));
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      mesh.computeBoundingSphere();
+      return mesh;
+    };
+    const shrubs = make(
+      new THREE.IcosahedronGeometry(1, 1),
+      new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 1, flatShading: true }),
+      Array.from({ length: 36 }, (_, index) => {
+        const side = index % 2 === 0 ? -1 : 1;
+        const row = Math.floor(index / 2);
+        const x = side * (3.15 + (row % 4) * .48 + Math.sin(row * .63) * .14);
+        const z = -1.35 + (row % 9) * .52;
+        const height = .24 + (row % 4) * .085;
+        const width = .24 + (row % 3) * .075;
+        return {
+          x, z, height, width, rotation: row * .71,
+          color: ["#405b3c", "#536b43", "#65794c", "#748253"][row % 4]
+        };
+      })
+    );
+    const basalt = make(
+      new THREE.DodecahedronGeometry(1, 0),
+      new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 1, flatShading: true }),
+      Array.from({ length: 18 }, (_, index) => {
+        const side = index % 2 === 0 ? -1 : 1;
+        const row = Math.floor(index / 2);
+        const x = side * (3.05 + (row % 3) * .58);
+        const z = -.8 + row * .34;
+        const height = .26 + (row % 3) * .13;
+        const width = .42 + (row % 4) * .12;
+        return {
+          x, z, height, width, rotation: row * .47,
+          color: ["#625b4d", "#756b58", "#897b63", "#514d42"][row % 4]
+        };
+      })
+    );
+    return { shrubs, basalt };
+  }, [baseY]);
+
+  useEffect(() => () => {
+    Object.values(batches).forEach((mesh) => {
+      mesh.geometry.dispose();
+      const material = mesh.material;
+      if (Array.isArray(material)) material.forEach((item) => item.dispose());
+      else material.dispose();
+    });
+  }, [batches]);
+
+  return <group>
+    <primitive object={batches.basalt} castShadow receiveShadow />
+    <primitive object={batches.shrubs} castShadow receiveShadow />
   </group>;
 }
 
@@ -658,6 +734,7 @@ function FinalHorizonGateway() {
     {Array.from({length:12},(_,i)=>{const a=i/12*Math.PI*2;return <mesh key={i} position={[Math.sin(a)*1.12,1.78+Math.cos(a)*1.12,.018]}><sphereGeometry args={[.035,8,6]}/><meshStandardMaterial color="#d6a46a" metalness={.72} roughness={.32}/></mesh>;})}
     {[-1,1].map(side=><group key={side} position={[side*1.48,.38,.224]}>{Array.from({length:5},(_,i)=><mesh key={i} position={[0,.34+i*.48,0]}><boxGeometry args={[.38,.018,.012]}/><meshStandardMaterial color="#b18d60" metalness={.36} roughness={.56}/></mesh>)}</group>)}
     <mesh position={[0,.255,.49]} rotation={[-Math.PI/2,0,0]} receiveShadow><ringGeometry args={[.34,.48,32]}/><meshStandardMaterial color="#c7a15b" metalness={.55} roughness={.5} side={THREE.DoubleSide}/></mesh>
+
   </group>;
 }
 
