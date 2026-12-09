@@ -403,6 +403,39 @@ function FollowCamera({ target, galloping }: { target: React.RefObject<THREE.Gro
     const safeHeight = Math.max(p.y + cameraHeight.current, groundAtCamera + 1.9);
 
     desiredPosition.set(cameraX, safeHeight, cameraZ);
+
+    // Sweep the camera boom through the same authored obstacle map as the
+    // horse. Shorten the boom before it crosses a wall, tree trunk or shrine.
+    const boomX = desiredPosition.x - p.x;
+    const boomZ = desiredPosition.z - p.z;
+    const boomLengthSq = boomX * boomX + boomZ * boomZ;
+    let allowedBoomFraction = 1;
+    for (const obstacle of WORLD_OBSTACLES) {
+      const toObstacleX = obstacle.x - p.x;
+      const toObstacleZ = obstacle.z - p.z;
+      const fraction = THREE.MathUtils.clamp(
+        (toObstacleX * boomX + toObstacleZ * boomZ) / Math.max(boomLengthSq, .001),
+        0,
+        1
+      );
+      if (fraction < .12 || fraction >= allowedBoomFraction) continue;
+      const closestX = p.x + boomX * fraction;
+      const closestZ = p.z + boomZ * fraction;
+      const clearance = obstacle.radius + .42;
+      if (Math.hypot(obstacle.x - closestX, obstacle.z - closestZ) < clearance) {
+        allowedBoomFraction = Math.max(.18, fraction - .1);
+      }
+    }
+    if (allowedBoomFraction < 1) {
+      desiredPosition.x = THREE.MathUtils.lerp(p.x, desiredPosition.x, allowedBoomFraction);
+      desiredPosition.z = THREE.MathUtils.lerp(p.z, desiredPosition.z, allowedBoomFraction);
+      const shortenedGround = terrainHeight(desiredPosition.x, desiredPosition.z);
+      desiredPosition.y = Math.max(
+        THREE.MathUtils.lerp(p.y + 1.15, safeHeight, allowedBoomFraction),
+        shortenedGround + 1.9
+      );
+    }
+
     lookTarget.set(
       p.x + Math.sin(yaw) * (galloping ? 1.8 : 1.2),
       p.y + 1.12,
