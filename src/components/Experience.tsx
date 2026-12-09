@@ -12,6 +12,14 @@ import AssetDiagnostics, { RendererTelemetry, type RendererStats } from "@/compo
 type Controls = { forward: boolean; back: boolean; left: boolean; right: boolean; gallop: boolean; stop: boolean; moveX: number; moveY: number };
 
 type GraphicsProfile = "high" | "balanced" | "performance";
+type SoundZone = "village" | "fort" | "forest" | "mountain";
+
+function getSoundZone(x: number, z: number): SoundZone {
+  if (Math.hypot(x - 14, z + 35) < 27) return "village";
+  if (z < -17) return "fort";
+  if (z < 7) return "forest";
+  return "mountain";
+}
 
 function AdaptiveQualityMonitor({ onProfile }: { onProfile: (profile: GraphicsProfile) => void }) {
   const elapsed = useRef(0);
@@ -432,7 +440,7 @@ function ProjectShrine({ position, title, accent = "#e87522" }: { position: [num
   </group>;
 }
 
-function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: string | null) => void; root: React.RefObject<THREE.Group | null> }) {
+function Horse({ controls, onNear, onZone, root }: { controls: Controls; onNear: (slug: string | null) => void; onZone: (zone: SoundZone) => void; root: React.RefObject<THREE.Group | null> }) {
   const legs = useRef<THREE.Group[]>([]);
   const knees = useRef<THREE.Group[]>([]);
   const head = useRef<THREE.Group>(null);
@@ -455,6 +463,8 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
   const { world } = useRapier();
   const characterController = useRef<ReturnType<typeof world.createCharacterController> | null>(null);
   const [near, setNear] = useState<string | null>(null);
+  const [soundZone, setSoundZone] = useState<SoundZone>("mountain");
+  const soundZone = useRef<SoundZone>("mountain");
   const [horseAnimation, setHorseAnimation] = useState("Idle");
 
   useEffect(() => {
@@ -661,6 +671,11 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
     // the actual local slope rather than only following a single height value.
     const x = root.current.position.x;
     const z = root.current.position.z;
+    const nextZone = getSoundZone(x, z);
+    if (nextZone !== soundZone.current) {
+      soundZone.current = nextZone;
+      onZone(nextZone);
+    }
     const yaw = heading.current;
     const forwardX = Math.sin(yaw);
     const forwardZ = -Math.cos(yaw);
@@ -1845,7 +1860,7 @@ function WadaPhysicsBoundary() {
   </RigidBody>;
 }
 
-function World({ controls, onNear, cameraOrbit, cameraZoom, profile }: { controls: Controls; onNear: (slug: string | null) => void; cameraOrbit: { x: number; y: number }; cameraZoom: number; profile: GraphicsProfile }) {
+function World({ controls, onNear, onZone, cameraOrbit, cameraZoom, profile }: { controls: Controls; onNear: (slug: string | null) => void; onZone: (zone: SoundZone) => void; cameraOrbit: { x: number; y: number }; cameraZoom: number; profile: GraphicsProfile }) {
   const horseRef = useRef<THREE.Group>(null);
   return <>
     <color attach="background" args={["#182b24"]} />
@@ -1885,18 +1900,21 @@ function World({ controls, onNear, cameraOrbit, cameraZoom, profile }: { control
     <Flag position={[-4, -1.2, -5]} scale={.8} />
     <Flag position={[4, -1.2, -5]} scale={.8} />
     <StaticWorldColliders />
-    <Horse root={horseRef} controls={controls} onNear={onNear} />
+    <Horse root={horseRef} controls={controls} onNear={onNear} onZone={onZone} />
     <FollowCamera target={horseRef} galloping={controls.gallop} orbit={cameraOrbit} zoom={cameraZoom} />
     <Float speed={.35} rotationIntensity={.04} floatIntensity={.1}><mesh position={[-6, 3.5, -12]}><sphereGeometry args={[.8, 20, 16]} /><meshBasicMaterial color="#d6a46a" transparent opacity={.1} /></mesh></Float>
     {profile !== "performance" && <Sparkles count={profile === "high" ? 70 : 28} scale={[22, 7, 32]} size={1.1} speed={profile === "high" ? .16 : .1} color="#e8c38a" opacity={.42} />}
   </>;
 }
 
-function VillageSoundscape() {
+function VillageSoundscape({ zone }: { zone: SoundZone }) {
   const [enabled, setEnabled] = useState(false);
   const [volume, setVolume] = useState(35);
   const contextRef = useRef<AudioContext | null>(null);
   const masterRef = useRef<GainNode | null>(null);
+  const windRef = useRef<GainNode | null>(null);
+  const birdsRef = useRef<GainNode | null>(null);
+  const filterRef = useRef<BiquadFilterNode | null>(null);
   const intervalRef = useRef<number | null>(null);
 
   const start = useCallback(async () => {
@@ -1910,7 +1928,6 @@ function VillageSoundscape() {
       master.connect(context.destination);
       masterRef.current = master;
 
-      // A quiet filtered-noise bed creates a soft wind texture without external audio files.
       const buffer = context.createBuffer(1, context.sampleRate * 3, context.sampleRate);
       const data = buffer.getChannelData(0);
       for (let i = 0; i < data.length; i += 1) data[i] = (Math.random() * 2 - 1) * .32;
@@ -1922,15 +1939,20 @@ function VillageSoundscape() {
       lowpass.frequency.value = 520;
       lowpass.Q.value = .45;
       const windGain = context.createGain();
-      windGain.gain.value = .22;
+      windGain.gain.value = 0;
       noise.connect(lowpass);
       lowpass.connect(windGain);
       windGain.connect(master);
       noise.start();
+      filterRef.current = lowpass;
+      windRef.current = windGain;
 
-      // Brief synthetic bird-like calls are intentionally sparse and quiet.
+      const birdsGain = context.createGain();
+      birdsGain.gain.value = 0;
+      birdsGain.connect(master);
+      birdsRef.current = birdsGain;
       intervalRef.current = window.setInterval(() => {
-        if (context!.state !== "running") return;
+        if (context!.state !== "running" || !birdsRef.current) return;
         const now = context!.currentTime;
         const tone = context!.createOscillator();
         const envelope = context!.createGain();
@@ -1941,15 +1963,14 @@ function VillageSoundscape() {
         envelope.gain.exponentialRampToValueAtTime(.035, now + .035);
         envelope.gain.exponentialRampToValueAtTime(.0001, now + .23);
         tone.connect(envelope);
-        envelope.connect(masterRef.current!);
+        envelope.connect(birdsRef.current);
         tone.start(now);
         tone.stop(now + .25);
       }, 11500);
     }
     await context.resume();
-    masterRef.current?.gain.setTargetAtTime((volume / 100) * .075, context.currentTime, .35);
     setEnabled(true);
-  }, [volume]);
+  }, []);
 
   const stop = useCallback(async () => {
     const context = contextRef.current;
@@ -1960,17 +1981,36 @@ function VillageSoundscape() {
   }, []);
 
   useEffect(() => {
-    if (enabled && contextRef.current && masterRef.current) {
-      masterRef.current.gain.setTargetAtTime((volume / 100) * .075, contextRef.current.currentTime, .12);
-    }
-  }, [enabled, volume]);
+    const context = contextRef.current;
+    if (!enabled || !context || !masterRef.current) return;
+    const profiles: Record<SoundZone, { wind: number; birds: number; cutoff: number }> = {
+      village: { wind: .17, birds: .052, cutoff: 620 },
+      fort: { wind: .22, birds: .012, cutoff: 430 },
+      forest: { wind: .24, birds: .068, cutoff: 760 },
+      mountain: { wind: .31, birds: .022, cutoff: 360 }
+    };
+    const profile = profiles[zone];
+    const now = context.currentTime;
+    masterRef.current.gain.setTargetAtTime((volume / 100) * .075, now, .35);
+    windRef.current?.gain.setTargetAtTime(profile.wind, now, 1.4);
+    birdsRef.current?.gain.setTargetAtTime(profile.birds, now, 1.8);
+    filterRef.current?.frequency.setTargetAtTime(profile.cutoff, now, 1.5);
+  }, [enabled, volume, zone]);
 
   useEffect(() => () => {
     if (intervalRef.current !== null) window.clearInterval(intervalRef.current);
     void contextRef.current?.close();
   }, []);
 
+  const labels: Record<SoundZone, string> = {
+    village: "Village",
+    fort: "Fort",
+    forest: "Forest",
+    mountain: "Highlands"
+  };
+
   return <div className="pointer-events-auto absolute right-4 top-4 z-40 flex items-center gap-2 rounded-full border border-[#e9ddc7]/20 bg-[#101915]/80 px-3 py-2 text-[#e9ddc7] shadow-xl backdrop-blur-xl md:right-5 md:top-16">
+    <span aria-live="polite" className="hidden text-[8px] uppercase tracking-wider text-[#e9ddc7]/55 sm:inline">{labels[zone]}</span>
     <button type="button" aria-pressed={enabled} onClick={() => { if (enabled) void stop(); else void start(); }} className="text-[9px] uppercase tracking-[.14em] transition hover:text-[#e87522]">
       {enabled ? "Sound · On" : "Sound · Off"}
     </button>
@@ -2095,13 +2135,13 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
     };
   }, [setKey, releaseJoystick]);
   return <div className="absolute inset-0">
-    <VillageSoundscape />
+    <VillageSoundscape zone={soundZone} />
     <Canvas fallback={<div className="grid h-full place-items-center bg-[#172d25] p-8 text-center text-sm text-[#e9ddc7]/75">This interactive scene needs WebGL. Use the project and journey pages from the navigation instead.</div>} shadows={profile !== "performance"} camera={{ position: [0, 2.5, 10], fov: 48 }} dpr={profile === "high" ? [1, 1.5] : profile === "balanced" ? [0.85, 1.15] : [0.65, 0.9]}>
       <Suspense fallback={null}>
         {diagnosticsEnabled && <RendererTelemetry enabled={diagnosticsEnabled} onSample={handleRendererSample} />}
         <Physics gravity={[0, -9.81, 0]} colliders={false}>
           {qualityMode === "auto" && <AdaptiveQualityMonitor onProfile={setAutoProfile} />}
-          <World controls={keys} onNear={setNear} cameraOrbit={cameraOrbit} cameraZoom={cameraZoom} profile={profile} />
+          <World controls={keys} onNear={setNear} onZone={setSoundZone} cameraOrbit={cameraOrbit} cameraZoom={cameraZoom} profile={profile} />
         </Physics>
       </Suspense>
     </Canvas>
