@@ -346,14 +346,55 @@ function ForestEdge() {
   return <group>{trees.map((tree, i) => <SahyadriTree key={i} position={[tree.x, terrainHeight(tree.x, tree.z), tree.z]} scale={tree.scale} />)}</group>;
 }
 
+
+function CinematicAtmosphere() {
+  const cloudRefs = useRef<Array<THREE.Group | null>>([]);
+  useFrame(({ clock }, delta) => {
+    cloudRefs.current.forEach((cloud, index) => {
+      if (!cloud) return;
+      cloud.position.x += delta * (.12 + index * .035);
+      if (cloud.position.x > 34) cloud.position.x = -34;
+      cloud.position.y += Math.sin(clock.elapsedTime * .12 + index) * delta * .018;
+    });
+  });
+  return <group>
+    {/* Warm low sun and restrained horizon glow */}
+    <mesh position={[-17, 12, -34]}>
+      <sphereGeometry args={[2.25, 24, 16]} />
+      <meshBasicMaterial color="#e8b77c" />
+    </mesh>
+    <mesh position={[-17, 12, -34]} scale={[1.9, 1.9, 1.9]}>
+      <sphereGeometry args={[2.25, 20, 14]} />
+      <meshBasicMaterial color="#d99a62" transparent opacity={.075} depthWrite={false} />
+    </mesh>
+    <pointLight position={[-17, 10, -25]} color="#e7ae76" intensity={1.1} distance={65} />
+    {/* High, soft cloud banks; deliberately simple for mobile performance */}
+    {[
+      { x: -22, y: 10.5, z: -25, scale: 1.0 },
+      { x: 4, y: 12.5, z: -31, scale: 1.35 },
+      { x: 23, y: 9.5, z: -27, scale: .9 }
+    ].map((cloud, index) => <group key={index} ref={(node) => { cloudRefs.current[index] = node; }} position={[cloud.x, cloud.y, cloud.z]} scale={cloud.scale}>
+      <mesh><sphereGeometry args={[2.2, 12, 8]} /><meshBasicMaterial color="#b6a18a" transparent opacity={.095} depthWrite={false} /></mesh>
+      <mesh position={[1.65, -.2, -.25]} scale={[.85, .7, .8]}><sphereGeometry args={[1.8, 12, 8]} /><meshBasicMaterial color="#c6ad91" transparent opacity={.075} depthWrite={false} /></mesh>
+      <mesh position={[-1.5, -.15, .18]} scale={[.9, .65, .8]}><sphereGeometry args={[1.65, 12, 8]} /><meshBasicMaterial color="#a99179" transparent opacity={.07} depthWrite={false} /></mesh>
+    </group>)}
+    {/* Distant valley haze layers soften the ridge silhouettes */}
+    {[-31, -36, -41].map((z, index) => <mesh key={z} position={[0, 2.2 + index * .55, z]} rotation={[0, 0, 0]} scale={[24 + index * 3, 2.8 + index * .4, .18]}>
+      <sphereGeometry args={[1, 20, 10]} />
+      <meshBasicMaterial color={index === 1 ? "#9d9a82" : "#b69b7b"} transparent opacity={.055 - index * .008} depthWrite={false} />
+    </mesh>)}
+  </group>;
+}
+
 function World({ controls, onNear }: { controls: Controls; onNear: (slug: string | null) => void }) {
   const horseRef = useRef<THREE.Group>(null);
   return <>
     <color attach="background" args={["#182b24"]} />
     <fog attach="fog" args={["#182b24", 12, 42]} />
     <ambientLight intensity={.85} />
-    <directionalLight position={[-7, 11, 5]} intensity={2.1} castShadow shadow-mapSize={[1024, 1024]} />
-    <hemisphereLight args={["#d9c9a7", "#24382d", 1.1]} />
+    <directionalLight position={[-17, 12, -25]} color="#f0c18d" intensity={2.25} castShadow shadow-mapSize={[1024, 1024]} />
+    <hemisphereLight args={["#e6c9a6", "#24382d", 1.15]} />
+    <CinematicAtmosphere />
     <Terrain />
     <MountainBackdrop />
     <RockOutcrops />
