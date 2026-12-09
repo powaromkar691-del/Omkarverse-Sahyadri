@@ -15,6 +15,72 @@ function terrainHeight(x: number, z: number) {
   return Math.abs(x) < 2.7 ? -1.2 : -1.2 + rolling * edge;
 }
 
+type WorldObstacle = { x: number; z: number; radius: number };
+
+// Circular footprints approximate the solid bases of the authored scene props.
+// Keep this list aligned with the corresponding World() placements.
+const WORLD_OBSTACLES: readonly WorldObstacle[] = [
+  { x: -3.55, z: -7.1, radius: 1.48 },
+  { x: 3.55, z: -7.1, radius: 1.48 },
+  { x: -5.2, z: -3, radius: .62 },
+  { x: -6.8, z: -9, radius: .66 },
+  { x: -5.3, z: -16, radius: .66 },
+  { x: -7.5, z: -23, radius: .72 },
+  { x: 5.8, z: -4, radius: .66 },
+  { x: 7.2, z: -10, radius: .7 },
+  { x: 5.8, z: -21, radius: .66 },
+  { x: 8.1, z: -26, radius: .72 },
+  { x: -10, z: -14, radius: .72 },
+  { x: 11, z: -18, radius: .72 },
+  { x: 0, z: -17, radius: 1.35 },
+  { x: -8, z: -26, radius: 1.35 },
+  { x: 8, z: -26, radius: 1.35 }
+];
+
+function resolveWorldPosition(
+  previousX: number,
+  previousZ: number,
+  nextX: number,
+  nextZ: number
+) {
+  let x = nextX;
+  let z = nextZ;
+  let collided = false;
+
+  // The long side ramparts are solid; keep a narrow riding corridor between them.
+  if (z < -10.7 && z > -27.4) {
+    const boundedX = THREE.MathUtils.clamp(x, -4.45, 4.45);
+    if (boundedX !== x) {
+      x = boundedX;
+      collided = true;
+    }
+  }
+
+  for (const obstacle of WORLD_OBSTACLES) {
+    const dx = x - obstacle.x;
+    const dz = z - obstacle.z;
+    const distanceSq = dx * dx + dz * dz;
+    const minimum = obstacle.radius + .48;
+    if (distanceSq >= minimum * minimum) continue;
+
+    const distance = Math.sqrt(Math.max(distanceSq, .0001));
+    let nx = dx / distance;
+    let nz = dz / distance;
+    if (distance < .015) {
+      const fallbackX = previousX - obstacle.x;
+      const fallbackZ = previousZ - obstacle.z;
+      const fallbackLength = Math.hypot(fallbackX, fallbackZ) || 1;
+      nx = fallbackX / fallbackLength;
+      nz = fallbackZ / fallbackLength;
+    }
+    x = obstacle.x + nx * minimum;
+    z = obstacle.z + nz * minimum;
+    collided = true;
+  }
+
+  return { x, z, collided };
+}
+
 function Ridge({ position, scale, color }: { position: [number, number, number]; scale: [number, number, number]; color: string }) {
   return <mesh position={position} scale={scale} castShadow receiveShadow>
     <coneGeometry args={[1, 1.8, 6]} />
@@ -186,12 +252,13 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
     const previousZ = root.current.position.z;
     const nextX = previousX + Math.sin(heading.current) * speed.current * dt;
     const nextZ = previousZ - Math.cos(heading.current) * speed.current * dt;
-    // Keep the rider inside the authored playable valley instead of letting the
-    // procedural terrain's visual edge become an invisible fall.
-    root.current.position.x = THREE.MathUtils.clamp(nextX, -13, 13);
-    root.current.position.z = THREE.MathUtils.clamp(nextZ, -30, 8);
-    const hitBoundary = root.current.position.x !== nextX || root.current.position.z !== nextZ;
-    if (hitBoundary) speed.current = 0;
+    // Keep the rider inside the playable valley and resolve solid scene props.
+    const boundedX = THREE.MathUtils.clamp(nextX, -13, 13);
+    const boundedZ = THREE.MathUtils.clamp(nextZ, -30, 8);
+    const resolved = resolveWorldPosition(previousX, previousZ, boundedX, boundedZ);
+    root.current.position.x = resolved.x;
+    root.current.position.z = resolved.z;
+    if (resolved.collided || boundedX !== nextX || boundedZ !== nextZ) speed.current = 0;
 
     const travelDistance = Math.hypot(root.current.position.x - previousX, root.current.position.z - previousZ);
     const gaitFrequency = controls.gallop ? 8.2 : 5.1;
