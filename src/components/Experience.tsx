@@ -1697,6 +1697,58 @@ function ForestEdge() {
 }
 
 
+
+function ForestUnderstory() {
+  const shrubRef = useRef<THREE.InstancedMesh>(null);
+  const groundRef = useRef<THREE.InstancedMesh>(null);
+  const placements = useMemo(() => Array.from({ length: 216 }, (_, index) => {
+    const side = index % 2 === 0 ? -1 : 1;
+    const band = Math.floor(index / 2) % 3;
+    const slot = Math.floor(index / 6);
+    const x = side * (5.9 + band * 1.18 + ((index * 29) % 37) / 10);
+    const z = -2.4 - ((slot * 47 + index * 13) % 315) / 10;
+    const scale = .22 + ((index * 17) % 10) / 28;
+    return { x, z, scale, yaw: (index * 2.399) % (Math.PI * 2), tone: index % 5 };
+  }), []);
+  useEffect(() => {
+    const shrubs = shrubRef.current;
+    const ground = groundRef.current;
+    if (!shrubs || !ground) return;
+    const dummy = new THREE.Object3D();
+    const shrubPalette = ["#294737", "#35533b", "#3e5c40", "#263f31", "#486346"];
+    const groundPalette = ["#536044", "#626a46", "#766f4b", "#45583c", "#807653"];
+    placements.forEach((item, index) => {
+      const y = terrainHeight(item.x, item.z);
+      dummy.position.set(item.x, y + item.scale * .36, item.z);
+      dummy.rotation.set(.04 * Math.sin(index), item.yaw, .035 * Math.cos(index * .7));
+      dummy.scale.set(item.scale * 1.05, item.scale * .72, item.scale * .9);
+      dummy.updateMatrix();
+      shrubs.setMatrixAt(index, dummy.matrix);
+      shrubs.setColorAt(index, new THREE.Color(shrubPalette[item.tone]));
+      dummy.position.set(item.x - Math.sin(item.yaw) * .12, y + .025, item.z - Math.cos(item.yaw) * .12);
+      dummy.rotation.set(-Math.PI / 2, 0, item.yaw);
+      dummy.scale.set(item.scale * 1.5, item.scale * .72, .035 + (index % 3) * .012);
+      dummy.updateMatrix();
+      ground.setMatrixAt(index, dummy.matrix);
+      ground.setColorAt(index, new THREE.Color(groundPalette[item.tone]));
+    });
+    [shrubs, ground].forEach((mesh) => {
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    });
+  }, [placements]);
+  return <group>
+    <instancedMesh ref={shrubRef} args={[undefined, undefined, placements.length]} castShadow receiveShadow>
+      <icosahedronGeometry args={[1, 1]} />
+      <meshStandardMaterial roughness={1} flatShading />
+    </instancedMesh>
+    <instancedMesh ref={groundRef} args={[undefined, undefined, placements.length]} receiveShadow>
+      <circleGeometry args={[1, 7]} />
+      <meshStandardMaterial roughness={1} />
+    </instancedMesh>
+  </group>;
+}
+
 function CinematicAtmosphere() {
   const cloudRefs = useRef<Array<THREE.Group | null>>([]);
   useFrame(({ clock }, delta) => {
@@ -1750,6 +1802,7 @@ function World({ controls, onNear, cameraOrbit, cameraZoom, profile }: { control
       <Terrain />
     </RigidBody>
     <GroundCover />
+    <ForestUnderstory />
     <MountainBackdrop />
     <RockOutcrops />
     <ForestEdge />
