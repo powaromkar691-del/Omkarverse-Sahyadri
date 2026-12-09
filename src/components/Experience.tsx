@@ -1061,7 +1061,10 @@ function World({ controls, onNear }: { controls: Controls; onNear: (slug: string
     <directionalLight position={[-17, 12, -25]} color="#f0c18d" intensity={2.25} castShadow shadow-mapSize={[1024, 1024]} />
     <hemisphereLight args={["#e6c9a6", "#24382d", 1.15]} />
     <CinematicAtmosphere />
-    <Terrain />
+    {/* The rendered heightfield is also the physical ground surface for the horse controller. */}
+    <RigidBody type="fixed" colliders="trimesh">
+      <Terrain />
+    </RigidBody>
     <GroundCover />
     <MountainBackdrop />
     <RockOutcrops />
