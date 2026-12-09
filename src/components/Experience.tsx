@@ -311,26 +311,54 @@ function StoneTrail() {
 }
 
 function EntranceBastions() {
+  const courseTones = ["#806348", "#927858", "#78634d", "#9a8060", "#887253"];
   return <group>
     {[-1, 1].map((side) => <group key={side} position={[side * 3.55, -1.2, -7.1]}>
+      {/* Battered tower core: broader at the foot, tightening toward the parapet. */}
       <mesh position={[0, 2.2, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[1.02, 1.25, 4.4, 12]} />
-        <meshStandardMaterial color="#806348" roughness={.98} />
+        <cylinderGeometry args={[1.02, 1.25, 4.4, 16]} />
+        <meshStandardMaterial color="#665440" roughness={.99} />
       </mesh>
+      {/* Three offset stone courses wrap the tower and articulate its mass. */}
+      {[.62, 1.78, 2.94].map((height, course) => Array.from({ length: 12 }, (_, index) => {
+        const angle = (index / 12) * Math.PI * 2 + (course % 2) * Math.PI / 12;
+        const radius = 1.115 - height * .045;
+        return <mesh key={course + ":" + index}
+          position={[Math.cos(angle) * radius, height, Math.sin(angle) * radius]}
+          rotation={[0, -angle, 0]} castShadow receiveShadow>
+          <boxGeometry args={[.57, .39, .24]} />
+          <meshStandardMaterial color={courseTones[(index * 3 + course) % courseTones.length]} roughness={.98} />
+        </mesh>;
+      }))}
+      {/* Foot plinth, string courses and the projecting parapet coping. */}
+      <mesh position={[0, .2, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[1.2, 1.3, .34, 16]} />
+        <meshStandardMaterial color="#8a7358" roughness={.98} />
+      </mesh>
+      {[1.25, 3.38].map((height, index) => <mesh key={height} position={[0, height, 0]} castShadow>
+        <cylinderGeometry args={[1.12 - height * .045, 1.16 - height * .045, .13, 16]} />
+        <meshStandardMaterial color={index ? "#a58b69" : "#78634d"} roughness={.96} />
+      </mesh>)}
       <mesh position={[0, 4.42, 0]} castShadow>
-        <cylinderGeometry args={[1.16, 1.16, .28, 12]} />
+        <cylinderGeometry args={[1.16, 1.16, .28, 16]} />
         <meshStandardMaterial color="#b58a60" roughness={.94} />
       </mesh>
-      {Array.from({ length: 8 }, (_, i) => {
-        const angle = (i / 8) * Math.PI * 2;
+      {/* Merlons follow the tower's circumference instead of reading as a flat fence. */}
+      {Array.from({ length: 10 }, (_, i) => {
+        const angle = (i / 10) * Math.PI * 2;
         return <mesh key={i} position={[Math.cos(angle) * 1.04, 4.72, Math.sin(angle) * 1.04]} rotation={[0, -angle, 0]} castShadow>
-          <boxGeometry args={[.3, .38, .34]} />
-          <meshStandardMaterial color="#9b7955" roughness={.96} />
+          <boxGeometry args={[.32, .4, .36]} />
+          <meshStandardMaterial color={i % 2 ? "#927958" : "#9b7955"} roughness={.97} />
         </mesh>;
       })}
-      <mesh position={[0, 1.5, .98]}>
-        <boxGeometry args={[.38, .52, .08]} />
+      {/* Narrow recessed observation slit on the approach-facing side. */}
+      <mesh position={[0, 1.5, 1.015]}>
+        <boxGeometry args={[.34, .54, .045]} />
         <meshStandardMaterial color="#342b21" roughness={1} />
+      </mesh>
+      <mesh position={[0, 1.5, 1.043]}>
+        <boxGeometry args={[.045, .48, .012]} />
+        <meshStandardMaterial color="#493a2a" roughness={1} />
       </mesh>
     </group>)}
   </group>;
