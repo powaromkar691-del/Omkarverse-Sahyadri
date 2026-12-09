@@ -138,7 +138,8 @@ const PROJECT_LANDMARKS: readonly WorldLandmark[] = [
 const JOURNEY_MARKERS = [
   { id: "ridge-one", x: -4.1, z: 15, title: "LEARN", subtitle: "Curiosity becomes direction", accent: "#c7a15b" },
   { id: "ridge-two", x: 4.1, z: 26, title: "BUILD", subtitle: "Ideas become systems", accent: "#e87522" },
-  { id: "ridge-three", x: -4.1, z: 37, title: "SHARE", subtitle: "Knowledge moves forward", accent: "#9db18a" }
+  { id: "ridge-three", x: -4.1, z: 37, title: "SHARE", subtitle: "Knowledge moves forward", accent: "#9db18a" },
+  { id: "final-horizon", x: -5.1, z: 50, title: "HORIZON", subtitle: "The next chapter begins here", accent: "#d6a46a" }
 ] as const;
 
 const WORLD_OBSTACLES: readonly WorldObstacle[] = [
@@ -461,18 +462,72 @@ function JourneyMarker({ position, title, subtitle, accent }: { position: [numbe
   </group>;
 }
 
+function FinalHorizonViewpoint() {
+  const position: [number, number, number] = [-5.1, terrainHeight(-5.1, 50), 50];
+  return <group position={position}>
+    {/* A modest basalt lookout platform, offset from the riding line. */}
+    <mesh position={[0, .12, 0]} castShadow receiveShadow>
+      <cylinderGeometry args={[2.65, 2.85, .28, 12]} />
+      <meshStandardMaterial color="#625a4b" roughness={1} flatShading />
+    </mesh>
+    <mesh position={[0, .275, 0]} receiveShadow>
+      <cylinderGeometry args={[2.42, 2.55, .06, 12]} />
+      <meshStandardMaterial color="#938064" roughness={.96} />
+    </mesh>
+    {Array.from({ length: 12 }, (_, index) => {
+      const angle = index / 12 * Math.PI * 2;
+      return <mesh key={index} position={[Math.cos(angle) * 2.08, .32, Math.sin(angle) * 2.08]} rotation={[0, -angle, 0]} castShadow receiveShadow>
+        <boxGeometry args={[.96, .09, .34]} />
+        <meshStandardMaterial color={index % 3 === 0 ? "#a18b6b" : "#81745e"} roughness={1} />
+      </mesh>;
+    })}
+    {/* A low, open-ended seat faces the distant ridgeline. */}
+    <group position={[0, .42, .95]}>
+      {[-.72, .72].map((x) => <mesh key={x} position={[x, -.18, 0]} castShadow><boxGeometry args={[.12, .48, .12]} /><meshStandardMaterial color="#594330" roughness={.95} /></mesh>)}
+      <mesh castShadow receiveShadow><boxGeometry args={[1.7, .13, .48]} /><meshStandardMaterial color="#765239" roughness={.93} /></mesh>
+      <mesh position={[0, .38, .2]} castShadow><boxGeometry args={[1.7, .62, .12]} /><meshStandardMaterial color="#68482f" roughness={.94} /></mesh>
+      {[-.52, 0, .52].map((x) => <mesh key={x} position={[x, .38, .275]}><boxGeometry args={[.035, .48, .018]} /><meshStandardMaterial color="#a17a50" roughness={.9} /></mesh>)}
+    </group>
+    {/* A restrained saffron pennant marks the viewpoint without implying a historic fort flag. */}
+    <group position={[1.55, .34, -.8]}>
+      <mesh position={[0, 1.48, 0]} castShadow><cylinderGeometry args={[.035, .045, 2.95, 8]} /><meshStandardMaterial color="#5d432e" roughness={.85} /></mesh>
+      <mesh position={[.38, 2.55, 0]} rotation={[0, 0, -.08]} castShadow><boxGeometry args={[.76, .42, .025]} /><meshStandardMaterial color="#d97725" roughness={.9} side={THREE.DoubleSide} /></mesh>
+      <mesh position={[.38, 2.55, .02]}><boxGeometry args={[.52, .035, .012]} /><meshStandardMaterial color="#e8b66f" roughness={.9} /></mesh>
+    </group>
+    {/* Layered rock shoulders frame the lookout while leaving its approach open. */}
+    {[-1, 1].map((side) => <group key={side} position={[side * 2.55, .12, -.25]}>
+      {[0, 1, 2].map((level) => <mesh key={level} position={[side * .12, .12 + level * .2, level * -.24]} rotation={[0, side * .18, side * .04]} castShadow receiveShadow>
+        <dodecahedronGeometry args={[.42 - level * .045, 0]} />
+        <meshStandardMaterial color={level === 1 ? "#89765b" : "#6d604d"} roughness={1} flatShading />
+      </mesh>)}
+    </group>)}
+  </group>;
+}
+
 function SahyadriJourneyTrail() {
-  const stones = Array.from({ length: 42 }, (_, index) => {
+  const stones = Array.from({ length: 58 }, (_, index) => {
     const z = 9 + index * .72;
     const x = Math.sin(index * .19) * 1.12;
     return { x, z, width: .72 + (index % 3) * .08, depth: .42 + (index % 2) * .07, rotation: Math.sin(index * .31) * .12 };
   });
+  const branch = Array.from({ length: 9 }, (_, index) => ({
+    x: -1.25 - index * .43,
+    z: 43.2 + index * .76,
+    width: .7 + (index % 2) * .08,
+    depth: .43 + (index % 3) * .04,
+    rotation: -.22 + Math.sin(index * .4) * .08
+  }));
   return <group>
     {stones.map((stone, index) => <mesh key={index} position={[stone.x, terrainHeight(stone.x, stone.z) + .045, stone.z]} rotation={[-Math.PI / 2, 0, stone.rotation]} receiveShadow>
       <boxGeometry args={[stone.width, stone.depth, .09]} />
       <meshStandardMaterial color={["#81745e", "#96866b", "#6e6654", "#a18d70"][index % 4]} roughness={1} />
     </mesh>)}
+    {branch.map((stone, index) => <mesh key={"branch-" + index} position={[stone.x, terrainHeight(stone.x, stone.z) + .048, stone.z]} rotation={[-Math.PI / 2, 0, stone.rotation]} receiveShadow>
+      <boxGeometry args={[stone.width, stone.depth, .085]} />
+      <meshStandardMaterial color={["#81745e", "#96866b", "#6e6654"][index % 3]} roughness={1} />
+    </mesh>)}
     {JOURNEY_MARKERS.map((marker) => <JourneyMarker key={marker.id} position={[marker.x, terrainHeight(marker.x, marker.z), marker.z]} title={marker.title} subtitle={marker.subtitle} accent={marker.accent} />)}
+    <FinalHorizonViewpoint />
     {/* Small basalt cairns sit beside the route as quiet wayfinding cues. */}
     {[-1, 1].flatMap((side) => [19, 31, 42].map((z, index) => {
       const x = side * (3.15 + (index % 2) * .25);
@@ -792,7 +847,8 @@ function Horse({ controls, onNear, onZone, root }: { controls: Controls; onNear:
       { slug: "smart-village-management", x: -8, z: -26, range: 4.8 },
       { slug: "interview-coach", x: 8, z: -26, range: 4.8 },
       { slug: "culture", x: 14, z: -35, range: 6.2 },
-      { slug: "journey", x: 4.1, z: 26, range: 5.4 }
+      { slug: "journey", x: 4.1, z: 26, range: 5.4 },
+      { slug: "final-horizon", x: -5.1, z: 50, range: 5.6 }
     ];
     const closest = landmarks
       .map((landmark) => ({ slug: landmark.slug, range: landmark.range, distance: Math.hypot(x - landmark.x, z - landmark.z) }))
@@ -2263,7 +2319,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
       </div>
     </div>
     {near && <button onClick={() => onProject(near)} className="absolute bottom-24 left-1/2 z-30 -translate-x-1/2 rounded-full border border-[#e87522]/60 bg-[#172d25]/90 px-5 py-3 text-xs uppercase tracking-[.15em] text-[#f4f0e8] shadow-xl backdrop-blur-xl">
-      {near === "maha-darwaja" ? "Press E · Enter through Maha Darwaja" : `Press E · Explore ${near === "proxyai" ? "ProxyAI" : near === "smart-village-management" ? "Digital Gram" : near === "culture" ? "Cultural Village" : near === "journey" ? "Sahyadri Journey" : "Interview Coach"}`}
+      {near === "maha-darwaja" ? "Press E · Enter through Maha Darwaja" : `Press E · Explore ${near === "proxyai" ? "ProxyAI" : near === "smart-village-management" ? "Digital Gram" : near === "culture" ? "Cultural Village" : near === "journey" ? "Sahyadri Journey" : near === "final-horizon" ? "Final Horizon" : "Interview Coach"}`}
     </button>}
   </div>;
 }
