@@ -1205,6 +1205,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
   const [joystickPoint, setJoystickPoint] = useState({ x: 0, y: 0 });
   const joystickRef = useRef<HTMLDivElement>(null);
   const joystickPointer = useRef<number | null>(null);
+  const joystickAxes = useRef({ x: 0, y: 0 });
   const [gamepadConnected, setGamepadConnected] = useState(false);
   useEffect(() => {
     const mobile = window.matchMedia("(max-width: 767px)").matches;
@@ -1223,10 +1224,12 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
     const x = dx * scale / radius;
     const y = -dy * scale / radius;
     setJoystickPoint({ x, y: -y });
+    joystickAxes.current = { x, y };
     setKeys((current) => ({ ...current, moveX: x, moveY: y }));
   }, []);
   const releaseJoystick = useCallback(() => {
     joystickPointer.current = null;
+    joystickAxes.current = { x: 0, y: 0 };
     setJoystickPoint({ x: 0, y: 0 });
     setKeys((current) => ({ ...current, moveX: 0, moveY: 0 }));
   }, []);
@@ -1248,14 +1251,18 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
         wasConnected = Boolean(pad);
         setGamepadConnected(wasConnected);
         if (!pad) {
-          setKeys((current) => ({ ...current, moveX: 0, moveY: 0, gallop: false, stop: false }));
+          setKeys((current) => ({ ...current, moveX: joystickAxes.current.x, moveY: joystickAxes.current.y, gallop: false, stop: false }));
           gamepadButtons.current = { interact: false, reset: false };
         }
       }
       if (pad && time - previousTime >= 1000 / 30) {
         const dt = previousTime ? Math.min((time - previousTime) / 1000, .05) : 0;
-        const moveX = deadzone(pad.axes[0] ?? 0);
-        const moveY = -deadzone(pad.axes[1] ?? 0);
+        const padX = deadzone(pad.axes[0] ?? 0);
+        const padY = -deadzone(pad.axes[1] ?? 0);
+        // A neutral controller must not erase active touchscreen joystick input.
+        const gamepadActive = Math.abs(padX) > 0 || Math.abs(padY) > 0;
+        const moveX = gamepadActive ? padX : joystickAxes.current.x;
+        const moveY = gamepadActive ? padY : joystickAxes.current.y;
         const rightX = deadzone(pad.axes[2] ?? 0);
         const rightY = deadzone(pad.axes[3] ?? 0);
         setKeys((current) => {
