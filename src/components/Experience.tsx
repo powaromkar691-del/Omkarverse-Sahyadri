@@ -564,16 +564,27 @@ function SahyadriTree({ position, scale = 1 }: { position: [number, number, numb
   const phase = position[0] * .31 + position[2] * .17;
   useFrame(({ clock }) => {
     if (!crown.current) return;
-    const breeze = Math.sin(clock.elapsedTime * .72 + phase) * .018;
+    const breeze = Math.sin(clock.elapsedTime * .58 + phase) * .022;
     crown.current.rotation.z = breeze;
-    crown.current.rotation.x = Math.cos(clock.elapsedTime * .54 + phase) * .012;
+    crown.current.rotation.x = Math.cos(clock.elapsedTime * .43 + phase) * .014;
   });
+  const foliage = [
+    { p: [0, 1.12, 0] as [number, number, number], r: .94, c: "#294737" },
+    { p: [-.53, .78, .16] as [number, number, number], r: .62, c: "#35563e" },
+    { p: [.5, .83, -.13] as [number, number, number], r: .67, c: "#213d30" },
+    { p: [-.12, 1.53, -.18] as [number, number, number], r: .57, c: "#3c6043" },
+    { p: [.18, .52, .38] as [number, number, number], r: .48, c: "#2e4e38" }
+  ];
   return <group position={position} scale={scale}>
-    <mesh position={[0, .85, 0]} castShadow><cylinderGeometry args={[.12, .2, 1.7, 7]} /><meshStandardMaterial color="#59432f" roughness={1} /></mesh>
-    <group ref={crown} position={[0, 1.1, 0]}>
-      <mesh position={[0, .8, 0]} castShadow><icosahedronGeometry args={[.95, 1]} /><meshStandardMaterial color="#294737" roughness={1} flatShading /></mesh>
-      <mesh position={[-.45, .45, .15]} castShadow><icosahedronGeometry args={[.58, 1]} /><meshStandardMaterial color="#35563e" roughness={1} flatShading /></mesh>
-      <mesh position={[.42, .52, -.1]} castShadow><icosahedronGeometry args={[.62, 1]} /><meshStandardMaterial color="#213d30" roughness={1} flatShading /></mesh>
+    <mesh position={[0, .88, 0]} castShadow><cylinderGeometry args={[.105, .23, 1.76, 8]} /><meshStandardMaterial color="#59432f" roughness={1} /></mesh>
+    <mesh position={[0, .16, 0]} castShadow><cylinderGeometry args={[.24, .3, .28, 8]} /><meshStandardMaterial color="#57432f" roughness={1} /></mesh>
+    {[-1, 1].map((side) => <mesh key={side} position={[side * .23, 1.02, .02]} rotation={[0, 0, -side * .58]} castShadow>
+      <cylinderGeometry args={[.045, .075, .78, 6]} /><meshStandardMaterial color="#59432f" roughness={1} />
+    </mesh>)}
+    <group ref={crown} position={[0, 1.08, 0]}>
+      {foliage.map((leaf, index) => <mesh key={index} position={leaf.p} castShadow>
+        <icosahedronGeometry args={[leaf.r, 1]} /><meshStandardMaterial color={leaf.c} roughness={1} flatShading />
+      </mesh>)}
     </group>
   </group>;
 }
@@ -689,11 +700,13 @@ function RockOutcrops() {
 }
 
 function ForestEdge() {
-  const trees = useMemo(() => Array.from({ length: 24 }, (_, i) => {
+  const trees = useMemo(() => Array.from({ length: 42 }, (_, i) => {
     const side = i % 2 === 0 ? -1 : 1;
-    const x = side * (8.2 + ((i * 19) % 58) / 10);
-    const z = -3.5 - ((i * 31) % 260) / 10;
-    return { x, z, scale: .52 + ((i * 7) % 9) / 15 };
+    const row = Math.floor(i / 14);
+    const slot = i % 14;
+    const x = side * (8.4 + row * 2.35 + ((slot * 19) % 61) / 10);
+    const z = -2.8 - ((slot * 31 + row * 17) % 270) / 10;
+    return { x, z, scale: .48 + ((i * 7) % 11) / 15 };
   }), []);
   return <group>{trees.map((tree, i) => <SahyadriTree key={i} position={[tree.x, terrainHeight(tree.x, tree.z), tree.z]} scale={tree.scale} />)}</group>;
 }
