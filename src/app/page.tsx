@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { ArrowDown, ArrowUpRight, Compass, Github, Linkedin, X } from "lucide-react";
+import { ArrowDown, ArrowUpRight, Compass, Github, Linkedin, Menu, X } from "lucide-react";
 import { useCallback, useState } from "react";
 
 const Experience = dynamic(() => import("@/components/Experience"), {
@@ -11,9 +11,11 @@ const Experience = dynamic(() => import("@/components/Experience"), {
 
 export default function Home() {
   const [projectOpen, setProjectOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const openProject = useCallback(() => setProjectOpen(true), []);
 
   return <main className="site-shell relative min-h-screen">
+    <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-[#e87522] focus:px-4 focus:py-3 focus:text-xs focus:font-bold focus:text-[#101915]">Skip to content</a>
     <div className="scene-frame"><Experience onProject={openProject} /></div>
     <div className="scene-vignette" />
     <header className="relative z-10 flex items-center justify-between px-6 py-6 md:px-12">
@@ -25,12 +27,17 @@ export default function Home() {
         <a className="transition hover:text-[#e87522]" href="/journey">The Journey</a>
         <a className="transition hover:text-[#e87522]" href="/projects">Projects</a>
         <a className="transition hover:text-[#e87522]" href="/about">About</a>
+        <a className="transition hover:text-[#e87522]" href="/contact">Contact</a>
         <a className="transition hover:text-[#e87522]" href="https://github.com/powaromkar691-del/Omkarverse-Sahyadri">GitHub ↗</a>
       </nav>
-      <span className="glass rounded-full px-4 py-2 text-[10px] uppercase tracking-[.16em] text-[#e9ddc7]">Interactive world · Prototype</span>
+      <span className="glass hidden rounded-full px-4 py-2 text-[10px] uppercase tracking-[.16em] text-[#e9ddc7] md:inline-flex">Interactive world · Prototype</span>
+      <button aria-label="Toggle navigation" aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen((open) => !open)} className="glass grid h-10 w-10 place-items-center rounded-full text-[#e9ddc7] md:hidden"><Menu size={17}/></button>
+      {mobileMenuOpen && <nav className="glass absolute right-5 top-20 z-40 flex min-w-48 flex-col gap-1 rounded-2xl p-3 text-xs uppercase tracking-[.15em] text-[#e9ddc7] md:hidden">
+        {[["The Journey", "/journey"], ["Projects", "/projects"], ["About", "/about"], ["Contact", "/contact"]].map(([label, href]) => <a key={href} href={href} onClick={() => setMobileMenuOpen(false)} className="rounded-xl px-4 py-3 hover:bg-white/10 hover:text-[#e87522]">{label}</a>)}
+      </nav>}
     </header>
 
-    <section className="relative z-10 flex min-h-[calc(100svh-88px)] flex-col justify-end px-6 pb-14 pt-20 md:px-16 md:pb-16 lg:px-24">
+    <section id="main-content" className="relative z-10 flex min-h-[calc(100svh-88px)] flex-col justify-end px-6 pb-14 pt-20 md:px-16 md:pb-16 lg:px-24">
       <div className="mb-8 flex items-center gap-3"><span className="h-px w-10 bg-[#e87522]" /><p className="eyebrow">A personal world • Inspired by the Sahyadris</p></div>
       <h1 className="display-title max-w-5xl text-[clamp(3.5rem,10vw,9rem)] font-semibold text-[#f4f0e8]">
         OMKARVERSE<span className="text-[#e87522]">.</span><br />
