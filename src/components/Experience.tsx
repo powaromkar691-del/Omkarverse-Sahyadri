@@ -308,6 +308,44 @@ function SahyadriTree({ position, scale = 1 }: { position: [number, number, numb
   </group>;
 }
 
+
+function MountainBackdrop() {
+  const ranges = [
+    { x: -19, z: -30, y: 1.4, sx: 8.5, sy: 8.8, sz: 3.2, color: "#243b30" },
+    { x: -11, z: -34, y: 1.2, sx: 7.5, sy: 7.2, sz: 3.4, color: "#2d4637" },
+    { x: 0, z: -38, y: 1.5, sx: 9, sy: 9.5, sz: 3.8, color: "#20382e" },
+    { x: 11, z: -35, y: 1.1, sx: 8, sy: 8.2, sz: 3.4, color: "#2a4335" },
+    { x: 20, z: -31, y: 1.3, sx: 9, sy: 9, sz: 3.5, color: "#213a30" },
+    { x: -25, z: -24, y: .7, sx: 7, sy: 6.4, sz: 3.1, color: "#304a39" },
+    { x: 26, z: -24, y: .8, sx: 7.5, sy: 6.7, sz: 3.2, color: "#304a39" }
+  ];
+  return <group>{ranges.map((ridge, i) => <Ridge key={i} position={[ridge.x, ridge.y, ridge.z]} scale={[ridge.sx, ridge.sy, ridge.sz]} color={ridge.color} />)}</group>;
+}
+
+function RockOutcrops() {
+  const rocks = useMemo(() => Array.from({ length: 42 }, (_, i) => {
+    const side = i % 2 === 0 ? -1 : 1;
+    const x = side * (7.2 + ((i * 17) % 65) / 10);
+    const z = -2 - ((i * 29) % 290) / 10;
+    const size = .22 + ((i * 13) % 10) / 22;
+    return { x, z, size, turn: (i * 1.73) % Math.PI, color: ["#675b49", "#796a54", "#88745b", "#594f42"][i % 4] };
+  }), []);
+  return <group>{rocks.map((rock, i) => <mesh key={i} position={[rock.x, terrainHeight(rock.x, rock.z) + rock.size * .22, rock.z]} rotation={[.12, rock.turn, .08]} scale={[rock.size * 1.35, rock.size * .78, rock.size]} castShadow receiveShadow>
+    <dodecahedronGeometry args={[1, 0]} />
+    <meshStandardMaterial color={rock.color} roughness={1} flatShading />
+  </mesh>)}</group>;
+}
+
+function ForestEdge() {
+  const trees = useMemo(() => Array.from({ length: 24 }, (_, i) => {
+    const side = i % 2 === 0 ? -1 : 1;
+    const x = side * (8.2 + ((i * 19) % 58) / 10);
+    const z = -3.5 - ((i * 31) % 260) / 10;
+    return { x, z, scale: .52 + ((i * 7) % 9) / 15 };
+  }), []);
+  return <group>{trees.map((tree, i) => <SahyadriTree key={i} position={[tree.x, terrainHeight(tree.x, tree.z), tree.z]} scale={tree.scale} />)}</group>;
+}
+
 function World({ controls, onNear }: { controls: Controls; onNear: (slug: string | null) => void }) {
   const horseRef = useRef<THREE.Group>(null);
   return <>
@@ -317,6 +355,9 @@ function World({ controls, onNear }: { controls: Controls; onNear: (slug: string
     <directionalLight position={[-7, 11, 5]} intensity={2.1} castShadow shadow-mapSize={[1024, 1024]} />
     <hemisphereLight args={["#d9c9a7", "#24382d", 1.1]} />
     <Terrain />
+    <MountainBackdrop />
+    <RockOutcrops />
+    <ForestEdge />
     <StoneTrail />
     <EntranceBastions />
     <RampartWalls />
