@@ -558,7 +558,7 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
       <mesh position={[0, .13, -.05]} rotation={[-.28, 0, 0]} castShadow><sphereGeometry args={[.235, 18, 14]} /><meshStandardMaterial color="#523a2a" roughness={.82} /></mesh>
       <mesh position={[0, -.02, -.27]} rotation={[-.18, 0, 0]} castShadow><capsuleGeometry args={[.13, .22, 5, 10]} /><meshStandardMaterial color="#493326" roughness={.85} /></mesh>
       <mesh position={[0, -.055, -.405]} scale={[1, .78, .88]} castShadow><sphereGeometry args={[.12, 16, 12]} /><meshStandardMaterial color="#35231b" roughness={.88} /></mesh>
-      {[-1, 1].map((side) => <mesh key={side} position={[side * .088, -.025, -.48]} rotation={[0, 0, side * -.18]}><ellipseGeometry args={[.025, .014, 10]} /><meshStandardMaterial color="#120e0c" roughness={.8} /></mesh>)}
+      {[-1, 1].map((side) => <mesh key={side} position={[side * .088, -.025, -.48]} scale={[.025, .014, .009]} rotation={[0, 0, side * -.18]}><sphereGeometry args={[1, 10, 8]} /><meshStandardMaterial color="#120e0c" roughness={.8} /></mesh>)}
       {[-1, 1].map((side) => <group key={side}>
         <group ref={(node) => { ears.current[side === -1 ? 0 : 1] = node; }} position={[side * .14, .36, -.04]} rotation={[0, 0, -side * .22]}>
           <mesh castShadow><coneGeometry args={[.065, .25, 7]} /><meshStandardMaterial color="#3c2920" roughness={.9} /></mesh>
