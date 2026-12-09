@@ -265,6 +265,8 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
   const head = useRef<THREE.Group>(null);
   const tail = useRef<THREE.Group>(null);
   const speed = useRef(0);
+  const verticalVelocity = useRef(-1.2);
+  const grounded = useRef(false);
   const heading = useRef(0);
   const lastSafe = useRef({ x: 0, z: 2, heading: 0 });
   const physicsBody = useRef<RapierRigidBody>(null);
@@ -278,6 +280,8 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
     controller.setApplyImpulsesToDynamicBodies(false);
     controller.setMaxSlopeClimbAngle(THREE.MathUtils.degToRad(42));
     controller.setMinSlopeSlideAngle(THREE.MathUtils.degToRad(50));
+    controller.enableSnapToGround(.32);
+    controller.enableAutostep(.22, .18, false);
     characterController.current = controller;
     return () => {
       world.removeCharacterController(controller);
@@ -295,6 +299,8 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
       physicsBody.current?.setTranslation({ x, y, z }, true);
       heading.current = safeHeading;
       speed.current = 0;
+      verticalVelocity.current = -1.2;
+      grounded.current = false;
     };
     window.addEventListener("horse-reset", reset);
     return () => window.removeEventListener("horse-reset", reset);
@@ -332,7 +338,9 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
     const capsule = physicsCollider.current;
 
     if (controller && body && capsule) {
-      const desiredY = terrainHeight(boundedX, boundedZ) - terrainHeight(previousX, previousZ);
+      // Apply gravity while airborne and a small downward probe while grounded.
+      // Rapier snap-to-ground keeps the capsule attached over downhill changes.
+      const desiredY = grounded.current ? -.06 : Math.max(-.24, verticalVelocity.current * dt);
       controller.computeColliderMovement(
         capsule,
         { x: desiredX, y: desiredY, z: desiredZ },
@@ -343,6 +351,9 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
       const corrected = controller.computedMovement();
       resolvedX = previousX + corrected.x;
       resolvedZ = previousZ + corrected.z;
+      grounded.current = controller.computedGrounded();
+      if (grounded.current) verticalVelocity.current = 0;
+      else verticalVelocity.current = Math.max(-9, verticalVelocity.current - 18 * dt);
       const horizontalError = Math.hypot(corrected.x - desiredX, corrected.z - desiredZ);
       collided = collided || horizontalError > .015;
     } else {
@@ -353,7 +364,9 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
       collided = collided || fallback.collided;
     }
 
-    const resolvedY = terrainHeight(resolvedX, resolvedZ) + .18;
+    const resolvedY = controller && body && capsule
+      ? root.current.position.y + controller.computedMovement().y
+      : terrainHeight(resolvedX, resolvedZ) + .18;
     root.current.position.set(resolvedX, resolvedY, resolvedZ);
     body?.setNextKinematicTranslation({ x: resolvedX, y: resolvedY, z: resolvedZ });
     if (collided) {
@@ -388,8 +401,8 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
     const rightHeight = terrainHeight(x + sideX * sampleDistance, z + sideZ * sampleDistance);
     const slopePitch = THREE.MathUtils.clamp(Math.atan2(frontHeight - rearHeight, sampleDistance * 2), -.16, .16);
     const slopeRoll = THREE.MathUtils.clamp(Math.atan2(rightHeight - leftHeight, sampleDistance * 2), -.14, .14);
-    const ground = terrainHeight(x, z);
-    root.current.position.y = THREE.MathUtils.damp(root.current.position.y, ground + .18 + bodyBob, 13, dt);
+    // Physics owns vertical placement; gait bob is a visual-only offset.
+    root.current.position.y += bodyBob;
     root.current.rotation.x = THREE.MathUtils.damp(root.current.rotation.x, slopePitch + (moving ? (controls.gallop ? -.025 : -.01) : 0), 5, dt);
     root.current.rotation.z = THREE.MathUtils.damp(
       root.current.rotation.z,
@@ -441,7 +454,8 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
       gravityScale={0}
       enabledRotations={[false, false, false]}
     >
-      <CapsuleCollider ref={physicsCollider} args={[.58, .42]} position={[0, 1, 0]} />
+      {/* Align the capsule bottom with the visible hoof line. */}
+      <CapsuleCollider ref={physicsCollider} args={[.58, .42]} position={[0, .83, 0]} />
     </RigidBody>
     <group ref={root} position={[0, -1.02, 2]} rotation={[0, 0, 0]} scale={.9}>
     <mesh position={[0, .92, 0]} castShadow><capsuleGeometry args={[.34, 1.05, 6, 12]} /><meshStandardMaterial color="#493326" roughness={.82} /></mesh>
