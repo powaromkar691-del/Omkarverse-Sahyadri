@@ -1232,6 +1232,49 @@ function StoneTrail() {
   return <primitive object={paving} />;
 }
 
+
+function TrailShoulders() {
+  const shoulderStones = useMemo(() => {
+    const route = new THREE.CatmullRomCurve3(
+      MAHA_DARWAJA_APPROACH.trailControlPoints.map(([x, y, z]) => new THREE.Vector3(x, y, z)),
+      false,
+      "centripetal",
+      .35
+    );
+    const geometry = new THREE.BoxGeometry(1, 1, 1);
+    const material = new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 1 });
+    const count = 168;
+    const mesh = new THREE.InstancedMesh(geometry, material, count);
+    const dummy = new THREE.Object3D();
+    const tones = ["#625744", "#78664e", "#8a785d", "#554c3e", "#9a8567"];
+    for (let index = 0; index < count; index++) {
+      const row = Math.floor(index / 2);
+      const side = index % 2 === 0 ? -1 : 1;
+      const t = .035 + (row / 83) * .93;
+      const point = route.getPointAt(t);
+      const tangent = route.getTangentAt(t);
+      const across = new THREE.Vector3(tangent.z, 0, -tangent.x).normalize();
+      const offset = 1.62 + ((index * 17) % 11) * .075;
+      point.addScaledVector(across, side * offset);
+      const width = .16 + ((index * 7) % 9) * .025;
+      const height = .07 + ((index * 11) % 6) * .018;
+      const depth = .2 + ((index * 13) % 8) * .035;
+      dummy.position.set(point.x, terrainHeight(point.x, point.z) + height * .28, point.z);
+      dummy.rotation.set(((index % 5) - 2) * .035, (index * 2.399) % (Math.PI * 2), ((index % 7) - 3) * .025);
+      dummy.scale.set(width, height, depth);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(index, dummy.matrix);
+      mesh.setColorAt(index, new THREE.Color(tones[(index * 3 + row) % tones.length]));
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    return mesh;
+  }, []);
+  return <primitive object={shoulderStones} />;
+}
+
 function EntranceBastions() {
   const courseTones = ["#806348", "#927858", "#78634d", "#9a8060", "#887253"];
   return <group>
@@ -1683,6 +1726,7 @@ function World({ controls, onNear, cameraOrbit, cameraZoom, profile }: { control
     <RockOutcrops />
     <ForestEdge />
     <StoneTrail />
+    <TrailShoulders />
     <EntranceBastions />
     <RampartWalls />
     <BastionRampartReturns />
