@@ -5,6 +5,7 @@ import { Float, Sparkles, Text } from "@react-three/drei";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { AssetModel } from "@/components/AssetModel";
+import AssetDiagnostics from "@/components/AssetDiagnostics";
 
 type Controls = { forward: boolean; back: boolean; left: boolean; right: boolean; gallop: boolean; stop: boolean };
 
@@ -815,6 +816,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
     <Canvas fallback={<div className="grid h-full place-items-center bg-[#172d25] p-8 text-center text-sm text-[#e9ddc7]/75">This interactive scene needs WebGL. Use the project and journey pages from the navigation instead.</div>} shadows camera={{ position: [0, 2.5, 10], fov: 48 }} dpr={[1, 1.5]}>
       <World controls={keys} onNear={setNear} />
     </Canvas>
+    <AssetDiagnostics />
     <div className="pointer-events-none absolute bottom-7 left-1/2 hidden -translate-x-1/2 items-center gap-5 rounded-full border border-[#e9ddc7]/20 bg-[#101915]/65 px-6 py-3 text-[9px] uppercase tracking-[.16em] text-[#e9ddc7]/75 backdrop-blur-xl md:flex">
       <span><b className="text-[#e87522]">W A S D</b> Ride</span><span><b className="text-[#e87522]">SHIFT</b> Gallop</span><span><b className="text-[#e87522]">SPACE</b> Stop</span><span><b className="text-[#e87522]">R</b> Reset</span><span><b className="text-[#e87522]">E</b> Interact</span>
     </div>
