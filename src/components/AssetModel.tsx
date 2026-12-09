@@ -44,7 +44,9 @@ function LoadedGLB({ src, animation, fadeDuration }: { src: string; animation?: 
     if (!animation) return;
     const requested = animation.trim().toLowerCase();
     const clipName = names.find((name) => name.toLowerCase() === requested)
-      ?? names.find((name) => name.toLowerCase().includes(requested));
+      ?? names.find((name) => name.toLowerCase().includes(requested))
+      ?? names.find((name) => name.toLowerCase().includes("idle"))
+      ?? names[0];
     if (!clipName) return;
     const action = actions[clipName];
     if (!action) return;
