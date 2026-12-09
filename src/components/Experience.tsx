@@ -600,6 +600,74 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
         <mesh position={[side * .37, .91, .1]}><boxGeometry args={[.018, .045, .07]} /><meshStandardMaterial color="#c7a15b" metalness={.7} /></mesh>
       </group>)}
     </group>
+    {/* Mounted explorer silhouette: restrained Deccan riding layers and a wrapped turban.
+        The rider is parented to the horse root, so slope response and gait bob remain coherent. */}
+    <group position={[0, 0, .015]}>
+      {/* Seated pelvis and riding coat */}
+      <mesh position={[0, 1.49, .045]} rotation={[.08, 0, 0]} castShadow>
+        <capsuleGeometry args={[.205, .22, 6, 12]} />
+        <meshStandardMaterial color="#294737" roughness={.9} />
+      </mesh>
+      <mesh position={[0, 1.83, -.015]} rotation={[.13, 0, 0]} castShadow>
+        <capsuleGeometry args={[.205, .36, 7, 14]} />
+        <meshStandardMaterial color="#294737" roughness={.88} />
+      </mesh>
+      <mesh position={[0, 1.99, -.035]} rotation={[.13, 0, 0]}>
+        <boxGeometry args={[.31, .035, .025]} />
+        <meshStandardMaterial color="#c7a15b" metalness={.28} roughness={.62} />
+      </mesh>
+      {/* Neck and head */}
+      <mesh position={[0, 2.13, -.065]} rotation={[.12, 0, 0]} castShadow>
+        <cylinderGeometry args={[.105, .13, .22, 12]} />
+        <meshStandardMaterial color="#9a6849" roughness={.92} />
+      </mesh>
+      <mesh position={[0, 2.36, -.075]} castShadow>
+        <sphereGeometry args={[.145, 16, 12]} />
+        <meshStandardMaterial color="#a97855" roughness={.92} />
+      </mesh>
+      {/* Wrapped saffron pagdi: layered cloth bands, no emblem or invented insignia. */}
+      <mesh position={[0, 2.47, -.075]} rotation={[.05, 0, 0]} castShadow>
+        <sphereGeometry args={[.158, 16, 10, 0, Math.PI * 2, 0, Math.PI * .58]} />
+        <meshStandardMaterial color="#b85d27" roughness={.96} />
+      </mesh>
+      <mesh position={[0, 2.43, -.075]} rotation={[0, 0, 0]}>
+        <torusGeometry args={[.145, .035, 7, 18]} />
+        <meshStandardMaterial color="#d28a43" roughness={.9} />
+      </mesh>
+      {/* Bent legs sit beside the saddle and finish at the existing stirrups. */}
+      {[-1, 1].map((side) => <group key={side}>
+        <mesh position={[side * .245, 1.28, -.015]} rotation={[0, 0, side * -.38]} castShadow>
+          <capsuleGeometry args={[.09, .36, 6, 10]} />
+          <meshStandardMaterial color="#51382a" roughness={.9} />
+        </mesh>
+        <mesh position={[side * .345, .99, -.19]} rotation={[.22, 0, side * -.08]} castShadow>
+          <capsuleGeometry args={[.065, .31, 6, 10]} />
+          <meshStandardMaterial color="#51382a" roughness={.92} />
+        </mesh>
+        <mesh position={[side * .385, .79, .035]} rotation={[0, 0, side * .08]} castShadow>
+          <boxGeometry args={[.105, .075, .22]} />
+          <meshStandardMaterial color="#30231b" roughness={.84} />
+        </mesh>
+        {/* Sleeves and forearms reach forward toward the reins. */}
+        <mesh position={[side * .235, 1.91, -.25]} rotation={[.38, 0, side * -.22]} castShadow>
+          <capsuleGeometry args={[.075, .28, 6, 10]} />
+          <meshStandardMaterial color="#294737" roughness={.9} />
+        </mesh>
+        <mesh position={[side * .17, 1.83, -.47]} rotation={[.58, 0, side * .08]} castShadow>
+          <capsuleGeometry args={[.052, .22, 6, 10]} />
+          <meshStandardMaterial color="#a97855" roughness={.92} />
+        </mesh>
+        <mesh position={[side * .16, 1.76, -.57]} castShadow>
+          <sphereGeometry args={[.065, 10, 8]} />
+          <meshStandardMaterial color="#a97855" roughness={.92} />
+        </mesh>
+      </group>)}
+      {/* A narrow shoulder mantle catches warm light without overpowering the tack. */}
+      <mesh position={[0, 1.94, .02]} rotation={[0, 0, 0]} castShadow>
+        <boxGeometry args={[.43, .075, .24]} />
+        <meshStandardMaterial color="#7b3828" roughness={.94} />
+      </mesh>
+    </group>
     {/* Bridle cheekpieces, browband, noseband and reins. */}
     <group>
       {[-1, 1].map((side) => <group key={side}>
@@ -656,9 +724,9 @@ function FollowCamera({ target, galloping, orbit, zoom }: { target: React.RefObj
 
     // Give the rider more breathing room at speed, then ease back to the
     // closer exploration framing when the horse slows down.
-    const desiredDistance = THREE.MathUtils.clamp((galloping ? 8.4 : 7.2) * zoom, 4.2, 12);
+    const desiredDistance = THREE.MathUtils.clamp((galloping ? 9.1 : 7.35) * zoom, 4.4, 12.5);
     cameraDistance.current = THREE.MathUtils.damp(cameraDistance.current, desiredDistance, 3.2, dt);
-    cameraHeight.current = THREE.MathUtils.damp(cameraHeight.current, galloping ? 3.9 : 3.5, 2.4, dt);
+    cameraHeight.current = THREE.MathUtils.damp(cameraHeight.current, galloping ? 4.35 : 3.85, 2.4, dt);
 
     const cameraYaw = yaw + orbit.x;
     const behindX = -Math.sin(cameraYaw) * cameraDistance.current;
@@ -719,9 +787,9 @@ function FollowCamera({ target, galloping, orbit, zoom }: { target: React.RefObj
     }
 
     lookTarget.set(
-      p.x + Math.sin(yaw) * (galloping ? 1.8 : 1.2),
-      p.y + 1.12,
-      p.z - Math.cos(yaw) * (galloping ? 1.8 : 1.2)
+      p.x + Math.sin(yaw) * (galloping ? 2.15 : 1.45),
+      p.y + 1.82,
+      p.z - Math.cos(yaw) * (galloping ? 2.15 : 1.45)
     );
 
     if (!initialized.current) {
