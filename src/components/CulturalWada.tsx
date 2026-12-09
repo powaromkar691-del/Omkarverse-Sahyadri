@@ -681,9 +681,28 @@ function CourtyardPaving() {
   });
   const tones = ["#88765e", "#9b8669", "#75654f", "#a08c6f"];
   return <group>
-    {stones.map((stone, index) => <mesh key={index} position={[stone.x, -.025 + (index % 5) * .0015, stone.z]} rotation={[-Math.PI / 2, 0, stone.rotation]} receiveShadow>
-      <boxGeometry args={[stone.width, stone.depth, .065]} />
-      <meshStandardMaterial color={tones[stone.tone]} roughness={1} />
+    {stones.map((stone, index) => {
+      const damp = stone.row === undefined ? [9, 10, 16, 17, 23, 24, 30, 31, 37, 38].includes(index) : false;
+      return <mesh key={index} position={[stone.x, -.025 + (index % 5) * .0015, stone.z]} rotation={[-Math.PI / 2, 0, stone.rotation]} receiveShadow>
+        <boxGeometry args={[stone.width, stone.depth, .065]} />
+        <meshStandardMaterial color={damp ? "#625e50" : tones[stone.tone]} roughness={damp ? .78 : 1} />
+      </mesh>;
+    })}
+    {/* A narrow, shallow water ribbon catches light inside the drainage runnel. */}
+    <mesh position={[-.12, -.018, -3.08]} rotation={[-Math.PI / 2, 0, 0]}>
+      <planeGeometry args={[4.95, .145]} />
+      <meshStandardMaterial color="#526b68" transparent opacity={.68} roughness={.24} metalness={.08} />
+    </mesh>
+    {/* Irregular damp patches darken paving nearest the channel without covering the stonework. */}
+    {[
+      [-2.12, -.014, -2.73, .34, .19],
+      [-1.18, -.013, -2.76, .28, .16],
+      [.42, -.013, -2.75, .4, .18],
+      [1.55, -.014, -2.78, .3, .15],
+      [2.45, -.013, -2.66, .22, .18],
+    ].map(([x, y, z, width, depth], index) => <mesh key={index} position={[x, y, z]} rotation={[-Math.PI / 2, 0, index * .31]} receiveShadow>
+      <circleGeometry args={[1, 12]} />
+      <meshBasicMaterial color="#4e5b50" transparent opacity={.2} depthWrite={false} />
     </mesh>)}
     {/* A shallow open runnel collects courtyard runoff along the rear paving edge. */}
     <mesh position={[0, -.052, -3.08]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
