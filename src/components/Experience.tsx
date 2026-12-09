@@ -100,20 +100,20 @@ function Gate() {
     {/* Forged iron cross-straps, split-leaf reinforcement and hand-worked rivets */}
     {[.34, 1.62].map((y) => [-.59, .59].map((x) => <group key={y + ":" + x} position={[x, y, .19]}>
       <mesh><boxGeometry args={[1.12, .105, .055]} /><meshStandardMaterial color="#34312b" metalness={.72} roughness={.48} /></mesh>
-      {[-.48, -.24, 0, .24, .48].map((offset) => <mesh key={offset} position={[offset, 0, .034]}>
-        <cylinderGeometry args={[.023, .023, .018, 8]} rotation={[Math.PI / 2, 0, 0]} />
+      {[-.48, -.24, 0, .24, .48].map((offset) => <mesh key={offset} position={[offset, 0, .034]} rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[.023, .023, .018, 8]} />
         <meshStandardMaterial color="#9b835e" metalness={.72} roughness={.38} />
       </mesh>)}
     </group>))}
     {[-1, 1].map((side) => <group key={side}>
       <mesh position={[side * .96, .98, .19]}><boxGeometry args={[.095, 1.84, .07]} /><meshStandardMaterial color="#302e29" metalness={.68} roughness={.55} /></mesh>
-      {[.25, .55, 1.38, 1.7].map((y) => <mesh key={y} position={[side * .96, y, .235]}>
-        <cylinderGeometry args={[.035, .035, .025, 8]} rotation={[Math.PI / 2, 0, 0]} />
+      {[.25, .55, 1.38, 1.7].map((y) => <mesh key={y} position={[side * .96, y, .235]} rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[.035, .035, .025, 8]} />
         <meshStandardMaterial color="#a58b62" metalness={.72} roughness={.4} />
       </mesh>)}
       <group position={[side * .13, 1.03, .27]}>
         <mesh rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[.105, .022, 8, 20]} /><meshStandardMaterial color="#b49a6e" metalness={.78} roughness={.32} /></mesh>
-        <mesh position={[0, .015, -.015]}><cylinderGeometry args={[.055, .055, .035, 12]} rotation={[Math.PI / 2, 0, 0]} /><meshStandardMaterial color="#4a4031" metalness={.7} roughness={.5} /></mesh>
+        <mesh position={[0, .015, -.015]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[.055, .055, .035, 12]} /><meshStandardMaterial color="#4a4031" metalness={.7} roughness={.5} /></mesh>
       </group>
     </group>)}
     <mesh position={[0, 2.92, 0]} castShadow><boxGeometry args={[3.9, .34, 1.25]} /><meshStandardMaterial color="#a18461" roughness={.96} /></mesh>
