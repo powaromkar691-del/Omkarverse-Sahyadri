@@ -1892,6 +1892,95 @@ function World({ controls, onNear, cameraOrbit, cameraZoom, profile }: { control
   </>;
 }
 
+function VillageSoundscape() {
+  const [enabled, setEnabled] = useState(false);
+  const [volume, setVolume] = useState(35);
+  const contextRef = useRef<AudioContext | null>(null);
+  const masterRef = useRef<GainNode | null>(null);
+  const intervalRef = useRef<number | null>(null);
+
+  const start = useCallback(async () => {
+    if (typeof window === "undefined" || !("AudioContext" in window)) return;
+    let context = contextRef.current;
+    if (!context) {
+      context = new AudioContext();
+      contextRef.current = context;
+      const master = context.createGain();
+      master.gain.value = 0;
+      master.connect(context.destination);
+      masterRef.current = master;
+
+      // A quiet filtered-noise bed creates a soft wind texture without external audio files.
+      const buffer = context.createBuffer(1, context.sampleRate * 3, context.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < data.length; i += 1) data[i] = (Math.random() * 2 - 1) * .32;
+      const noise = context.createBufferSource();
+      noise.buffer = buffer;
+      noise.loop = true;
+      const lowpass = context.createBiquadFilter();
+      lowpass.type = "lowpass";
+      lowpass.frequency.value = 520;
+      lowpass.Q.value = .45;
+      const windGain = context.createGain();
+      windGain.gain.value = .22;
+      noise.connect(lowpass);
+      lowpass.connect(windGain);
+      windGain.connect(master);
+      noise.start();
+
+      // Brief synthetic bird-like calls are intentionally sparse and quiet.
+      intervalRef.current = window.setInterval(() => {
+        if (context!.state !== "running") return;
+        const now = context!.currentTime;
+        const tone = context!.createOscillator();
+        const envelope = context!.createGain();
+        tone.type = "sine";
+        tone.frequency.setValueAtTime(2050 + Math.random() * 500, now);
+        tone.frequency.exponentialRampToValueAtTime(1450 + Math.random() * 250, now + .19);
+        envelope.gain.setValueAtTime(.0001, now);
+        envelope.gain.exponentialRampToValueAtTime(.035, now + .035);
+        envelope.gain.exponentialRampToValueAtTime(.0001, now + .23);
+        tone.connect(envelope);
+        envelope.connect(masterRef.current!);
+        tone.start(now);
+        tone.stop(now + .25);
+      }, 11500);
+    }
+    await context.resume();
+    masterRef.current?.gain.setTargetAtTime((volume / 100) * .075, context.currentTime, .35);
+    setEnabled(true);
+  }, [volume]);
+
+  const stop = useCallback(async () => {
+    const context = contextRef.current;
+    if (!context) return;
+    masterRef.current?.gain.setTargetAtTime(0, context.currentTime, .08);
+    await context.suspend();
+    setEnabled(false);
+  }, []);
+
+  useEffect(() => {
+    if (enabled && contextRef.current && masterRef.current) {
+      masterRef.current.gain.setTargetAtTime((volume / 100) * .075, contextRef.current.currentTime, .12);
+    }
+  }, [enabled, volume]);
+
+  useEffect(() => () => {
+    if (intervalRef.current !== null) window.clearInterval(intervalRef.current);
+    void contextRef.current?.close();
+  }, []);
+
+  return <div className="pointer-events-auto absolute right-4 top-4 z-40 flex items-center gap-2 rounded-full border border-[#e9ddc7]/20 bg-[#101915]/80 px-3 py-2 text-[#e9ddc7] shadow-xl backdrop-blur-xl md:right-5 md:top-16">
+    <button type="button" aria-pressed={enabled} onClick={() => { if (enabled) void stop(); else void start(); }} className="text-[9px] uppercase tracking-[.14em] transition hover:text-[#e87522]">
+      {enabled ? "Sound · On" : "Sound · Off"}
+    </button>
+    <label className="flex items-center gap-2" title="Ambient sound volume">
+      <span className="text-[8px] uppercase tracking-wider text-[#e9ddc7]/55">Vol</span>
+      <input aria-label="Ambient sound volume" type="range" min="0" max="100" step="5" value={volume} onChange={(event) => setVolume(Number(event.target.value))} className="w-16 accent-[#e87522]" />
+    </label>
+  </div>;
+}
+
 export default function Experience({ onProject }: { onProject: (slug: string) => void }) {
   const [diagnosticsEnabled, setDiagnosticsEnabled] = useState(false);
   const [rendererStats, setRendererStats] = useState<RendererStats | null>(null);
@@ -2006,6 +2095,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
     };
   }, [setKey, releaseJoystick]);
   return <div className="absolute inset-0">
+    <VillageSoundscape />
     <Canvas fallback={<div className="grid h-full place-items-center bg-[#172d25] p-8 text-center text-sm text-[#e9ddc7]/75">This interactive scene needs WebGL. Use the project and journey pages from the navigation instead.</div>} shadows={profile !== "performance"} camera={{ position: [0, 2.5, 10], fov: 48 }} dpr={profile === "high" ? [1, 1.5] : profile === "balanced" ? [0.85, 1.15] : [0.65, 0.9]}>
       <Suspense fallback={null}>
         {diagnosticsEnabled && <RendererTelemetry enabled={diagnosticsEnabled} onSample={handleRendererSample} />}
