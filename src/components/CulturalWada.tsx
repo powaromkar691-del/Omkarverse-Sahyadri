@@ -665,6 +665,41 @@ function VillageGroundTransitions() {
   </group>;
 }
 
+function VillageFootWornTracks() {
+  const tracks = [
+    ...Array.from({ length: 13 }, (_, index) => ({
+      x: -1.2 - index * .43 + Math.sin(index * .72) * .12,
+      z: 11.2 + index * .62,
+      width: .48 + (index % 3) * .07,
+      depth: .3 + (index % 2) * .08,
+      rotation: -.18 + Math.sin(index * .41) * .08,
+    })),
+    ...Array.from({ length: 10 }, (_, index) => ({
+      x: 1.15 + index * .55 + Math.sin(index * .61) * .14,
+      z: 12.4 + index * .68,
+      width: .42 + (index % 2) * .1,
+      depth: .28 + (index % 3) * .045,
+      rotation: .16 + Math.cos(index * .53) * .09,
+    })),
+  ];
+  return <group>
+    {/* Compacted earth marks informal foot traffic beside, not over, the riding line. */}
+    {tracks.map((track, index) => <mesh key={index} position={[track.x, .018 + (index % 3) * .001, track.z]} rotation={[-Math.PI / 2, 0, track.rotation]} scale={[track.width, track.depth, 1]} receiveShadow>
+      <circleGeometry args={[1, 12]} />
+      <meshStandardMaterial color={index % 4 === 0 ? "#62543e" : "#786447"} roughness={1} transparent opacity={.72} depthWrite={false} />
+    </mesh>)}
+    {/* Small worn-earth landing areas connect the paths to the work and gathering spaces. */}
+    {[
+      [-8.95, 16.7, 1.55, 1.05],
+      [7.55, 16.5, 1.65, 1.12],
+      [-7.1, 21.1, 1.2, .78],
+    ].map(([x, z, width, depth], index) => <mesh key={index} position={[x, .014, z]} rotation={[-Math.PI / 2, 0, index * .22]} scale={[width, depth, 1]} receiveShadow>
+      <circleGeometry args={[1, 16]} />
+      <meshStandardMaterial color="#705d43" roughness={1} transparent opacity={.66} depthWrite={false} />
+    </mesh>)}
+  </group>;
+}
+
 function CourtyardPaving() {
   const stones = Array.from({ length: 49 }, (_, index) => {
     const row = Math.floor(index / 7);
@@ -757,6 +792,7 @@ export function CulturalWada({ position = [14, -1.15, -35] }: { position?: [numb
     <VillageTree position={[12.6, .04, 23.7]} scale={1.12} tone={0} />
     <VillageEdgePlanting />
     <VillageGroundTransitions />
+    <VillageFootWornTracks />
     <EntranceToran />
     <CourtyardWell />
     <WadaSeating />
