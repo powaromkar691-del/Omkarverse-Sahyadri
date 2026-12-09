@@ -4,6 +4,7 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import { Float, Sparkles, Text } from "@react-three/drei";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import { AssetModel } from "@/components/AssetModel";
 
 type Controls = { forward: boolean; back: boolean; left: boolean; right: boolean; gallop: boolean; stop: boolean };
 
@@ -776,7 +777,7 @@ function World({ controls, onNear }: { controls: Controls; onNear: (slug: string
     <Ridge position={[9, .2, -14]} scale={[6, 7.4, 4]} color="#2b4436" />
     <Ridge position={[13, -.2, -7]} scale={[4, 5.5, 3]} color="#3a5140" />
     <Ridge position={[-13, -.2, -5]} scale={[4, 5, 3]} color="#263e31" />
-    <Gate />
+    <AssetModel assetId="raigad-gateway"><Gate /></AssetModel>
     {[
       [-5.2, -1.2, -3], [-6.8, -1.2, -9], [-5.3, -1.2, -16], [-7.5, -1.2, -23],
       [5.8, -1.2, -4], [7.2, -1.2, -10], [5.8, -1.2, -21], [8.1, -1.2, -26],
