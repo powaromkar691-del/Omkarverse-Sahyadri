@@ -696,6 +696,30 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
           <meshStandardMaterial color="#8e6847" roughness={.9} />
         </mesh>
       </group>)}
+      {/* Layered coat skirts and restrained tailoring seams add readable cloth structure. */}
+      {[-1, 1].map((side) => <group key={side}>
+        <mesh position={[side * .115, 1.43, -.105]} rotation={[.08, 0, side * -.12]} castShadow>
+          <boxGeometry args={[.16, .31, .045]} />
+          <meshStandardMaterial color="#20382c" roughness={.96} />
+        </mesh>
+        <mesh position={[side * .115, 1.43, -.132]} rotation={[.08, 0, side * -.12]}>
+          <boxGeometry args={[.012, .27, .009]} />
+          <meshStandardMaterial color="#a98450" metalness={.22} roughness={.72} />
+        </mesh>
+        <mesh position={[side * .205, 1.91, -.12]} rotation={[.12, 0, side * -.42]}>
+          <capsuleGeometry args={[.012, .17, 4, 8]} />
+          <meshStandardMaterial color="#a98450" roughness={.78} />
+        </mesh>
+        <mesh position={[side * .245, 1.86, -.29]} rotation={[.48, 0, side * -.12]}>
+          <torusGeometry args={[.061, .012, 6, 14]} />
+          <meshStandardMaterial color="#b58a60" roughness={.82} />
+        </mesh>
+      </group>)}
+      {/* Small brass fasteners follow the coat's front closure. */}
+      {[1.78, 1.86, 1.94].map((y) => <mesh key={y} position={[0, y, -.224]}>
+        <sphereGeometry args={[.012, 8, 6]} />
+        <meshStandardMaterial color="#c7a15b" metalness={.72} roughness={.3} />
+      </mesh>)}
       <mesh position={[0, 1.645, -.018]} rotation={[Math.PI / 2, 0, 0]}>
         <torusGeometry args={[.178, .014, 7, 24]} />
         <meshStandardMaterial color="#493326" roughness={.72} />
