@@ -41,9 +41,9 @@ function ProjectShrine({ position, title, accent = "#e87522" }: { position: [num
     <mesh position={[0, .65, 0]} castShadow><boxGeometry args={[3.2, 1.3, 2.5]} /><meshStandardMaterial color="#806348" roughness={.9} /></mesh>
     <mesh position={[0, 1.45, 0]}><boxGeometry args={[3.55, .22, 2.8]} /><meshStandardMaterial color="#b58a60" /></mesh>
     <mesh position={[0, 2.1, -.5]}><boxGeometry args={[1.5, 1.1, 1.25]} /><meshStandardMaterial color="#4a3829" /></mesh>
-    <mesh position={[0, 2.75, -.5]}><coneGeometry args={[1.05, .65, 4]} /><meshStandardMaterial color="#9a754e" /></mesh>
-    <Text position={[0, 3.55, 0]} fontSize={.34} color="#f4e8ce" anchorX="center" outlineWidth={.018} outlineColor="#172d25">PROXYAI</Text>
-    <pointLight position={[0, 2.2, 2]} color="#e87522" intensity={2} distance={7} />
+    <mesh position={[0, 2.75, -.5]}><coneGeometry args={[1.05, .65, 4]} /><meshStandardMaterial color={accent} /></mesh>
+    <Text position={[0, 3.55, 0]} fontSize={title.length > 10 ? .22 : .29} color="#f4e8ce" anchorX="center" outlineWidth={.018} outlineColor="#172d25">{title}</Text>
+    <pointLight position={[0, 2.2, 2]} color={accent} intensity={2} distance={7} />
   </group>;
 }
 
