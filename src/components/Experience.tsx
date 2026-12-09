@@ -60,9 +60,9 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (near: 
   useFrame((state, delta) => {
     if (!root.current) return;
     const dt = Math.min(delta, .04);
-    const moving = controls.forward || controls.back;
     const targetSpeed = controls.stop ? 0 : controls.forward ? (controls.gallop ? 8.2 : 3.4) : controls.back ? -1.5 : 0;
     speed.current = THREE.MathUtils.damp(speed.current, targetSpeed, controls.stop ? 8 : 2.8, dt);
+    const moving = Math.abs(speed.current) > .4;
     if (controls.left) heading.current += dt * (Math.abs(speed.current) > .15 ? 1.45 : .7);
     if (controls.right) heading.current -= dt * (Math.abs(speed.current) > .15 ? 1.45 : .7);
     root.current.rotation.y = THREE.MathUtils.damp(root.current.rotation.y, heading.current, 7, dt);
