@@ -8,7 +8,7 @@ import * as THREE from "three";
 import { AssetModel } from "@/components/AssetModel";
 import AssetDiagnostics from "@/components/AssetDiagnostics";
 
-type Controls = { forward: boolean; back: boolean; left: boolean; right: boolean; gallop: boolean; stop: boolean };
+type Controls = { forward: boolean; back: boolean; left: boolean; right: boolean; gallop: boolean; stop: boolean; moveX: number; moveY: number };
 
 function terrainHeight(x: number, z: number) {
   const edge = Math.min(1, Math.abs(x) / 8);
@@ -314,12 +314,15 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
     const probeZ = -Math.cos(heading.current);
     const gradeAhead = (terrainHeight(root.current.position.x + probeX * 1.25, root.current.position.z + probeZ * 1.25) - terrainHeight(root.current.position.x, root.current.position.z)) / 1.25;
     const slopeSpeedFactor = THREE.MathUtils.clamp(1 - Math.max(0, gradeAhead) * 1.35 - Math.max(0, -gradeAhead) * .3, .58, 1);
-    const desiredSpeed = controls.stop ? 0 : controls.forward ? (controls.gallop ? 8.2 : 3.4) * slopeSpeedFactor : controls.back ? -1.5 * slopeSpeedFactor : 0;
+    const analogThrottle = THREE.MathUtils.clamp(controls.moveY, -1, 1);
+    const throttle = Math.abs(analogThrottle) > .08 ? analogThrottle : controls.forward ? 1 : controls.back ? -.45 : 0;
+    const desiredSpeed = controls.stop ? 0 : throttle > 0 ? throttle * (controls.gallop ? 8.2 : 3.4) * slopeSpeedFactor : throttle < 0 ? throttle * 3.3 * slopeSpeedFactor : 0;
     const acceleration = controls.stop ? 10 : desiredSpeed === 0 ? 3.6 : 2.4;
     speed.current = THREE.MathUtils.damp(speed.current, desiredSpeed, acceleration, dt);
 
     // Steering follows the horse's travel direction: reverse steering is inverted.
-    const steering = Number(controls.right) - Number(controls.left);
+    const analogSteering = THREE.MathUtils.clamp(controls.moveX, -1, 1);
+    const steering = Math.abs(analogSteering) > .08 ? analogSteering : Number(controls.right) - Number(controls.left);
     const travelFactor = Math.abs(speed.current) > .15 ? Math.sign(speed.current) : 1;
     const turnRate = THREE.MathUtils.lerp(.72, 1.55, THREE.MathUtils.clamp(Math.abs(speed.current) / 5, 0, 1));
     heading.current += steering * turnRate * travelFactor * dt;
@@ -1152,8 +1155,28 @@ function World({ controls, onNear }: { controls: Controls; onNear: (slug: string
 }
 
 export default function Experience({ onProject }: { onProject: (slug: string) => void }) {
-  const [keys, setKeys] = useState<Controls>({ forward: false, back: false, left: false, right: false, gallop: false, stop: false });
+  const [keys, setKeys] = useState<Controls>({ forward: false, back: false, left: false, right: false, gallop: false, stop: false, moveX: 0, moveY: 0 });
   const [near, setNear] = useState<string | null>(null);
+  const [joystickPoint, setJoystickPoint] = useState({ x: 0, y: 0 });
+  const joystickRef = useRef<HTMLDivElement>(null);
+  const joystickPointer = useRef<number | null>(null);
+  const updateJoystick = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const radius = Math.min(bounds.width, bounds.height) * .34;
+    const dx = event.clientX - (bounds.left + bounds.width / 2);
+    const dy = event.clientY - (bounds.top + bounds.height / 2);
+    const length = Math.hypot(dx, dy);
+    const scale = length > radius ? radius / length : 1;
+    const x = dx * scale / radius;
+    const y = -dy * scale / radius;
+    setJoystickPoint({ x, y: -y });
+    setKeys((current) => ({ ...current, moveX: x, moveY: y }));
+  }, []);
+  const releaseJoystick = useCallback(() => {
+    joystickPointer.current = null;
+    setJoystickPoint({ x: 0, y: 0 });
+    setKeys((current) => ({ ...current, moveX: 0, moveY: 0 }));
+  }, []);
   const setKey = useCallback((key: string, down: boolean) => {
     const map: Record<string, keyof Controls> = { w: "forward", arrowup: "forward", s: "back", arrowdown: "back", a: "left", arrowleft: "left", d: "right", arrowright: "right", shift: "gallop", " ": "stop" };
     const control = map[key.toLowerCase()];
@@ -1164,7 +1187,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
   useEffect(() => {
     const down = (event: KeyboardEvent) => { if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(event.key)) event.preventDefault(); setKey(event.key, true); };
     const up = (event: KeyboardEvent) => setKey(event.key, false);
-    const clearControls = () => setKeys({ forward: false, back: false, left: false, right: false, gallop: false, stop: false });
+    const clearControls = () => { setKeys({ forward: false, back: false, left: false, right: false, gallop: false, stop: false, moveX: 0, moveY: 0 }); releaseJoystick(); };
     const handleVisibility = () => { if (document.visibilityState !== "visible") clearControls(); };
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
@@ -1176,7 +1199,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
       window.removeEventListener("blur", clearControls);
       document.removeEventListener("visibilitychange", handleVisibility);
     };
-  }, [setKey]);
+  }, [setKey, releaseJoystick]);
   return <div className="absolute inset-0">
     <Canvas fallback={<div className="grid h-full place-items-center bg-[#172d25] p-8 text-center text-sm text-[#e9ddc7]/75">This interactive scene needs WebGL. Use the project and journey pages from the navigation instead.</div>} shadows camera={{ position: [0, 2.5, 10], fov: 48 }} dpr={[1, 1.5]}>
       <Suspense fallback={null}>
@@ -1189,18 +1212,38 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
     <div className="pointer-events-none absolute bottom-7 left-1/2 hidden -translate-x-1/2 items-center gap-5 rounded-full border border-[#e9ddc7]/20 bg-[#101915]/65 px-6 py-3 text-[9px] uppercase tracking-[.16em] text-[#e9ddc7]/75 backdrop-blur-xl md:flex">
       <span><b className="text-[#e87522]">W A S D</b> Ride</span><span><b className="text-[#e87522]">SHIFT</b> Gallop</span><span><b className="text-[#e87522]">SPACE</b> Stop</span><span><b className="text-[#e87522]">R</b> Reset</span><span><b className="text-[#e87522]">E</b> Interact</span>
     </div>
-    <div className="absolute bottom-5 right-4 z-30 flex flex-col gap-2 md:hidden">
-      <div className="grid grid-cols-3 gap-2">
-        <span />
-        <button aria-label="Move forward" onPointerDown={() => setKeys((v) => ({ ...v, forward: true }))} onPointerUp={() => setKeys((v) => ({ ...v, forward: false }))} onPointerLeave={() => setKeys((v) => ({ ...v, forward: false }))} onPointerCancel={() => setKeys((v) => ({ ...v, forward: false }))} className="mobile-control">▲</button>
-        <span />
-        {(["a", "s", "d"] as const).map((key) => <button key={key} aria-label={key === "a" ? "Turn left" : key === "d" ? "Turn right" : "Move back"} onPointerDown={() => setKeys((v) => ({ ...v, left: key === "a" || v.left, right: key === "d" || v.right, back: key === "s" || v.back }))} onPointerUp={() => setKeys((v) => ({ ...v, left: key === "a" ? false : v.left, right: key === "d" ? false : v.right, back: key === "s" ? false : v.back }))} onPointerLeave={() => setKeys((v) => ({ ...v, left: key === "a" ? false : v.left, right: key === "d" ? false : v.right, back: key === "s" ? false : v.back }))} onPointerCancel={() => setKeys((v) => ({ ...v, left: key === "a" ? false : v.left, right: key === "d" ? false : v.right, back: key === "s" ? false : v.back }))} className="mobile-control">{key.toUpperCase()}</button>)}
+    <div className="pointer-events-none absolute inset-x-0 bottom-4 z-30 flex items-end justify-between px-4 md:hidden">
+      <div
+        ref={joystickRef}
+        role="group"
+        aria-label="Virtual movement joystick"
+        className="pointer-events-auto relative h-36 w-36 touch-none rounded-full border border-[#e9ddc7]/35 bg-[#101915]/35 shadow-2xl backdrop-blur-sm"
+        onPointerDown={(event) => {
+          joystickPointer.current = event.pointerId;
+          event.currentTarget.setPointerCapture(event.pointerId);
+          updateJoystick(event);
+        }}
+        onPointerMove={(event) => {
+          if (joystickPointer.current === event.pointerId) updateJoystick(event);
+        }}
+        onPointerUp={(event) => {
+          if (joystickPointer.current === event.pointerId) releaseJoystick();
+        }}
+        onPointerCancel={releaseJoystick}
+        onLostPointerCapture={releaseJoystick}
+      >
+        <div className="absolute inset-[27%] rounded-full border border-[#e9ddc7]/15" />
+        <div className="absolute left-1/2 top-1/2 h-12 w-12 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#e87522]/70 bg-[#e87522]/30 shadow-lg"
+          style={{ transform: `translate(calc(-50% + ${joystickPoint.x * 38}px), calc(-50% + ${joystickPoint.y * 38}px))` }} />
+        <span className="absolute bottom-2 left-1/2 -translate-x-1/2 text-[8px] uppercase tracking-widest text-[#e9ddc7]/65">Ride</span>
       </div>
-      <div className="grid grid-cols-2 gap-2">
-        <button onPointerDown={() => setKeys((v) => ({ ...v, gallop: true }))} onPointerUp={() => setKeys((v) => ({ ...v, gallop: false }))} onPointerLeave={() => setKeys((v) => ({ ...v, gallop: false }))} onPointerCancel={() => setKeys((v) => ({ ...v, gallop: false }))} className="mobile-control mobile-control-wide">Hold to gallop</button>
-        <button onPointerDown={() => setKeys((v) => ({ ...v, stop: true }))} onPointerUp={() => setKeys((v) => ({ ...v, stop: false }))} onPointerLeave={() => setKeys((v) => ({ ...v, stop: false }))} onPointerCancel={() => setKeys((v) => ({ ...v, stop: false }))} className="mobile-control mobile-control-wide">Hold to stop</button>
+      <div className="pointer-events-auto flex flex-col items-end gap-2">
+        <div className="flex gap-2">
+          <button aria-label="Hold to gallop" onPointerDown={() => setKeys((v) => ({ ...v, gallop: true }))} onPointerUp={() => setKeys((v) => ({ ...v, gallop: false }))} onPointerLeave={() => setKeys((v) => ({ ...v, gallop: false }))} onPointerCancel={() => setKeys((v) => ({ ...v, gallop: false }))} className="mobile-control mobile-control-wide">Gallop</button>
+          <button aria-label="Hold to stop" onPointerDown={() => setKeys((v) => ({ ...v, stop: true }))} onPointerUp={() => setKeys((v) => ({ ...v, stop: false }))} onPointerLeave={() => setKeys((v) => ({ ...v, stop: false }))} onPointerCancel={() => setKeys((v) => ({ ...v, stop: false }))} className="mobile-control mobile-control-wide">Stop</button>
+        </div>
+        <button aria-label="Reset horse position" onClick={() => window.dispatchEvent(new CustomEvent("horse-reset"))} className="mobile-control mobile-control-wide">Reset</button>
       </div>
-      <button onClick={() => window.dispatchEvent(new CustomEvent("horse-reset"))} className="mobile-control mobile-control-wide">Reset horse</button>
     </div>
     {near && <button onClick={() => onProject(near)} className="absolute bottom-24 left-1/2 z-30 -translate-x-1/2 rounded-full border border-[#e87522]/60 bg-[#172d25]/90 px-5 py-3 text-xs uppercase tracking-[.15em] text-[#f4f0e8] shadow-xl backdrop-blur-xl">Press E · Explore {near === "proxyai" ? "ProxyAI" : near === "smart-village-management" ? "Digital Gram" : "Interview Coach"}</button>}
   </div>;
