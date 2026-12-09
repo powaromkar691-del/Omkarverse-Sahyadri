@@ -145,6 +145,66 @@ function EntranceToran() {
   </group>;
 }
 
+function VillageDwelling() {
+  return <group position={[-6.35, .08, 16.2]}>
+    {/* A modest contemporary interpretation of a regional rural dwelling. */}
+    <mesh position={[0, .18, 0]} receiveShadow castShadow>
+      <boxGeometry args={[5.25, .36, 4.45]} />
+      <meshStandardMaterial color="#75624c" roughness={1} />
+    </mesh>
+    <mesh position={[0, 1.42, -.08]} castShadow receiveShadow>
+      <boxGeometry args={[4.75, 2.2, 3.95]} />
+      <meshStandardMaterial color="#c6b394" roughness={.98} />
+    </mesh>
+    <mesh position={[0, .78, 1.94]}>
+      <boxGeometry args={[1.16, 1.55, .08]} />
+      <meshStandardMaterial color="#65432f" roughness={.92} />
+    </mesh>
+    {[-1.55, 1.55].map((x) => <group key={x} position={[x, 1.42, 2.03]}>
+      <mesh castShadow><boxGeometry args={[.82, .92, .12]} /><meshStandardMaterial color="#60432f" roughness={.92} /></mesh>
+      <mesh position={[0, 0, .075]}><boxGeometry args={[.58, .68, .025]} /><meshStandardMaterial color="#354c47" roughness={.75} /></mesh>
+      <mesh position={[0, .52, .02]}><boxGeometry args={[1.02, .1, .2]} /><meshStandardMaterial color="#755239" roughness={.9} /></mesh>
+    </group>)}
+    {/* Veranda deck and timber posts. */}
+    <mesh position={[0, .46, 2.65]} castShadow receiveShadow>
+      <boxGeometry args={[5.4, .16, 1.18]} />
+      <meshStandardMaterial color="#806b50" roughness={.96} />
+    </mesh>
+    {[-2.25, 0, 2.25].map((x) => <group key={x} position={[x, 1.55, 3.12]}>
+      <mesh castShadow><boxGeometry args={[.17, 2.2, .17]} /><meshStandardMaterial color="#593c2a" roughness={.9} /></mesh>
+      <mesh position={[0, 1.08, 0]}><boxGeometry args={[.3, .13, .3]} /><meshStandardMaterial color="#a17a50" roughness={.88} /></mesh>
+    </group>)}
+    <mesh position={[0, 2.72, 1.95]} castShadow><boxGeometry args={[5.55, .16, 1.55]} /><meshStandardMaterial color="#553a29" roughness={.92} /></mesh>
+    {/* Two pitched roof planes with individual terracotta tile courses. */}
+    <mesh position={[-1.18, 3.05, -.02]} rotation={[0, 0, -.38]} castShadow receiveShadow>
+      <boxGeometry args={[3.15, .18, 4.65]} />
+      <meshStandardMaterial color="#814832" roughness={.96} />
+    </mesh>
+    <mesh position={[1.18, 3.05, -.02]} rotation={[0, 0, .38]} castShadow receiveShadow>
+      <boxGeometry args={[3.15, .18, 4.65]} />
+      <meshStandardMaterial color="#8e5137" roughness={.96} />
+    </mesh>
+    {[-1, 1].map((side) => <group key={side} position={[side * 1.18, 3.05, -.02]} rotation={[0, 0, side * .38]}>
+      {Array.from({ length: 7 }, (_, row) => <mesh key={row} position={[0, -.105, -1.92 + row * .62]}>
+        <boxGeometry args={[3.05, .045, .045]} />
+        <meshStandardMaterial color="#b27650" roughness={.95} />
+      </mesh>)}
+      {Array.from({ length: 5 }, (_, column) => <mesh key={column} position={[-1.22 + column * .61, -.12, 0]}>
+        <boxGeometry args={[.035, .045, 4.5]} />
+        <meshStandardMaterial color="#693d2d" roughness={.96} />
+      </mesh>)}
+    </group>)}
+    <mesh position={[0, 3.67, -.02]}><boxGeometry args={[.22, .2, 4.8]} /><meshStandardMaterial color="#5c3b2b" roughness={.9} /></mesh>
+    {/* Roof fascia and exposed veranda beam. */}
+    <mesh position={[0, 2.7, 3.12]}><boxGeometry args={[5.6, .16, .18]} /><meshStandardMaterial color="#62432e" roughness={.9} /></mesh>
+    {[-2.25, 0, 2.25].map((x) => <mesh key={x} position={[x, 2.56, 3.1]} rotation={[0, 0, x === 0 ? 0 : x < 0 ? -.35 : .35]}>
+      <boxGeometry args={[.42, .12, .16]} /><meshStandardMaterial color="#8e6945" roughness={.9} />
+    </mesh>)}
+    <mesh position={[0, .72, 3.28]}><boxGeometry args={[1.7, .11, .48]} /><meshStandardMaterial color="#765238" roughness={.9} /></mesh>
+    <mesh position={[0, .08, 0]}><boxGeometry args={[5.6, .12, 4.8]} /><meshStandardMaterial color="#8d785d" roughness={1} /></mesh>
+  </group>;
+}
+
 function VillageCultivation() {
   const plots = [-1, 1];
   return <group>
@@ -287,6 +347,7 @@ export function CulturalWada({ position = [14, -1.15, -35] }: { position?: [numb
     <CourtyardPaving />
     <VillageApproach />
     <VillageCultivation />
+    <VillageDwelling />
     <EntranceToran />
     <CourtyardWell />
     <WadaSeating />
