@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { useProgress } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { EXPERIENCE_ASSETS } from "@/experience/assets/manifest";
 
-type RendererStats = {
+export type RendererStats = {
   fps: number;
   calls: number;
   triangles: number;
@@ -13,12 +13,13 @@ type RendererStats = {
   textures: number;
 };
 
-export function RendererTelemetry({ onSample }: { onSample: (stats: RendererStats) => void }) {
+export function RendererTelemetry({ enabled, onSample }: { enabled: boolean; onSample: (stats: RendererStats) => void }) {
   const { gl } = useThree();
   const elapsed = useRef(0);
   const frames = useRef(0);
 
   useFrame((_, delta) => {
+    if (!enabled) return;
     gl.info.autoReset = false;
     elapsed.current += Math.min(delta, .1);
     frames.current += 1;
@@ -41,14 +42,9 @@ export function RendererTelemetry({ onSample }: { onSample: (stats: RendererStat
 }
 
 /** Opt-in runtime diagnostics: append ?diagnostics=1 to the URL. */
-export default function AssetDiagnostics() {
-  const [enabled, setEnabled] = useState(false);
-  const [stats, setStats] = useState<RendererStats | null>(null);
+export default function AssetDiagnostics({ enabled, stats }: { enabled: boolean; stats: RendererStats | null }) {
   const { active, progress, loaded, total, item, errors } = useProgress();
 
-  useEffect(() => {
-    setEnabled(new URLSearchParams(window.location.search).get("diagnostics") === "1");
-  }, []);
 
   if (!enabled) return null;
 
