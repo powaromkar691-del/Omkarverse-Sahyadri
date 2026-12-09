@@ -142,11 +142,33 @@ const JOURNEY_MARKERS = [
   { id: "final-horizon", x: -5.1, z: 50, title: "HORIZON", subtitle: "The next chapter begins here", accent: "#d6a46a" }
 ] as const;
 
+const JOURNEY_ROCKS = [
+  { x: -6.7, z: 14.2, radius: .58, scale: [.86, .55, .72] as const },
+  { x: 6.8, z: 18.1, radius: .54, scale: [.72, .48, .82] as const },
+  { x: -7.4, z: 22.4, radius: .62, scale: [1.02, .64, .8] as const },
+  { x: 7.6, z: 30.8, radius: .58, scale: [.88, .58, .76] as const },
+  { x: -6.8, z: 34.5, radius: .56, scale: [.8, .52, .88] as const },
+  { x: 7.2, z: 40.8, radius: .62, scale: [1.02, .62, .86] as const },
+  { x: -7.8, z: 45.2, radius: .58, scale: [.9, .56, .78] as const },
+  { x: 6.9, z: 47.4, radius: .54, scale: [.78, .5, .8] as const }
+] as const;
+
+const JOURNEY_TREES = [
+  { x: -8.1, z: 19.6, radius: .48, height: 1.18 },
+  { x: 8.2, z: 23.4, radius: .5, height: 1.32 },
+  { x: -8.5, z: 29.7, radius: .5, height: 1.24 },
+  { x: 8.6, z: 35.2, radius: .48, height: 1.38 },
+  { x: -8.2, z: 41.6, radius: .52, height: 1.3 },
+  { x: 8.1, z: 45.3, radius: .48, height: 1.16 }
+] as const;
+
 const WORLD_OBSTACLES: readonly WorldObstacle[] = [
   ...ENTRANCE_BASTIONS.map(({ x, z, radius }) => ({ x, z, radius })),
   ...APPROACH_TREES.map(({ x, z, radius }) => ({ x, z, radius })),
   ...PROJECT_LANDMARKS.map(({ x, z, radius }) => ({ x, z, radius })),
-  ...JOURNEY_MARKERS.map(({ x, z }) => ({ x, z, radius: .55 }))
+  ...JOURNEY_MARKERS.map(({ x, z }) => ({ x, z, radius: .55 })),
+  ...JOURNEY_ROCKS.map(({ x, z, radius }) => ({ x, z, radius })),
+  ...JOURNEY_TREES.map(({ x, z, radius }) => ({ x, z, radius }))
 ];
 
 function resolveWorldPosition(
@@ -504,6 +526,116 @@ function FinalHorizonViewpoint() {
   </group>;
 }
 
+function JourneyEcology() {
+  const batches = useMemo(() => {
+    const build = (
+      geometry: THREE.BufferGeometry,
+      material: THREE.Material,
+      entries: { x: number; z: number; y?: number; scale: [number, number, number]; rotation?: [number, number, number]; color: string }[]
+    ) => {
+      const mesh = new THREE.InstancedMesh(geometry, material, entries.length);
+      const dummy = new THREE.Object3D();
+      entries.forEach((entry, index) => {
+        const ground = terrainHeight(entry.x, entry.z);
+        dummy.position.set(entry.x, ground + (entry.y ?? 0), entry.z);
+        dummy.rotation.set(...(entry.rotation ?? [0, index * .37, 0]));
+        dummy.scale.set(...entry.scale);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(index, dummy.matrix);
+        mesh.setColorAt(index, new THREE.Color(entry.color));
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      mesh.computeBoundingSphere();
+      return mesh;
+    };
+
+    const rocks = build(
+      new THREE.DodecahedronGeometry(1, 0),
+      new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 1, flatShading: true }),
+      JOURNEY_ROCKS.map((rock, index) => ({
+        x: rock.x, z: rock.z, y: rock.scale[1] * .38,
+        scale: [...rock.scale] as [number, number, number],
+        rotation: [index * .13, index * .71, index * .09] as [number, number, number],
+        color: ["#756b58", "#8a7b63", "#665d4d", "#92836a"][index % 4]
+      }))
+    );
+
+    const shrubs = build(
+      new THREE.IcosahedronGeometry(1, 1),
+      new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 1, flatShading: true }),
+      Array.from({ length: 44 }, (_, index) => {
+        const side = index % 2 === 0 ? -1 : 1;
+        const row = Math.floor(index / 2);
+        const x = side * (5.1 + (row % 4) * .68 + Math.sin(row * .73) * .22);
+        const z = 12.5 + row * .82;
+        const height = .22 + (row % 4) * .065;
+        const width = .22 + (row % 3) * .07;
+        return {
+          x, z, y: height * .82,
+          scale: [width, height, width * (row % 2 ? .82 : 1.18)] as [number, number, number],
+          rotation: [0, row * .61, 0] as [number, number, number],
+          color: ["#536b43", "#65794c", "#748253", "#465d3c"][row % 4]
+        };
+      })
+    );
+
+    const trunks = build(
+      new THREE.CylinderGeometry(.09, .16, 1, 7),
+      new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 1 }),
+      JOURNEY_TREES.map((tree, index) => ({
+        x: tree.x, z: tree.z, y: tree.height * .5,
+        scale: [1, tree.height, 1] as [number, number, number],
+        color: index % 2 ? "#594633" : "#6a5138"
+      }))
+    );
+
+    const canopies = build(
+      new THREE.DodecahedronGeometry(1, 1),
+      new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 1, flatShading: true }),
+      JOURNEY_TREES.flatMap((tree, index) => [-1, 1].map((side) => ({
+        x: tree.x + side * .28,
+        z: tree.z + (side * .12),
+        y: tree.height + .28,
+        scale: [.62 + (index % 2) * .1, .58 + (side > 0 ? .08 : 0), .62] as [number, number, number],
+        rotation: [0, index * .8 + side * .4, 0] as [number, number, number],
+        color: ["#4d6740", "#61784a", "#718052"][((index + (side > 0 ? 1 : 0)) % 3)]
+      })))
+    );
+
+    return { rocks, shrubs, trunks, canopies };
+  }, []);
+
+  useEffect(() => () => {
+    Object.values(batches).forEach((mesh) => {
+      mesh.geometry.dispose();
+      const material = mesh.material;
+      if (Array.isArray(material)) material.forEach((item) => item.dispose());
+      else material.dispose();
+    });
+  }, [batches]);
+
+  const soilPatches = Array.from({ length: 16 }, (_, index) => {
+    const side = index % 2 === 0 ? -1 : 1;
+    const row = Math.floor(index / 2);
+    const x = side * (3.3 + (row % 3) * .72);
+    const z = 13.2 + row * 2.2;
+    return { x, z, width: .75 + (row % 3) * .18, depth: .42 + (row % 2) * .16, rotation: row * .19 };
+  });
+
+  return <>
+    <primitive object={batches.rocks} castShadow receiveShadow />
+    <primitive object={batches.shrubs} castShadow receiveShadow />
+    <primitive object={batches.trunks} castShadow receiveShadow />
+    <primitive object={batches.canopies} castShadow receiveShadow />
+    {/* Thin earth-colour patches soften the edges between exposed rock and the trail. */}
+    {soilPatches.map((patch, index) => <mesh key={index} position={[patch.x, terrainHeight(patch.x, patch.z) + .012, patch.z]} rotation={[-Math.PI / 2, 0, patch.rotation]} scale={[patch.width, patch.depth, 1]} receiveShadow>
+      <circleGeometry args={[1, 12]} />
+      <meshBasicMaterial color={index % 3 === 0 ? "#746044" : "#67583f"} transparent opacity={.34} depthWrite={false} />
+    </mesh>)}
+  </>;
+}
+
 function SahyadriJourneyTrail() {
   const stones = Array.from({ length: 58 }, (_, index) => {
     const z = 9 + index * .72;
@@ -518,6 +650,7 @@ function SahyadriJourneyTrail() {
     rotation: -.22 + Math.sin(index * .4) * .08
   }));
   return <group>
+    <JourneyEcology />
     {stones.map((stone, index) => <mesh key={index} position={[stone.x, terrainHeight(stone.x, stone.z) + .045, stone.z]} rotation={[-Math.PI / 2, 0, stone.rotation]} receiveShadow>
       <boxGeometry args={[stone.width, stone.depth, .09]} />
       <meshStandardMaterial color={["#81745e", "#96866b", "#6e6654", "#a18d70"][index % 4]} roughness={1} />
