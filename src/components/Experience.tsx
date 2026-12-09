@@ -61,6 +61,9 @@ const MAHA_DARWAJA_APPROACH = {
   gatePosition: [0, -1.12, -7] as [number, number, number],
   bastionCenterZ: -7.1,
   returnWallZ: -8.38,
+  returnWallHalfWidth: .59,
+  returnWallHalfDepth: 1.34,
+  returnWallCenterX: RAMPART_CORRIDOR.returnWallOffset,
   thresholdZ: -7.78,
   stepStartZ: -8.05,
   stepSpacing: .58,
@@ -168,6 +171,19 @@ function resolveWorldPosition(
       correctedThisPass = true;
     }
     if (!correctedThisPass) break;
+
+    // Resolve the short gateway returns as rectangular masonry footprints.
+    for (const side of [-1, 1]) {
+      const wallX = side * MAHA_DARWAJA_APPROACH.returnWallCenterX;
+      const closestX = THREE.MathUtils.clamp(x, wallX - MAHA_DARWAJA_APPROACH.returnWallHalfWidth, wallX + MAHA_DARWAJA_APPROACH.returnWallHalfWidth);
+      const closestZ = THREE.MathUtils.clamp(z, MAHA_DARWAJA_APPROACH.returnWallZ - MAHA_DARWAJA_APPROACH.returnWallHalfDepth, MAHA_DARWAJA_APPROACH.returnWallZ + MAHA_DARWAJA_APPROACH.returnWallHalfDepth);
+      const dx = x - closestX;
+      const dz = z - closestZ;
+      if (dx * dx + dz * dz >= .48 * .48) continue;
+      if (Math.abs(dx) > Math.abs(dz)) x = closestX + Math.sign(dx || side) * .48;
+      else z = closestZ + Math.sign(dz || 1) * .48;
+      collided = true;
+    }
   }
 
   // A final corridor clamp prevents obstacle correction from pushing the
@@ -193,6 +209,13 @@ function StaticWorldColliders() {
         position={[obstacle.x, terrainHeight(obstacle.x, obstacle.z) + 2.6, obstacle.z]}
       >
         <CylinderCollider args={[2.6, obstacle.radius + .06]} />
+      </RigidBody>
+    ))}
+    {/* Gateway return colliders share dimensions with rendered masonry and horse resolution. */}
+    {[-1, 1].map((side) => (
+      <RigidBody key={`gateway-return-${side}`} type="fixed" colliders={false}
+        position={[side * MAHA_DARWAJA_APPROACH.returnWallCenterX, -.34, MAHA_DARWAJA_APPROACH.returnWallZ]}>
+        <CuboidCollider args={[MAHA_DARWAJA_APPROACH.returnWallHalfWidth, .82, MAHA_DARWAJA_APPROACH.returnWallHalfDepth]} />
       </RigidBody>
     ))}
     {/* The rampart corridor uses long, low-profile static wall colliders. */}
@@ -981,6 +1004,19 @@ function FollowCamera({ target, galloping, orbit, zoom }: { target: React.RefObj
         if (fraction < .12 || fraction >= allowedBoomFraction || fraction > 1) continue;
         const crossingZ = p.z + boomZ * fraction;
         if (crossingZ > RAMPART_CORRIDOR.minZ && crossingZ < RAMPART_CORRIDOR.maxZ) {
+          allowedBoomFraction = Math.max(.18, fraction - .075);
+        }
+      }
+    }
+
+    // Treat the gateway returns as finite wall segments for camera boom clearance.
+    if (Math.abs(boomX) > .0001) {
+      for (const side of [-1, 1]) {
+        const wallX = side * MAHA_DARWAJA_APPROACH.returnWallCenterX;
+        const fraction = (wallX - p.x) / boomX;
+        if (fraction < .12 || fraction >= allowedBoomFraction || fraction > 1) continue;
+        const crossingZ = p.z + boomZ * fraction;
+        if (crossingZ >= MAHA_DARWAJA_APPROACH.returnWallZ - MAHA_DARWAJA_APPROACH.returnWallHalfDepth && crossingZ <= MAHA_DARWAJA_APPROACH.returnWallZ + MAHA_DARWAJA_APPROACH.returnWallHalfDepth) {
           allowedBoomFraction = Math.max(.18, fraction - .075);
         }
       }
