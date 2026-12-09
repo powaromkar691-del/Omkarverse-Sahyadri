@@ -74,10 +74,25 @@ function Gate() {
     {/* Deep-set gateway and heavy timber doors */}
     <mesh position={[0, 1.34, -.12]}><boxGeometry args={[2.38, 2.55, .18]} /><meshStandardMaterial color="#211c17" roughness={1} /></mesh>
     {[-1, 1].map((side) => <group key={side} position={[side * 1.48, 1.28, .12]}>
-      {Array.from({ length: 5 }, (_, row) => <mesh key={row} position={[0, row * .55 - 1.1, 0]} castShadow receiveShadow>
-        <boxGeometry args={[.58, .52, .92]} /><meshStandardMaterial color={row % 2 ? "#806348" : "#927353"} roughness={.96} />
+      {/* Alternating two-stone ashlar courses; offset joints avoid a stacked-brick look. */}
+      {Array.from({ length: 5 }, (_, row) => {
+        const split = row % 2 === 0;
+        const stones = split
+          ? [{ x: -.15, width: .28, tone: "#927858" }, { x: .15, width: .28, tone: "#806b52" }]
+          : [{ x: 0, width: .58, tone: "#a08766" }];
+        return <group key={row} position={[0, row * .55 - 1.1, 0]}>
+          {stones.map((stone, index) => <mesh key={index} position={[stone.x, 0, 0]} castShadow receiveShadow>
+            <boxGeometry args={[stone.width, .515, .92]} />
+            <meshStandardMaterial color={stone.tone} roughness={.97} />
+          </mesh>)}
+        </group>;
+      })}
+      {/* Recessed bed joints and a dressed outer arris catch the low sun. */}
+      {[-.825, -.275, .275, .825].map((y) => <mesh key={y} position={[0, y, .586]}>
+        <boxGeometry args={[.59, .018, .012]} />
+        <meshStandardMaterial color="#493b2c" roughness={1} />
       </mesh>)}
-      <mesh position={[0, 0, .52]}><boxGeometry args={[.07, 2.65, .06]} /><meshStandardMaterial color="#b58a60" roughness={.9} /></mesh>
+      <mesh position={[side * .305, 0, .52]}><boxGeometry args={[.055, 2.65, .06]} /><meshStandardMaterial color="#b58a60" roughness={.94} /></mesh>
     </group>)}
     {archStones.map((geometry, index) => <mesh key={index} geometry={geometry} position={[0, 2.55, .12]} castShadow receiveShadow>
       <meshStandardMaterial color={archTones[(index * 5 + 2) % archTones.length]} roughness={.97} metalness={0} />
