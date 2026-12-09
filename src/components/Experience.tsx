@@ -294,6 +294,7 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
   const legs = useRef<THREE.Group[]>([]);
   const knees = useRef<THREE.Group[]>([]);
   const head = useRef<THREE.Group>(null);
+  const ears = useRef<Array<THREE.Group | null>>([]);
   const tail = useRef<THREE.Group>(null);
   const speed = useRef(0);
   const verticalVelocity = useRef(-1.2);
@@ -434,12 +435,14 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
     } else {
       stuckDuration.current = 0;
     }
-    const gaitFrequency = controls.gallop ? 8.2 : 5.1;
+    const absoluteSpeed = Math.abs(speed.current);
+    const gaitMode = absoluteSpeed < .22 ? "idle" : absoluteSpeed < 2.15 ? "walk" : absoluteSpeed < 4.8 ? "trot" : "gallop";
+    const gaitFrequency = gaitMode === "gallop" ? 7.1 : gaitMode === "trot" ? 5.5 : 3.8;
     gaitPhase.current += travelDistance * gaitFrequency * (speed.current < 0 ? -1 : 1);
-    const moving = Math.abs(speed.current) > .38;
+    const moving = gaitMode !== "idle";
     const stride = moving ? Math.sin(gaitPhase.current) : 0;
     const bodyBob = moving
-      ? Math.abs(Math.sin(gaitPhase.current * (controls.gallop ? 1.15 : .8))) * (controls.gallop ? .075 : .035)
+      ? Math.abs(Math.sin(gaitPhase.current * (gaitMode === "gallop" ? 1.35 : gaitMode === "trot" ? 1.0 : .72))) * (gaitMode === "gallop" ? .095 : gaitMode === "trot" ? .052 : .022)
       : Math.sin(state.clock.elapsedTime * 2.1) * .012;
 
     // Sample the terrain around the mount to adapt its body pitch and bank to
@@ -468,24 +471,44 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
       dt
     );
 
-    const legOffsets = [0, Math.PI, Math.PI, 0];
+    // Leg order: front-left, front-right, hind-left, hind-right.
+    // Each gait uses a distinct footfall sequence; blend phase offsets at
+    // speed thresholds so transitions do not snap when the rider accelerates.
+    const walkOffsets = [0, Math.PI, Math.PI * 1.5, Math.PI * .5];
+    const trotOffsets = [0, Math.PI, Math.PI, 0];
+    const gallopOffsets = [Math.PI * .18, Math.PI * .18, 0, 0];
+    const walkBlend = THREE.MathUtils.smoothstep(absoluteSpeed, 1.35, 2.45);
+    const gallopBlend = THREE.MathUtils.smoothstep(absoluteSpeed, 4.05, 5.25);
     legs.current.forEach((leg, index) => {
-      const phase = gaitPhase.current + legOffsets[index];
+      const walkPhase = gaitPhase.current + walkOffsets[index];
+      const trotPhase = gaitPhase.current + trotOffsets[index];
+      const gallopPhase = gaitPhase.current + gallopOffsets[index];
+      const phase = THREE.MathUtils.lerp(walkPhase, trotPhase, walkBlend);
+      const blendedPhase = THREE.MathUtils.lerp(phase, gallopPhase, gallopBlend);
       if (leg) {
-        const amplitude = controls.gallop ? .72 : .4;
-        const target = moving ? Math.sin(phase) * amplitude : Math.sin(state.clock.elapsedTime * 1.5 + index) * .018;
-        leg.rotation.x = THREE.MathUtils.damp(leg.rotation.x, target, 12, dt);
+        const amplitude = THREE.MathUtils.lerp(.27, .76, THREE.MathUtils.clamp(absoluteSpeed / 7.5, 0, 1));
+        const target = moving ? Math.sin(blendedPhase) * amplitude : Math.sin(state.clock.elapsedTime * 1.5 + index) * .012;
+        leg.rotation.x = THREE.MathUtils.damp(leg.rotation.x, target, 10, dt);
       }
       if (knees.current[index]) {
-        const flex = moving ? Math.max(0, Math.sin(phase + .65)) * (controls.gallop ? .92 : .5) : 0;
-        knees.current[index].rotation.x = THREE.MathUtils.damp(knees.current[index].rotation.x, flex, 11, dt);
+        const flexWave = Math.max(0, Math.sin(blendedPhase + (gaitMode === "gallop" ? .9 : .58)));
+        const flex = moving ? flexWave * THREE.MathUtils.lerp(.28, 1.02, gallopBlend) : 0;
+        knees.current[index].rotation.x = THREE.MathUtils.damp(knees.current[index].rotation.x, flex, 9, dt);
       }
     });
 
     if (head.current) {
-      const headMotion = moving ? Math.sin(gaitPhase.current * .5) * .055 : Math.sin(state.clock.elapsedTime * 1.25) * .025;
-      head.current.rotation.x = THREE.MathUtils.damp(head.current.rotation.x, headMotion, 5, dt);
+      const headMotion = moving
+        ? Math.sin(gaitPhase.current * (gaitMode === "gallop" ? .72 : .5)) * (gaitMode === "gallop" ? .085 : .055)
+        : Math.sin(state.clock.elapsedTime * 1.25) * .025;
+      head.current.rotation.x = THREE.MathUtils.damp(head.current.rotation.x, headMotion, 4.5, dt);
+      head.current.rotation.z = THREE.MathUtils.damp(head.current.rotation.z, steering * (moving ? -.045 : -.018), 3.5, dt);
     }
+    ears.current.forEach((ear, index) => {
+      if (!ear) return;
+      const alertFlick = Math.sin(state.clock.elapsedTime * (moving ? 2.8 : 1.7) + index * 1.8) * .035;
+      ear.rotation.z = THREE.MathUtils.damp(ear.rotation.z, (index === 0 ? -.12 : .12) + alertFlick, 3.2, dt);
+    });
     if (tail.current) {
       tail.current.rotation.x = .18 + Math.sin(state.clock.elapsedTime * (moving ? 5.5 : 1.8)) * (moving ? .19 : .12);
       tail.current.rotation.z = THREE.MathUtils.damp(tail.current.rotation.z, Math.sin(state.clock.elapsedTime * 1.2) * .08, 3, dt);
@@ -521,7 +544,9 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
       <mesh position={[0, .13, -.05]} rotation={[-.28, 0, 0]} castShadow><sphereGeometry args={[.235, 18, 14]} /><meshStandardMaterial color="#523a2a" roughness={.82} /></mesh>
       <mesh position={[0, -.02, -.27]} rotation={[-.18, 0, 0]} castShadow><capsuleGeometry args={[.13, .22, 5, 10]} /><meshStandardMaterial color="#493326" roughness={.85} /></mesh>
       {[-1, 1].map((side) => <group key={side}>
-        <mesh position={[side * .14, .36, -.04]} rotation={[0, 0, -side * .22]} castShadow><coneGeometry args={[.065, .25, 7]} /><meshStandardMaterial color="#3c2920" roughness={.9} /></mesh>
+        <group ref={(node) => { ears.current[side === -1 ? 0 : 1] = node; }} position={[side * .14, .36, -.04]} rotation={[0, 0, -side * .22]}>
+          <mesh castShadow><coneGeometry args={[.065, .25, 7]} /><meshStandardMaterial color="#3c2920" roughness={.9} /></mesh>
+        </group>
         <mesh position={[side * .205, .15, -.12]}><sphereGeometry args={[.035, 10, 8]} /><meshStandardMaterial color="#17120f" roughness={.35} /></mesh>
         <mesh position={[side * .13, -.035, -.37]}><sphereGeometry args={[.022, 8, 6]} /><meshStandardMaterial color="#211612" /></mesh>
       </group>)}
