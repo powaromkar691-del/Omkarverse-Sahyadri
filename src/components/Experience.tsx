@@ -285,12 +285,15 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
       const slideX = resolveWorldPosition(previousX, previousZ, boundedX, previousZ);
       const slideZ = resolveWorldPosition(previousX, previousZ, previousX, boundedZ);
       const directDistance = Math.hypot(resolved.x - previousX, resolved.z - previousZ);
-      const slideXDistance = Math.hypot(slideX.x - previousX, slideX.z - previousZ);
-      const slideZDistance = Math.hypot(slideZ.x - previousX, slideZ.z - previousZ);
-      const bestSlide = slideXDistance > slideZDistance ? slideX : slideZ;
-      const bestDistance = Math.max(slideXDistance, slideZDistance);
-      if (bestDistance > directDistance + .01) {
-        resolved = { ...bestSlide, collided: false };
+      const clearSlides = [slideX, slideZ].filter((candidate) => !candidate.collided);
+      const bestSlide = clearSlides
+        .map((candidate) => ({
+          candidate,
+          distance: Math.hypot(candidate.x - previousX, candidate.z - previousZ)
+        }))
+        .sort((a, b) => b.distance - a.distance)[0];
+      if (bestSlide && bestSlide.distance > directDistance + .01) {
+        resolved = bestSlide.candidate;
       }
     }
     root.current.position.x = resolved.x;
