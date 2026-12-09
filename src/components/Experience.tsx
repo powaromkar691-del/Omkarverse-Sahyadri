@@ -478,7 +478,7 @@ function ProjectShrine({ position, title, accent = "#e87522" }: { position: [num
     <mesh position={[0,2.86,-.52]} castShadow><coneGeometry args={[.92,.54,4]}/><meshStandardMaterial color={accent} roughness={.74} metalness={.12}/></mesh>
     <mesh position={[0,3.18,-.52]}><sphereGeometry args={[.1,10,8]}/><meshStandardMaterial color="#d6a46a" metalness={.55} roughness={.38}/></mesh>
     <mesh position={[0,3.02,.05]}><boxGeometry args={[2.85,.055,.12]}/><meshStandardMaterial color="#b18d60" roughness={.85}/></mesh>
-    <Text position={[0,3.58,.08]} fontSize={title.length>12?.19:.26} color="#f4e8ce" anchorX="center" outlineWidth={.018} outlineColor="#172d25">{title}</Text>
+    <Text position={[0,3.58,.08]} fontSize={title.length > 12 ? .19 : .26} color="#f4e8ce" anchorX="center" outlineWidth={.018} outlineColor="#172d25">{title}</Text>
     <Text position={[0,.56,1.275]} fontSize={.085} color="#e9ddc7" anchorX="center" outlineWidth={.006} outlineColor="#172d25">ENTER THE CASE STUDY</Text>
     {[-1,1].map((side)=><group key={side}>{[0,1,2].map((index)=><mesh key={index} position={[side*1.48,.48+index*.22,1.43]}><sphereGeometry args={[.035,8,6]}/><meshStandardMaterial color="#d6a46a" metalness={.6} roughness={.35}/></mesh>)}</group>)}
   </group>;
