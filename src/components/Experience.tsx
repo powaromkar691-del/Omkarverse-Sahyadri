@@ -1818,6 +1818,18 @@ function CinematicAtmosphere() {
   </group>;
 }
 
+function WadaPhysicsBoundary() {
+  const position: [number, number, number] = [14, terrainHeight(14, -35) - .12, -35];
+  return <RigidBody type="fixed" colliders={false} position={position}>
+    {/* Split front wall leaves a central passage; the remaining footprints match the wada perimeter. */}
+    <CuboidCollider args={[2.95, .86, .17]} position={[-2.65, .88, 3.97]} />
+    <CuboidCollider args={[2.95, .86, .17]} position={[2.65, .88, 3.97]} />
+    <CuboidCollider args={[4.08, .86, .17]} position={[0, .88, -4.93]} />
+    <CuboidCollider args={[.17, .86, 4.08]} position={[-4.93, .88, 0]} />
+    <CuboidCollider args={[.17, .86, 4.08]} position={[4.93, .88, 0]} />
+  </RigidBody>;
+}
+
 function World({ controls, onNear, cameraOrbit, cameraZoom, profile }: { controls: Controls; onNear: (slug: string | null) => void; cameraOrbit: { x: number; y: number }; cameraZoom: number; profile: GraphicsProfile }) {
   const horseRef = useRef<THREE.Group>(null);
   return <>
@@ -1853,6 +1865,8 @@ function World({ controls, onNear, cameraOrbit, cameraZoom, profile }: { control
     <AssetModel assetId="raigad-gateway"><Gate position={MAHA_DARWAJA_APPROACH.gatePosition} /></AssetModel>
     {APPROACH_TREES.map((tree) => <SahyadriTree key={tree.x + ":" + tree.z} position={[tree.x, terrainHeight(tree.x, tree.z), tree.z]} scale={tree.scale} />)}
     {PROJECT_LANDMARKS.map((landmark) => <ProjectShrine key={landmark.id} position={[landmark.x, terrainHeight(landmark.x, landmark.z), landmark.z]} title={landmark.title} accent={landmark.accent} />)}
+    <CulturalWada position={[14, terrainHeight(14, -35) - .12, -35]} />
+    <WadaPhysicsBoundary />
     <Flag position={[-4, -1.2, -5]} scale={.8} />
     <Flag position={[4, -1.2, -5]} scale={.8} />
     <StaticWorldColliders />
