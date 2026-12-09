@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, ArrowUpRight, ExternalLink, Github, Layers3, Mountain, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, ExternalLink, Github, Layers3, ShieldCheck } from "lucide-react";
 import { projects } from "@/data/projects";
 
 const statusTone = (status: string) => status.toLowerCase().includes("deployed") ? "border-emerald-300/25 text-emerald-200" : status.toLowerCase().includes("concept") ? "border-amber-200/25 text-amber-100" : "border-[#d6a46a]/25 text-[#e9ddc7]/75";
@@ -20,7 +20,7 @@ export default function ProjectsPage() {
       <div className="mx-auto max-w-7xl px-6 py-16 md:px-16 md:py-20">
         <div className="mb-10 flex flex-wrap items-end justify-between gap-5"><div><p className="eyebrow">The portfolio archive</p><h2 className="display-title mt-3 text-4xl md:text-5xl">Choose a stronghold.</h2></div><span className="text-[10px] uppercase tracking-[.18em] text-[#e9ddc7]/40">01 — 07 · Case studies</span></div>
         <div className="grid gap-4 lg:grid-cols-2">
-          {projects.map((project,index)=><article key={project.slug} className="group relative overflow-hidden rounded-3xl border border-[#e9ddc7]/12 bg-[#101915]/65 p-6 transition duration-300 hover:-translate-y-1 hover:border-[#d6a46a]/45 md:p-8">
+          {projects.map((project)=><article key={project.slug} className="group relative overflow-hidden rounded-3xl border border-[#e9ddc7]/12 bg-[#101915]/65 p-6 transition duration-300 hover:-translate-y-1 hover:border-[#d6a46a]/45 md:p-8">
             <div aria-hidden="true" className="absolute -right-16 -top-16 h-56 w-56 rounded-full border border-[#d6a46a]/10 transition duration-500 group-hover:scale-110"/><div aria-hidden="true" className="absolute -right-7 -top-7 h-36 w-36 rounded-full border border-dashed border-[#e87522]/15"/>
             <div className="relative flex items-start justify-between gap-4"><span className="font-display text-4xl text-[#e87522]/85">{project.number}</span><span className={`rounded-full border px-3 py-1.5 text-[9px] uppercase tracking-[.12em] ${statusTone(project.status)}`}>{project.status}</span></div>
             <p className="relative mt-8 text-[10px] uppercase tracking-[.18em] text-[#d6a46a]">{project.category}</p>
