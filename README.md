@@ -2,16 +2,21 @@
 
 **Rooted in Heritage. Driven by Curiosity. Built for the Future.**
 
-An immersive 3D personal portfolio inspired by the Sahyadri mountains, Maharashtra's fort architecture and Marathi cultural details. The world is fictional and connected for exploration; it is not presented as an exact reconstruction of any historical fort or a historical simulation.
+An immersive portfolio world inspired by the Sahyadri mountains, Maharashtra's forts and Marathi cultural details. The world is fictional and connected for exploration; it is not an exact reconstruction of a historical fort or a historical simulation.
 
-## Current foundation
+## Current milestone: playable entrance prototype
 
 - Next.js App Router, React and TypeScript
 - Three.js through React Three Fiber and Drei
-- Tailwind CSS and Framer Motion
-- A first interactive 3D scene with procedural mountain silhouettes, a fort-gateway concept, atmospheric particles and an animated horse placeholder
-- Responsive landing page and a conventional content section
-- Reduced-motion CSS handling and a semantic HTML interface
+- Cinematic Sahyadri-inspired entrance with a stone gateway, mountain silhouettes, saffron flags, atmospheric fog and particles
+- Procedural horse prototype with idle movement and animated legs
+- Third-person follow camera
+- Keyboard riding controls: **W / A / S / D** or arrow keys to ride and steer, **Shift** to gallop, **Space** to brake, **R** to reset
+- Touch controls for mobile browsers
+- A first project landmark that opens the ProxyAI project information panel when approached; press **E** or use the on-screen interaction prompt
+- Responsive landing page, keyboard-accessible project dialog and reduced-motion CSS handling
+
+The horse and architecture are currently procedural prototypes. They are not final production assets, and terrain physics, collision handling, gamepad support and full animation rigs are not implemented yet.
 
 ## Run locally
 
@@ -24,18 +29,21 @@ npm run dev
 
 Open http://localhost:3000.
 
-## Direction
+Type-check with:
 
-The planned experience includes horseback exploration, a Raigad-inspired entrance zone, project strongholds, an engineering workshop, a cultural village, a Sahyadri journey and a final contact horizon.
+```bash
+npm run typecheck
+```
 
-### Planned production work
+## Roadmap
 
-1. Replace procedural placeholders with researched, optimized GLB assets.
-2. Build a proper horse rig with walk, trot, gallop, turn, idle and stop animations.
-3. Add horseback movement, terrain following, collisions, camera follow and mobile controls.
-4. Create interactive project locations and verified case studies.
-5. Add environmental animation, lighting presets, optional original/licensed ambience and accessibility controls.
-6. Optimize with LODs, instancing, compressed textures, adaptive quality and a non-WebGL fallback.
+1. **Foundation and playable entrance** — current milestone; establish the world, movement, camera and first project interaction.
+2. **Horse production asset** — replace the procedural model with a properly rigged, detailed horse and authored gait animations.
+3. **World production** — research fort-specific architecture, then build optimized terrain, walls, gateways, vegetation, trails and environmental details.
+4. **Project strongholds** — create verified case studies for ProxyAI, Smart Village Management System and Interview Coach.
+5. **Engineering workshop and journey** — present skills, learning milestones and verified achievements.
+6. **Cultural village and final horizon** — add researched Maharashtrian architectural and cultural details, About, resume and contact.
+7. **Polish and release** — audio, accessibility, adaptive quality, performance profiling, SEO and WebGL fallback.
 
 ## Visual language
 
@@ -46,13 +54,11 @@ The planned experience includes horseback exploration, a Raigad-inspired entranc
 - Deep Sahyadri: `#172D25`
 - Parchment: `#E9DDC7`
 
-English is the primary interface language, with Marathi names and cultural details to be added after verification.
+English is the primary interface language, with Marathi names and cultural details added only after verification.
 
-## Accuracy and respect
+## Accuracy, licensing and portfolio integrity
 
-Historical references, fort-specific architecture and Marathi text must be researched and checked before publication. Do not invent historical claims or imply that fictional world geography is an exact historical map. Use only original, properly licensed or public-domain assets and audio.
-
-## Portfolio content
+Historical references, fort-specific architecture and Marathi text must be researched and checked before publication. Do not invent historical claims or imply that fictional world geography is an exact historical map. Use original, properly licensed or public-domain assets and audio.
 
 Project descriptions, current status, technologies, screenshots, metrics and achievements must be verified before being presented as facts.
 
