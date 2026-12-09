@@ -30,6 +30,15 @@ function WadaWing({ position, rotation = 0 }: { position: [number, number, numbe
           <boxGeometry args={[.34, .14, .34]} />
           <meshStandardMaterial color="#a17a50" roughness={.82} />
         </mesh>
+        {/* Two-stage capital collar makes the post-to-beam load path legible. */}
+        <mesh position={[0, 1.18, 0]} castShadow>
+          <boxGeometry args={[.27, .07, .27]} />
+          <meshStandardMaterial color="#b18a5b" roughness={.86} />
+        </mesh>
+        <mesh position={[0, 1.37, 0]}>
+          <boxGeometry args={[.25, .035, .25]} />
+          <meshStandardMaterial color="#493326" roughness={.92} />
+        </mesh>
         <mesh position={[0, -.48, .025]}>
           <boxGeometry args={[.23, .018, .22]} />
           <meshStandardMaterial color="#bd9867" roughness={.85} />
@@ -48,6 +57,24 @@ function WadaWing({ position, rotation = 0 }: { position: [number, number, numbe
       <boxGeometry args={[8.95, .18, .24]} />
       <meshStandardMaterial color="#493326" roughness={.92} />
     </mesh>
+    {/* Exposed rafter tails and fascia boards articulate the long veranda eave. */}
+    {Array.from({ length: 17 }, (_, index) => {
+      const x = -4.05 + index * .506;
+      return <group key={index} position={[x, 2.69, .68]}>
+        <mesh position={[0, -.045, .13]} rotation={[.12, 0, -.12]} castShadow>
+          <boxGeometry args={[.12, .16, .48]} />
+          <meshStandardMaterial color="#68472f" roughness={.94} />
+        </mesh>
+        <mesh position={[0, .045, .31]}>
+          <boxGeometry args={[.16, .045, .08]} />
+          <meshStandardMaterial color="#a17a50" roughness={.9} />
+        </mesh>
+      </group>;
+    })}
+    <mesh position={[0, 2.52, .78]} castShadow>
+      <boxGeometry args={[8.92, .12, .16]} />
+      <meshStandardMaterial color="#5a3d2b" roughness={.93} />
+    </mesh>
     {/* Exposed timber brackets articulate the veranda beam-to-post connection. */}
     {Array.from({ length: 7 }, (_, index) => {
       const x = -3.6 + index * 1.2;
@@ -55,6 +82,19 @@ function WadaWing({ position, rotation = 0 }: { position: [number, number, numbe
         <mesh rotation={[0, 0, -.48]} position={[-.11, -.08, 0]} castShadow>
           <boxGeometry args={[.42, .13, .16]} />
           <meshStandardMaterial color="#62432e" roughness={.9} />
+        </mesh>
+        <mesh rotation={[0, 0, .48]} position={[.11, -.08, 0]} castShadow>
+          <boxGeometry args={[.42, .13, .16]} />
+          <meshStandardMaterial color="#62432e" roughness={.9} />
+        </mesh>
+        {/* Small carved rosette and peg details distinguish the bracket face. */}
+        <mesh position={[0, -.015, .091]}>
+          <cylinderGeometry args={[.055, .055, .018, 8]} />
+          <meshStandardMaterial color="#c09a67" roughness={.82} />
+        </mesh>
+        <mesh position={[0, -.015, .105]}>
+          <circleGeometry args={[.023, 8]} />
+          <meshStandardMaterial color="#493326" roughness={.9} />
         </mesh>
         <mesh position={[0, .14, .01]}>
           <boxGeometry args={[.25, .045, .19]} />
