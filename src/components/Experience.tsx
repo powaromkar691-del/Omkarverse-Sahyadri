@@ -547,13 +547,13 @@ function FinalHorizonViewpoint() {
       <mesh position={[0, 1.56, 0]} castShadow><boxGeometry args={[.42, .12, .46]} /><meshStandardMaterial color="#9a8668" roughness={1} /></mesh>
       <mesh position={[0, .22, .18]}><boxGeometry args={[.16, .035, .018]} /><meshStandardMaterial color="#c7a15b" metalness={.45} roughness={.55} /></mesh>
     </group>)}
+    <FinalHorizonObservatoryDetails />
     <FinalHorizonGateway />
     {/* Three shallow basalt treads make the arrival legible from the trail. */}
     {[0, 1, 2].map((step) => <mesh key={"horizon-step-" + step} position={[0, .08 + step * .025, 2.78 + step * .48]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
       <boxGeometry args={[1.85 - step * .18, .52, .12]} />
       <meshStandardMaterial color={step === 2 ? "#a18b6b" : "#746b58"} roughness={1} flatShading />
     </mesh>)}
-    <FinalHorizonLandscapeFrame baseY={position[1]} />
     {/* Layered rock shoulders frame the lookout while leaving its approach open. */}
     {[-1, 1].map((side) => <group key={side} position={[side * 2.55, .12, -.25]}>
       {[0, 1, 2].map((level) => <mesh key={level} position={[side * .12, .12 + level * .2, level * -.24]} rotation={[0, side * .18, side * .04]} castShadow receiveShadow>
@@ -564,78 +564,34 @@ function FinalHorizonViewpoint() {
   </group>;
 }
 
-function FinalHorizonLandscapeFrame({ baseY }: { baseY: number }) {
-  const batches = useMemo(() => {
-    const make = (
-      geometry: THREE.BufferGeometry,
-      material: THREE.Material,
-      entries: { x: number; z: number; height: number; width: number; color: string; rotation: number }[]
-    ) => {
-      const mesh = new THREE.InstancedMesh(geometry, material, entries.length);
-      const dummy = new THREE.Object3D();
-      entries.forEach((entry, index) => {
-        const worldX = -5.1 + entry.x;
-        const worldZ = 50 + entry.z;
-        const ground = terrainHeight(worldX, worldZ) - baseY;
-        dummy.position.set(entry.x, ground + entry.height * .48, entry.z);
-        dummy.rotation.set(.04 * Math.sin(index), entry.rotation, .035 * Math.cos(index * .7));
-        dummy.scale.set(entry.width, entry.height, entry.width * (index % 2 ? .82 : 1.16));
-        dummy.updateMatrix();
-        mesh.setMatrixAt(index, dummy.matrix);
-        mesh.setColorAt(index, new THREE.Color(entry.color));
-      });
-      mesh.instanceMatrix.needsUpdate = true;
-      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-      mesh.computeBoundingSphere();
-      return mesh;
-    };
-    const shrubs = make(
-      new THREE.IcosahedronGeometry(1, 1),
-      new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 1, flatShading: true }),
-      Array.from({ length: 36 }, (_, index) => {
-        const side = index % 2 === 0 ? -1 : 1;
-        const row = Math.floor(index / 2);
-        const x = side * (3.15 + (row % 4) * .48 + Math.sin(row * .63) * .14);
-        const z = -1.35 + (row % 9) * .52;
-        const height = .24 + (row % 4) * .085;
-        const width = .24 + (row % 3) * .075;
-        return {
-          x, z, height, width, rotation: row * .71,
-          color: ["#405b3c", "#536b43", "#65794c", "#748253"][row % 4]
-        };
-      })
-    );
-    const basalt = make(
-      new THREE.DodecahedronGeometry(1, 0),
-      new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 1, flatShading: true }),
-      Array.from({ length: 18 }, (_, index) => {
-        const side = index % 2 === 0 ? -1 : 1;
-        const row = Math.floor(index / 2);
-        const x = side * (3.05 + (row % 3) * .58);
-        const z = -.8 + row * .34;
-        const height = .26 + (row % 3) * .13;
-        const width = .42 + (row % 4) * .12;
-        return {
-          x, z, height, width, rotation: row * .47,
-          color: ["#625b4d", "#756b58", "#897b63", "#514d42"][row % 4]
-        };
-      })
-    );
-    return { shrubs, basalt };
-  }, [baseY]);
-
-  useEffect(() => () => {
-    Object.values(batches).forEach((mesh) => {
-      mesh.geometry.dispose();
-      const material = mesh.material;
-      if (Array.isArray(material)) material.forEach((item) => item.dispose());
-      else material.dispose();
-    });
-  }, [batches]);
-
+function FinalHorizonObservatoryDetails() {
   return <group>
-    <primitive object={batches.basalt} castShadow receiveShadow />
-    <primitive object={batches.shrubs} castShadow receiveShadow />
+    {/* Contemporary observatory instruments and wayfinding, not historic Raigad fabric. */}
+    <group position={[-2.48, .28, .15]} rotation={[0, .28, 0]}>
+      <mesh position={[0, .9, 0]} castShadow receiveShadow><cylinderGeometry args={[.16, .22, 1.8, 10]} /><meshStandardMaterial color="#665b49" roughness={.96} /></mesh>
+      <mesh position={[0, 1.82, 0]} castShadow><cylinderGeometry args={[.25, .18, .18, 12]} /><meshStandardMaterial color="#a18b6b" roughness={.82} /></mesh>
+      <group position={[0, 1.92, -.08]} rotation={[-.24, 0, -.12]}>
+        <mesh castShadow><cylinderGeometry args={[.105, .14, 1.28, 12]} /><meshStandardMaterial color="#8d7049" metalness={.56} roughness={.4} /></mesh>
+        {[-.66,.66].map((z)=><mesh key={z} position={[0,0,z]} rotation={[Math.PI/2,0,0]}><torusGeometry args={[z<0?.14:.19,.025,8,20]}/><meshStandardMaterial color="#d6a46a" metalness={.7} roughness={.32}/></mesh>)}
+        <mesh position={[0,0,-.69]} rotation={[Math.PI/2,0,0]}><circleGeometry args={[.105,20]}/><meshStandardMaterial color="#314b43" emissive="#426b5b" emissiveIntensity={.18}/></mesh>
+      </group>
+      {[-.24,.24].map(x=><mesh key={x} position={[x,.16,0]} rotation={[0,0,x*1.8]} castShadow><boxGeometry args={[.1,.42,.1]}/><meshStandardMaterial color="#75634c" roughness={.95}/></mesh>)}
+      <mesh position={[0,.035,0]} receiveShadow><cylinderGeometry args={[.52,.58,.12,12]}/><meshStandardMaterial color="#514b3e" roughness={1}/></mesh>
+    </group>
+    {[-1,1].map(side=><group key={side} position={[side*2.62,.28,.48]} rotation={[0,side*-.16,0]}>
+      <mesh position={[0,.56,0]} castShadow receiveShadow><boxGeometry args={[.72,1.12,.22]}/><meshStandardMaterial color="#655b49" roughness={1} flatShading/></mesh>
+      <mesh position={[0,1.15,0]} castShadow><boxGeometry args={[.84,.1,.3]}/><meshStandardMaterial color="#9b8667" roughness={.95}/></mesh>
+      <mesh position={[0,.56,.116]}><boxGeometry args={[.48,.012,.012]}/><meshStandardMaterial color="#c7a15b" metalness={.42} roughness={.55}/></mesh>
+      <Text position={[0,.82,.13]} fontSize={.085} color="#e9ddc7" anchorX="center" outlineWidth={.004} outlineColor="#172d25">{side<0?"LEARN":"BUILD"}</Text>
+      <Text position={[0,.56,.13]} fontSize={.055} color="#d6a46a" anchorX="center" outlineWidth={.003} outlineColor="#172d25">{side<0?"STAY CURIOUS":"MAKE IT USEFUL"}</Text>
+      <Text position={[0,.32,.13]} fontSize={.055} color="#e9ddc7" anchorX="center" outlineWidth={.003} outlineColor="#172d25">{side<0?"01":"02"}</Text>
+    </group>)}
+    <group position={[0,.37,1.92]} rotation={[-Math.PI/2,0,0]}>
+      <mesh><ringGeometry args={[.34,.43,32]}/><meshStandardMaterial color="#b18d60" metalness={.55} roughness={.45} side={THREE.DoubleSide}/></mesh>
+      <mesh position={[0,0,.008]}><circleGeometry args={[.31,32]}/><meshStandardMaterial color="#514b3e" roughness={1} side={THREE.DoubleSide}/></mesh>
+      {Array.from({length:8},(_,i)=>{const a=i*Math.PI/4;return <mesh key={i} position={[Math.sin(a)*.23,Math.cos(a)*.23,.018]} rotation={[0,0,-a]}><boxGeometry args={[.018,.11,.012]}/><meshStandardMaterial color="#d6a46a" metalness={.48} roughness={.48}/></mesh>;})}
+      <mesh position={[0,0,.025]}><coneGeometry args={[.07,.2,4]}/><meshStandardMaterial color="#e87522"/></mesh>
+    </group>
   </group>;
 }
 
@@ -697,6 +653,11 @@ function FinalHorizonGateway() {
     <Text position={[0, 2.08, .035]} fontSize={.235} color="#f4f0e8" anchorX="center" outlineWidth={.012} outlineColor="#172d25">THE NEXT HORIZON</Text>
     <Text position={[0, 1.72, .04]} fontSize={.105} color="#e9ddc7" anchorX="center" outlineWidth={.006} outlineColor="#172d25">ROOTED IN HERITAGE · BUILT FOR THE FUTURE</Text>
     <Text position={[0, .52, .27]} fontSize={.1} color="#d6a46a" anchorX="center" outlineWidth={.005} outlineColor="#172d25">A CONTEMPORARY PORTFOLIO WAYFINDER</Text>
+    {/* Concentric portal reveals, brass joints and threshold inlay add depth without new lights. */}
+    {[1.02,.88].map((radius,index)=><mesh key={radius} position={[0,1.78,-.16+index*.012]}><torusGeometry args={[radius,index===0?.018:.009,6,56]}/><meshStandardMaterial color={index===0?"#b18d60":"#e3c18a"} metalness={.62} roughness={.4}/></mesh>)}
+    {Array.from({length:12},(_,i)=>{const a=i/12*Math.PI*2;return <mesh key={i} position={[Math.sin(a)*1.12,1.78+Math.cos(a)*1.12,.018]}><sphereGeometry args={[.035,8,6]}/><meshStandardMaterial color="#d6a46a" metalness={.72} roughness={.32}/></mesh>;})}
+    {[-1,1].map(side=><group key={side} position={[side*1.48,.38,.224]}>{Array.from({length:5},(_,i)=><mesh key={i} position={[0,.34+i*.48,0]}><boxGeometry args={[.38,.018,.012]}/><meshStandardMaterial color="#b18d60" metalness={.36} roughness={.56}/></mesh>)}</group>)}
+    <mesh position={[0,.255,.49]} rotation={[-Math.PI/2,0,0]} receiveShadow><ringGeometry args={[.34,.48,32]}/><meshStandardMaterial color="#c7a15b" metalness={.55} roughness={.5} side={THREE.DoubleSide}/></mesh>
   </group>;
 }
 
