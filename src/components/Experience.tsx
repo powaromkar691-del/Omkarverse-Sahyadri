@@ -48,26 +48,49 @@ function terrainHeight(x: number, z: number) {
 }
 
 type WorldObstacle = { x: number; z: number; radius: number };
+type WorldLandmark = { id: string; x: number; z: number; radius: number; title: string; accent: string };
 
-// Circular footprints approximate the solid bases of the authored scene props.
-// Keep this list aligned with the corresponding World() placements.
+// One placement contract drives the entrance props and their gameplay footprints.
+// Keep render transforms and collision geometry derived from these records.
+const ENTRANCE_BASTIONS = [
+  { id: "west-bastion", x: -3.55, z: -7.1, radius: 1.48 },
+  { id: "east-bastion", x: 3.55, z: -7.1, radius: 1.48 }
+] as const;
+
+const APPROACH_TREES = [
+  { x: -5.2, z: -3, radius: .62, scale: .8 },
+  { x: -6.8, z: -9, radius: .66, scale: .96 },
+  { x: -5.3, z: -16, radius: .66, scale: 1.12 },
+  { x: -7.5, z: -23, radius: .72, scale: .8 },
+  { x: 5.8, z: -4, radius: .66, scale: .96 },
+  { x: 7.2, z: -10, radius: .7, scale: 1.12 },
+  { x: 5.8, z: -21, radius: .66, scale: .8 },
+  { x: 8.1, z: -26, radius: .72, scale: .96 },
+  { x: -10, z: -14, radius: .72, scale: 1.12 },
+  { x: 11, z: -18, radius: .72, scale: .8 }
+] as const;
+
+const PROJECT_LANDMARKS: readonly WorldLandmark[] = [
+  { id: "proxyai", x: 0, z: -17, radius: 1.35, title: "PROXYAI", accent: "#e87522" },
+  { id: "smart-village-management", x: -8, z: -26, radius: 1.35, title: "DIGITAL GRAM", accent: "#c7a15b" },
+  { id: "interview-coach", x: 8, z: -26, radius: 1.35, title: "INTERVIEW COACH", accent: "#8aa8c1" }
+] as const;
+
 const WORLD_OBSTACLES: readonly WorldObstacle[] = [
-  { x: -3.55, z: -7.1, radius: 1.48 },
-  { x: 3.55, z: -7.1, radius: 1.48 },
-  { x: -5.2, z: -3, radius: .62 },
-  { x: -6.8, z: -9, radius: .66 },
-  { x: -5.3, z: -16, radius: .66 },
-  { x: -7.5, z: -23, radius: .72 },
-  { x: 5.8, z: -4, radius: .66 },
-  { x: 7.2, z: -10, radius: .7 },
-  { x: 5.8, z: -21, radius: .66 },
-  { x: 8.1, z: -26, radius: .72 },
-  { x: -10, z: -14, radius: .72 },
-  { x: 11, z: -18, radius: .72 },
-  { x: 0, z: -17, radius: 1.35 },
-  { x: -8, z: -26, radius: 1.35 },
-  { x: 8, z: -26, radius: 1.35 }
+  ...ENTRANCE_BASTIONS.map(({ x, z, radius }) => ({ x, z, radius })),
+  ...APPROACH_TREES.map(({ x, z, radius }) => ({ x, z, radius })),
+  ...PROJECT_LANDMARKS.map(({ x, z, radius }) => ({ x, z, radius }))
 ];
+
+const RAMPART_CORRIDOR = {
+  minZ: -27.4,
+  maxZ: -10.7,
+  minX: -4.45,
+  maxX: 4.45,
+  colliderX: [-4.7, 4.7] as const,
+  colliderCenterZ: -19.05,
+  colliderHalfLength: 8.35
+} as const;
 
 function resolveWorldPosition(
   previousX: number,
@@ -1058,7 +1081,7 @@ function StoneTrail() {
 function EntranceBastions() {
   const courseTones = ["#806348", "#927858", "#78634d", "#9a8060", "#887253"];
   return <group>
-    {[-1, 1].map((side) => <group key={side} position={[side * 3.55, -1.2, -7.1]}>
+    {ENTRANCE_BASTIONS.map((bastion) => <group key={bastion.id} position={[bastion.x, -1.2, bastion.z]}>
       {/* Battered tower core: broader at the foot, tightening toward the parapet. */}
       <mesh position={[0, 2.2, 0]} castShadow receiveShadow>
         <cylinderGeometry args={[1.02, 1.25, 4.4, 16]} />
@@ -1477,14 +1500,8 @@ function World({ controls, onNear, cameraOrbit, cameraZoom, profile }: { control
     <Ridge position={[13, -.2, -7]} scale={[4, 5.5, 3]} color="#3a5140" />
     <Ridge position={[-13, -.2, -5]} scale={[4, 5, 3]} color="#263e31" />
     <AssetModel assetId="raigad-gateway"><Gate /></AssetModel>
-    {[
-      [-5.2, -1.2, -3], [-6.8, -1.2, -9], [-5.3, -1.2, -16], [-7.5, -1.2, -23],
-      [5.8, -1.2, -4], [7.2, -1.2, -10], [5.8, -1.2, -21], [8.1, -1.2, -26],
-      [-10, -1.2, -14], [11, -1.2, -18]
-    ].map((position, index) => <SahyadriTree key={index} position={position as [number, number, number]} scale={.8 + (index % 3) * .16} />)}
-    <ProjectShrine position={[0, -1.1, -17]} title="PROXYAI" accent="#e87522" />
-    <ProjectShrine position={[-8, -1.1, -26]} title="DIGITAL GRAM" accent="#c7a15b" />
-    <ProjectShrine position={[8, -1.1, -26]} title="INTERVIEW COACH" accent="#8aa8c1" />
+    {APPROACH_TREES.map((tree) => <SahyadriTree key={tree.x + ":" + tree.z} position={[tree.x, terrainHeight(tree.x, tree.z), tree.z]} scale={tree.scale} />)}
+    {PROJECT_LANDMARKS.map((landmark) => <ProjectShrine key={landmark.id} position={[landmark.x, terrainHeight(landmark.x, landmark.z), landmark.z]} title={landmark.title} accent={landmark.accent} />)}
     <Flag position={[-4, -1.2, -5]} scale={.8} />
     <Flag position={[4, -1.2, -5]} scale={.8} />
     <StaticWorldColliders />
