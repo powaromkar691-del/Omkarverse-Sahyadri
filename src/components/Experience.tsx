@@ -1588,6 +1588,7 @@ function MountainBackdrop() {
 function RockOutcrops() {
   const coreRef = useRef<THREE.InstancedMesh>(null);
   const strataRef = useRef<THREE.InstancedMesh>(null);
+  const fractureRef = useRef<THREE.InstancedMesh>(null);
   const formations = useMemo(() => Array.from({ length: 18 }, (_, cluster) => {
     const side = cluster % 2 ? 1 : -1;
     const centerX = side * (7.1 + ((cluster * 17) % 54) / 10);
@@ -1618,10 +1619,25 @@ function RockOutcrops() {
       return { x, z, size, yaw: formation.yaw, color: ["#8c765b", "#76644e", "#9a8262"][(cluster + index) % 3] };
     })
   ), [formations]);
+  const fractures = useMemo(() => formations.flatMap((formation, cluster) =>
+    Array.from({ length: 2 }, (_, index) => {
+      const side = index === 0 ? -1 : 1;
+      const length = 1.05 + ((cluster * 5 + index * 3) % 7) * .13;
+      const offset = side * formation.spread * .42;
+      const x = formation.centerX + Math.cos(formation.yaw + Math.PI / 2) * offset;
+      const z = formation.centerZ + Math.sin(formation.yaw + Math.PI / 2) * offset;
+      return {
+        x, z, length, yaw: formation.yaw + ((cluster % 3) - 1) * .08,
+        lift: .035 + ((cluster + index) % 3) * .018,
+        color: ["#51483b", "#6b5b46", "#79674f", "#88765c"][(cluster + index * 2) % 4]
+      };
+    })
+  ), [formations]);
   useEffect(() => {
     const core = coreRef.current;
     const strata = strataRef.current;
-    if (!core || !strata) return;
+    const fracture = fractureRef.current;
+    if (!core || !strata || !fracture) return;
     const dummy = new THREE.Object3D();
     cores.forEach((rock, index) => {
       dummy.position.set(rock.x, terrainHeight(rock.x, rock.z) + rock.size * .28, rock.z);
@@ -1639,11 +1655,19 @@ function RockOutcrops() {
       strata.setMatrixAt(index, dummy.matrix);
       strata.setColorAt(index, new THREE.Color(rock.color));
     });
-    core.instanceMatrix.needsUpdate = true;
-    strata.instanceMatrix.needsUpdate = true;
-    if (core.instanceColor) core.instanceColor.needsUpdate = true;
-    if (strata.instanceColor) strata.instanceColor.needsUpdate = true;
-  }, [cores, ledges]);
+    fractures.forEach((rock, index) => {
+      dummy.position.set(rock.x, terrainHeight(rock.x, rock.z) + rock.lift, rock.z);
+      dummy.rotation.set(.025, rock.yaw, -.018);
+      dummy.scale.set(rock.length, .045, .14 + (index % 3) * .035);
+      dummy.updateMatrix();
+      fracture.setMatrixAt(index, dummy.matrix);
+      fracture.setColorAt(index, new THREE.Color(rock.color));
+    });
+    [core, strata, fracture].forEach((mesh) => {
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    });
+  }, [cores, ledges, fractures]);
   return <group>
     <instancedMesh ref={coreRef} args={[undefined, undefined, cores.length]} castShadow receiveShadow>
       <dodecahedronGeometry args={[1, 0]} />
@@ -1651,6 +1675,10 @@ function RockOutcrops() {
     </instancedMesh>
     <instancedMesh ref={strataRef} args={[undefined, undefined, ledges.length]} castShadow receiveShadow>
       <dodecahedronGeometry args={[1, 0]} />
+      <meshStandardMaterial roughness={1} flatShading />
+    </instancedMesh>
+    <instancedMesh ref={fractureRef} args={[undefined, undefined, fractures.length]} castShadow receiveShadow>
+      <boxGeometry args={[1, 1, 1]} />
       <meshStandardMaterial roughness={1} flatShading />
     </instancedMesh>
   </group>;
