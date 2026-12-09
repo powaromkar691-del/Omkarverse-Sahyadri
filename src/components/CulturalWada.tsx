@@ -422,6 +422,57 @@ function CourtyardPlant({ position, scale = 1 }: { position: [number, number, nu
   </group>;
 }
 
+function VillageTree({ position, scale = 1, tone = 0 }: { position: [number, number, number]; scale?: number; tone?: number }) {
+  const foliage = tone % 2 === 0 ? ["#405b3b", "#526d43", "#61794a"] : ["#465f3e", "#5d7547", "#708451"];
+  return <group position={position} scale={scale}>
+    {/* A compact, broad-canopied tree as a stylised regional landscape element. */}
+    <mesh position={[0, 1.45, 0]} castShadow receiveShadow>
+      <cylinderGeometry args={[.18, .28, 2.9, 7]} />
+      <meshStandardMaterial color="#60452f" roughness={1} />
+    </mesh>
+    {[-.58, .58].map((side) => <mesh key={side} position={[side * .42, 2.1, 0]} rotation={[0, 0, side * -.48]} castShadow>
+      <cylinderGeometry args={[.075, .13, 1.2, 6]} />
+      <meshStandardMaterial color="#674a31" roughness={1} />
+    </mesh>)}
+    {[
+      [0, 3.15, 0, 1.05],
+      [-.72, 2.78, .12, .72],
+      [.7, 2.82, -.1, .78],
+      [-.28, 3.62, -.2, .68],
+      [.42, 3.58, .16, .7],
+    ].map(([x, y, z, radius], index) => <mesh key={index} position={[x, y, z]} scale={[1, .82, .94]} castShadow receiveShadow>
+      <dodecahedronGeometry args={[radius, 1]} />
+      <meshStandardMaterial color={foliage[index % foliage.length]} roughness={1} flatShading />
+    </mesh>)}
+  </group>;
+}
+
+function VillageEdgePlanting() {
+  const patches = [
+    [-11.8, .04, 11.7, .9], [11.6, .04, 11.2, 1.05],
+    [-12.4, .04, 22.1, 1.15], [12.1, .04, 22.8, .92],
+    [-9.2, .04, 25.1, .8], [9.7, .04, 25.3, 1.1],
+  ] as const;
+  return <group>
+    {patches.map(([x, y, z, scale], patch) => <group key={patch} position={[x, y, z]} scale={scale}>
+      <mesh position={[0, .035, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <circleGeometry args={[.92, 12]} />
+        <meshStandardMaterial color="#625a3e" roughness={1} />
+      </mesh>
+      {Array.from({ length: 9 }, (_, index) => {
+        const angle = index * Math.PI * 2 / 9;
+        const radius = .25 + (index % 3) * .19;
+        return <group key={index} position={[Math.cos(angle) * radius, .08, Math.sin(angle) * radius]} rotation={[0, -angle, (index % 2 ? -.18 : .18)]}>
+          <mesh position={[0, .22, 0]} scale={[.075, .27 + (index % 3) * .045, .045]}>
+            <sphereGeometry args={[1, 7, 5]} />
+            <meshStandardMaterial color={index % 3 === 0 ? "#7c8750" : "#586f43"} roughness={1} />
+          </mesh>
+        </group>;
+      })}
+    </group>)}
+  </group>;
+}
+
 function CourtyardPaving() {
   const stones = Array.from({ length: 49 }, (_, index) => {
     const row = Math.floor(index / 7);
@@ -458,6 +509,10 @@ export function CulturalWada({ position = [14, -1.15, -35] }: { position?: [numb
     <VillageDwelling />
     <VillageUtilityCorner />
     <VillageGatheringSpace />
+    <VillageTree position={[-12.8, .04, 13.2]} scale={1.05} tone={0} />
+    <VillageTree position={[12.9, .04, 13.6]} scale={.92} tone={1} />
+    <VillageTree position={[12.6, .04, 23.7]} scale={1.12} tone={0} />
+    <VillageEdgePlanting />
     <EntranceToran />
     <CourtyardWell />
     <WadaSeating />
