@@ -238,6 +238,46 @@ function VillageDwelling() {
       <boxGeometry args={[4.75, 2.2, 3.95]} />
       <meshStandardMaterial color="#c6b394" roughness={.98} />
     </mesh>
+    {/* Basalt plinth: individually coursed stones ground the lime-plastered wall. */}
+    {Array.from({ length: 7 }, (_, index) => {
+      const x = -2.02 + index * .673;
+      return <group key={index}>
+        <mesh position={[x, .43, 1.925]} castShadow receiveShadow>
+          <boxGeometry args={[.65, .42, .16]} />
+          <meshStandardMaterial color={index % 2 ? "#665d50" : "#756a5a"} roughness={1} />
+        </mesh>
+        <mesh position={[x + .12, .43, -2.055]} castShadow receiveShadow>
+          <boxGeometry args={[.65, .42, .16]} />
+          <meshStandardMaterial color={index % 2 ? "#756a5a" : "#665d50"} roughness={1} />
+        </mesh>
+      </group>;
+    })}
+    {[-1.83, 1.83].map((x) => <group key={x}>
+      {Array.from({ length: 5 }, (_, index) => <mesh key={index} position={[x, .43, -1.58 + index * .79]} castShadow receiveShadow>
+        <boxGeometry args={[.16, .42, .75]} />
+        <meshStandardMaterial color={index % 2 ? "#756a5a" : "#665d50"} roughness={1} />
+      </mesh>)}
+    </group>)}
+    {/* Limewash reveals restrained hand-finished variation, not ornamental plaster relief. */}
+    {[-1.72, -.82, .82, 1.72].map((x, index) => <mesh key={x} position={[x, 1.82, 1.905]}>
+      <boxGeometry args={[.34, .72, .012]} />
+      <meshStandardMaterial color={index % 2 ? "#d0bea0" : "#bca987"} roughness={1} />
+    </mesh>)}
+    {/* Timber corner posts and a continuous lintel clarify the wall-to-veranda structure. */}
+    {[-2.27, 2.27].map((x) => <group key={x}>
+      <mesh position={[x, 1.48, 1.99]} castShadow>
+        <boxGeometry args={[.16, 2.05, .16]} />
+        <meshStandardMaterial color="#69482f" roughness={.94} />
+      </mesh>
+      <mesh position={[x, 2.55, 1.99]} castShadow>
+        <boxGeometry args={[.28, .12, .24]} />
+        <meshStandardMaterial color="#9a7650" roughness={.9} />
+      </mesh>
+    </group>)}
+    <mesh position={[0, 2.48, 2.015]} castShadow>
+      <boxGeometry args={[4.7, .13, .14]} />
+      <meshStandardMaterial color="#78583a" roughness={.92} />
+    </mesh>
     <mesh position={[0, .78, 1.94]}>
       <boxGeometry args={[1.16, 1.55, .08]} />
       <meshStandardMaterial color="#65432f" roughness={.92} />
@@ -277,6 +317,11 @@ function VillageDwelling() {
       </mesh>)}
     </group>)}
     <mesh position={[0, 3.67, -.02]}><boxGeometry args={[.22, .2, 4.8]} /><meshStandardMaterial color="#5c3b2b" roughness={.9} /></mesh>
+    {/* Repeated curved ridge caps finish the meeting line of the tiled roof planes. */}
+    {Array.from({ length: 10 }, (_, index) => <mesh key={index} position={[0, 3.79, -2.08 + index * .455]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+      <cylinderGeometry args={[.13, .13, .39, 8, 1, false, 0, Math.PI]} />
+      <meshStandardMaterial color={index % 2 ? "#8d5037" : "#a36343"} roughness={.96} />
+    </mesh>)}
     {/* Roof fascia and exposed veranda beam. */}
     <mesh position={[0, 2.7, 3.12]}><boxGeometry args={[5.6, .16, .18]} /><meshStandardMaterial color="#62432e" roughness={.9} /></mesh>
     {[-2.25, 0, 2.25].map((x) => <mesh key={x} position={[x, 2.56, 3.1]} rotation={[0, 0, x === 0 ? 0 : x < 0 ? -.35 : .35]}>
