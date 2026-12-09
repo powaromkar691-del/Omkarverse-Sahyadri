@@ -371,8 +371,8 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
     body?.setNextKinematicTranslation({ x: resolvedX, y: resolvedY, z: resolvedZ });
     if (collided) {
       speed.current = 0;
-    } else {
-      // Only commit checkpoints after a clean, collision-free movement step.
+    } else if (grounded.current) {
+      // Recovery checkpoints must represent stable ground contact, never an airborne frame.
       lastSafe.current = { x: resolvedX, z: resolvedZ, heading: heading.current };
     }
 
