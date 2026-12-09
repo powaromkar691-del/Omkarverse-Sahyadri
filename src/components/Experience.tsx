@@ -1,64 +1,155 @@
 "use client";
 
 import { Canvas, useFrame } from "@react-three/fiber";
-import { Float, Sparkles } from "@react-three/drei";
-import { useRef } from "react";
+import { Float, Sparkles, Text } from "@react-three/drei";
+import { useCallback, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+
+type Controls = { forward: boolean; back: boolean; left: boolean; right: boolean; gallop: boolean; stop: boolean };
 
 function Ridge({ position, scale, color }: { position: [number, number, number]; scale: [number, number, number]; color: string }) {
   return <mesh position={position} scale={scale} castShadow receiveShadow>
-    <coneGeometry args={[1, 1.8, 5]} />
+    <coneGeometry args={[1, 1.8, 6]} />
     <meshStandardMaterial color={color} roughness={1} flatShading />
   </mesh>;
 }
 
+function Flag({ position, scale = 1 }: { position: [number, number, number]; scale?: number }) {
+  const cloth = useRef<THREE.Mesh>(null);
+  useFrame(({ clock }) => { if (cloth.current) cloth.current.rotation.y = Math.sin(clock.elapsedTime * 1.7 + position[0]) * .12; });
+  return <group position={position} scale={scale}>
+    <mesh position={[0, 1.35, 0]}><cylinderGeometry args={[.025, .035, 2.7, 8]} /><meshStandardMaterial color="#6d5034" /></mesh>
+    <mesh ref={cloth} position={[.38, 2.25, 0]}><planeGeometry args={[.78, .42, 8, 4]} /><meshStandardMaterial color="#e87522" side={THREE.DoubleSide} roughness={1} /></mesh>
+  </group>;
+}
+
 function Gate() {
-  return <group position={[0, -1.15, -3]}>
-    <mesh position={[-1.1, 1.05, 0]} castShadow><boxGeometry args={[.42, 2.4, .6]} /><meshStandardMaterial color="#796047" roughness={.95} /></mesh>
-    <mesh position={[1.1, 1.05, 0]} castShadow><boxGeometry args={[.42, 2.4, .6]} /><meshStandardMaterial color="#796047" roughness={.95} /></mesh>
-    <mesh position={[0, 2.2, 0]} castShadow><boxGeometry args={[2.65, .48, .75]} /><meshStandardMaterial color="#8c6b4b" roughness={.95} /></mesh>
-    <mesh position={[0, .95, -.08]}><boxGeometry args={[1.65, 1.85, .12]} /><meshStandardMaterial color="#241f18" roughness={1} /></mesh>
-    <mesh position={[0, 2.52, 0]}><boxGeometry args={[2.9, .12, .9]} /><meshStandardMaterial color="#b58a60" roughness={.9} /></mesh>
+  return <group position={[0, -1.12, -7]}>
+    <mesh position={[-1.45, 1.25, 0]} castShadow><boxGeometry args={[.55, 2.9, .9]} /><meshStandardMaterial color="#806348" roughness={.96} /></mesh>
+    <mesh position={[1.45, 1.25, 0]} castShadow><boxGeometry args={[.55, 2.9, .9]} /><meshStandardMaterial color="#806348" roughness={.96} /></mesh>
+    <mesh position={[0, 2.65, 0]} castShadow><boxGeometry args={[3.5, .55, 1.1]} /><meshStandardMaterial color="#9b7955" roughness={.96} /></mesh>
+    <mesh position={[0, 1.22, -.08]}><boxGeometry args={[2.28, 2.35, .12]} /><meshStandardMaterial color="#211c17" roughness={1} /></mesh>
+    <mesh position={[0, 2.98, 0]}><boxGeometry args={[3.8, .14, 1.2]} /><meshStandardMaterial color="#b58a60" roughness={.9} /></mesh>
+    {[-1.45, 1.45].map((x) => <mesh key={x} position={[x, 2.9, .1]}><boxGeometry args={[.8, .16, 1.1]} /><meshStandardMaterial color="#b58a60" /></mesh>)}
+    <Flag position={[-1.7, 2.8, .4]} scale={.75} />
+    <Flag position={[1.7, 2.8, .4]} scale={.75} />
   </group>;
 }
 
-function HorseSilhouette() {
-  const group = useRef<THREE.Group>(null);
-  useFrame((state) => {
-    if (!group.current) return;
-    group.current.position.y = -.92 + Math.sin(state.clock.elapsedTime * 2.2) * .035;
-    group.current.rotation.y = Math.sin(state.clock.elapsedTime * .35) * .08;
+function ProjectShrine({ onNear }: { onNear: (near: boolean) => void }) {
+  return <group position={[4.4, -1.1, -15]}>
+    <mesh position={[0, .65, 0]} castShadow><boxGeometry args={[3.2, 1.3, 2.5]} /><meshStandardMaterial color="#806348" roughness={.9} /></mesh>
+    <mesh position={[0, 1.45, 0]}><boxGeometry args={[3.55, .22, 2.8]} /><meshStandardMaterial color="#b58a60" /></mesh>
+    <mesh position={[0, 2.1, -.5]}><boxGeometry args={[1.5, 1.1, 1.25]} /><meshStandardMaterial color="#4a3829" /></mesh>
+    <mesh position={[0, 2.75, -.5]}><coneGeometry args={[1.05, .65, 4]} /><meshStandardMaterial color="#9a754e" /></mesh>
+    <Text position={[0, 3.55, 0]} fontSize={.34} color="#f4e8ce" anchorX="center" outlineWidth={.018} outlineColor="#172d25">PROXYAI</Text>
+    <pointLight position={[0, 2.2, 2]} color="#e87522" intensity={2} distance={7} />
+  </group>;
+}
+
+function Horse({ controls, onNear }: { controls: Controls; onNear: (near: boolean) => void }) {
+  const root = useRef<THREE.Group>(null);
+  const legs = useRef<THREE.Group[]>([]);
+  const speed = useRef(0);
+  const heading = useRef(0);
+  const [near, setNear] = useState(false);
+  useFrame((state, delta) => {
+    if (!root.current) return;
+    const dt = Math.min(delta, .04);
+    const moving = controls.forward || controls.back;
+    const targetSpeed = controls.stop ? 0 : controls.forward ? (controls.gallop ? 8.2 : 3.4) : controls.back ? -1.5 : 0;
+    speed.current = THREE.MathUtils.damp(speed.current, targetSpeed, controls.stop ? 8 : 2.8, dt);
+    if (controls.left) heading.current += dt * (Math.abs(speed.current) > .15 ? 1.45 : .7);
+    if (controls.right) heading.current -= dt * (Math.abs(speed.current) > .15 ? 1.45 : .7);
+    root.current.rotation.y = THREE.MathUtils.damp(root.current.rotation.y, heading.current, 7, dt);
+    root.current.position.x += Math.sin(heading.current) * speed.current * dt;
+    root.current.position.z += Math.cos(heading.current) * speed.current * dt;
+    root.current.position.y = -1.02 + (moving && Math.abs(speed.current) > .4 ? Math.abs(Math.sin(state.clock.elapsedTime * (controls.gallop ? 13 : 8))) * .055 : Math.sin(state.clock.elapsedTime * 2) * .018);
+    legs.current.forEach((leg, i) => {
+      if (leg) leg.rotation.x = moving ? Math.sin(state.clock.elapsedTime * (controls.gallop ? 13 : 8) + (i % 2) * Math.PI) * (controls.gallop ? .62 : .32) : Math.sin(state.clock.elapsedTime * 1.8 + i) * .025;
+    });
+    const distance = Math.hypot(root.current.position.x - 4.4, root.current.position.z + 15);
+    const isNear = distance < 4.4;
+    if (isNear !== near) { setNear(isNear); onNear(isNear); }
   });
-  return <group ref={group} position={[0, -.9, 1.2]} scale={.82}>
-    <mesh position={[0, .55, 0]} castShadow><capsuleGeometry args={[.32, .9, 5, 10]} /><meshStandardMaterial color="#34271f" roughness={.8} /></mesh>
-    <mesh position={[.08, 1.13, -.03]} rotation={[0, 0, -.35]} castShadow><capsuleGeometry args={[.16, .58, 4, 8]} /><meshStandardMaterial color="#493528" roughness={.8} /></mesh>
-    <mesh position={[.22, 1.48, -.02]} rotation={[0, 0, -.15]}><sphereGeometry args={[.2, 12, 10]} /><meshStandardMaterial color="#493528" roughness={.8} /></mesh>
-    {[-.2, .2].map((x) => [-.28, .28].map((z) => <mesh key={x + ":" + z} position={[x, .08, z]}><cylinderGeometry args={[.055, .07, .78, 8]} /><meshStandardMaterial color="#251d18" roughness={.9} /></mesh>))}
-    <mesh position={[-.38, .72, 0]} rotation={[0, 0, .45]}><capsuleGeometry args={[.055, .42, 3, 6]} /><meshStandardMaterial color="#241a15" /></mesh>
+  return <group ref={root} position={[0, -1.02, 2]} rotation={[0, 0, 0]} scale={.9}>
+    <mesh position={[0, .92, 0]} castShadow><capsuleGeometry args={[.34, 1.05, 6, 12]} /><meshStandardMaterial color="#493326" roughness={.82} /></mesh>
+    <mesh position={[0, 1.5, -.48]} rotation={[-.35, 0, 0]} castShadow><capsuleGeometry args={[.19, .72, 5, 10]} /><meshStandardMaterial color="#523a2a" roughness={.82} /></mesh>
+    <mesh position={[0, 1.95, -.78]} rotation={[-.3, 0, 0]} castShadow><sphereGeometry args={[.23, 14, 12]} /><meshStandardMaterial color="#523a2a" roughness={.82} /></mesh>
+    <mesh position={[0, 2.04, -.98]} rotation={[-.25, 0, 0]}><coneGeometry args={[.12, .3, 8]} /><meshStandardMaterial color="#3c2920" /></mesh>
+    {[-.14, .14].map((x) => <mesh key={x} position={[x, 2.16, -.78]} rotation={[0, 0, x < 0 ? -.2 : .2]}><coneGeometry args={[.055, .22, 6]} /><meshStandardMaterial color="#3c2920" /></mesh>)}
+    <mesh position={[0, 1.26, .08]} rotation={[0, 0, 0]}><boxGeometry args={[.72, .12, .58]} /><meshStandardMaterial color="#9b7548" roughness={.75} /></mesh>
+    <mesh position={[0, 1.18, .37]}><boxGeometry args={[.12, .22, .08]} /><meshStandardMaterial color="#c7a15b" metalness={.5} /></mesh>
+    {[-.28, .28].map((x) => [-.38, .4].map((z, i) => <group key={x + ":" + z} ref={(node) => { if (node) legs.current[(x > 0 ? 2 : 0) + i] = node; }} position={[x, .65, z]}>
+      <mesh position={[0, -.28, 0]} castShadow><capsuleGeometry args={[.085, .55, 4, 8]} /><meshStandardMaterial color="#3b291f" roughness={.9} /></mesh>
+      <mesh position={[0, -.58, -.02]}><boxGeometry args={[.17, .1, .24]} /><meshStandardMaterial color="#211a16" /></mesh>
+    </group>))}
+    <mesh position={[0, .93, .68]} rotation={[.3, 0, 0]}><capsuleGeometry args={[.07, .65, 4, 8]} /><meshStandardMaterial color="#2c201a" /></mesh>
+    <mesh position={[0, 2.03, -.83]}><torusGeometry args={[.21, .025, 6, 20]} /><meshStandardMaterial color="#c7a15b" metalness={.5} /></mesh>
   </group>;
 }
 
-function World() {
+function FollowCamera({ target }: { target: React.RefObject<THREE.Group | null> }) {
+  useFrame(({ camera }, delta) => {
+    if (!target.current) return;
+    const p = target.current.position;
+    const yaw = target.current.rotation.y;
+    const desired = new THREE.Vector3(p.x - Math.sin(yaw) * 7.2, p.y + 3.5, p.z + Math.cos(yaw) * 7.2);
+    camera.position.lerp(desired, 1 - Math.exp(-3.2 * delta));
+    camera.lookAt(p.x, p.y + 1.1, p.z - Math.cos(yaw) * 1.2);
+  });
+  return null;
+}
+
+function World({ controls, onNear }: { controls: Controls; onNear: (near: boolean) => void }) {
+  const horseRef = useRef<THREE.Group>(null);
   return <>
     <color attach="background" args={["#182b24"]} />
-    <fog attach="fog" args={["#182b24", 7, 24]} />
-    <ambientLight intensity={1.1} />
-    <directionalLight position={[-5, 8, 5]} intensity={2.4} castShadow shadow-mapSize={[1024, 1024]} />
-    <hemisphereLight args={["#d9c9a7", "#24382d", 1.2]} />
-    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.2, 0]} receiveShadow><planeGeometry args={[80, 80]} /><meshStandardMaterial color="#253c2d" roughness={1} /></mesh>
-    <Ridge position={[-5, .2, -5]} scale={[4, 5, 2]} color="#314b3b" />
-    <Ridge position={[-2.7, -.1, -7]} scale={[3.8, 4, 2]} color="#3c5541" />
-    <Ridge position={[4.5, .2, -7]} scale={[5, 5.4, 2]} color="#2b4436" />
-    <Ridge position={[7, -.2, -4]} scale={[3, 3.5, 2]} color="#3a5140" />
+    <fog attach="fog" args={["#182b24", 12, 42]} />
+    <ambientLight intensity={.85} />
+    <directionalLight position={[-7, 11, 5]} intensity={2.1} castShadow shadow-mapSize={[1024, 1024]} />
+    <hemisphereLight args={["#d9c9a7", "#24382d", 1.1]} />
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.2, -5]} receiveShadow><planeGeometry args={[100, 100]} /><meshStandardMaterial color="#294737" roughness={1} /></mesh>
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.17, -7]}><planeGeometry args={[4.8, 45]} /><meshStandardMaterial color="#8b7458" roughness={1} /></mesh>
+    <Ridge position={[-8, .2, -11]} scale={[5, 7, 4]} color="#314b3b" />
+    <Ridge position={[-4, -.1, -17]} scale={[4, 5, 3]} color="#3c5541" />
+    <Ridge position={[9, .2, -14]} scale={[6, 7.4, 4]} color="#2b4436" />
+    <Ridge position={[13, -.2, -7]} scale={[4, 5.5, 3]} color="#3a5140" />
+    <Ridge position={[-13, -.2, -5]} scale={[4, 5, 3]} color="#263e31" />
     <Gate />
-    <HorseSilhouette />
-    <Float speed={.5} rotationIntensity={.05} floatIntensity={.15}><mesh position={[3.1, 1.6, -2]} rotation={[0, 0, -.25]}><planeGeometry args={[.9, .55]} /><meshStandardMaterial color="#e87522" side={THREE.DoubleSide} roughness={1} /></mesh></Float>
-    <Sparkles count={55} scale={[15, 5, 12]} size={1.2} speed={.18} color="#e8c38a" opacity={.55} />
+    <ProjectShrine onNear={onNear} />
+    <Flag position={[-4, -1.2, -5]} scale={.8} />
+    <Flag position={[4, -1.2, -5]} scale={.8} />
+    <group ref={horseRef}><Horse controls={controls} onNear={onNear} /></group>
+    <FollowCamera target={horseRef} />
+    <Float speed={.35} rotationIntensity={.04} floatIntensity={.1}><mesh position={[-6, 3.5, -12]}><sphereGeometry args={[.8, 20, 16]} /><meshBasicMaterial color="#d6a46a" transparent opacity={.1} /></mesh></Float>
+    <Sparkles count={70} scale={[22, 7, 32]} size={1.1} speed={.16} color="#e8c38a" opacity={.42} />
   </>;
 }
 
-export default function Experience() {
-  return <Canvas shadows camera={{ position: [0, 2.2, 8.5], fov: 42 }} dpr={[1, 1.6]}>
-    <World />
-  </Canvas>;
+export default function Experience({ onProject }: { onProject: () => void }) {
+  const [keys, setKeys] = useState<Controls>({ forward: false, back: false, left: false, right: false, gallop: false, stop: false });
+  const [near, setNear] = useState(false);
+  const setKey = useCallback((key: string, down: boolean) => {
+    const map: Record<string, keyof Controls> = { w: "forward", arrowup: "forward", s: "back", arrowdown: "back", a: "left", arrowleft: "left", d: "right", arrowright: "right", shift: "gallop", " ": "stop" };
+    const control = map[key.toLowerCase()];
+    if (control) setKeys((current) => ({ ...current, [control]: down }));
+    if (key.toLowerCase() === "r" && down) window.dispatchEvent(new CustomEvent("horse-reset"));
+    if (key.toLowerCase() === "e" && down && near) onProject();
+  }, [near, onProject]);
+  useEffect(() => {
+    const down = (event: KeyboardEvent) => { if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(event.key)) event.preventDefault(); setKey(event.key, true); };
+    const up = (event: KeyboardEvent) => setKey(event.key, false);
+    window.addEventListener("keydown", down); window.addEventListener("keyup", up);
+    return () => { window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); };
+  }, [setKey]);
+  return <div className="absolute inset-0">
+    <Canvas shadows camera={{ position: [0, 2.5, 10], fov: 48 }} dpr={[1, 1.5]}>
+      <World controls={keys} onNear={setNear} />
+    </Canvas>
+    <div className="pointer-events-none absolute bottom-7 left-1/2 hidden -translate-x-1/2 items-center gap-5 rounded-full border border-[#e9ddc7]/20 bg-[#101915]/65 px-6 py-3 text-[9px] uppercase tracking-[.16em] text-[#e9ddc7]/75 backdrop-blur-xl md:flex">
+      <span><b className="text-[#e87522]">W A S D</b> Ride</span><span><b className="text-[#e87522]">SHIFT</b> Gallop</span><span><b className="text-[#e87522]">SPACE</b> Stop</span><span><b className="text-[#e87522]">R</b> Reset</span><span><b className="text-[#e87522]">E</b> Interact</span>
+    </div>
+    {near && <button onClick={onProject} className="absolute bottom-24 left-1/2 -translate-x-1/2 rounded-full border border-[#e87522]/60 bg-[#172d25]/90 px-5 py-3 text-xs uppercase tracking-[.15em] text-[#f4f0e8] shadow-xl backdrop-blur-xl">Press E · Explore ProxyAI</button>}
+  </div>;
 }
