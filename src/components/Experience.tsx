@@ -43,7 +43,33 @@ function Flag({ position, scale = 1 }: { position: [number, number, number]; sca
 }
 
 function Gate() {
-  const voussoirs = Array.from({ length:  9 }, (_, i) => i);
+  const archStones = useMemo(() => {
+    const count = 13;
+    return Array.from({ length: count }, (_, index) => {
+      const start = index * Math.PI / count + .012;
+      const end = (index + 1) * Math.PI / count - .012;
+      const outer = 1.72;
+      const inner = 1.12;
+      const shape = new THREE.Shape();
+      shape.moveTo(Math.cos(start) * outer, Math.sin(start) * outer);
+      for (let step = 1; step <= 4; step++) {
+        const angle = start + (end - start) * step / 4;
+        shape.lineTo(Math.cos(angle) * outer, Math.sin(angle) * outer);
+      }
+      for (let step = 4; step >= 0; step--) {
+        const angle = start + (end - start) * step / 4;
+        shape.lineTo(Math.cos(angle) * inner, Math.sin(angle) * inner);
+      }
+      shape.closePath();
+      const geometry = new THREE.ExtrudeGeometry(shape, {
+        depth: .92, bevelEnabled: true, bevelSegments: 1,
+        steps: 1, bevelSize: .025, bevelThickness: .025, curveSegments: 3
+      });
+      geometry.translate(0, 0, -.46);
+      return geometry;
+    });
+  }, []);
+  const archTones = ["#927858", "#a08766", "#806b52", "#9a8060", "#887253", "#a38a69"];
   return <group position={[0, -1.12, -7]}>
     {/* Deep-set gateway and heavy timber doors */}
     <mesh position={[0, 1.34, -.12]}><boxGeometry args={[2.38, 2.55, .18]} /><meshStandardMaterial color="#211c17" roughness={1} /></mesh>
@@ -53,14 +79,14 @@ function Gate() {
       </mesh>)}
       <mesh position={[0, 0, .52]}><boxGeometry args={[.07, 2.65, .06]} /><meshStandardMaterial color="#b58a60" roughness={.9} /></mesh>
     </group>)}
-    {voussoirs.map((i) => {
-      const angle = Math.PI - (i / 8) * Math.PI;
-      const x = Math.cos(angle) * 1.48;
-      const y = 2.55 + Math.sin(angle) * 1.05;
-      return <mesh key={i} position={[x, y, .12]} rotation={[0, 0, angle - Math.PI / 2]} castShadow receiveShadow>
-        <boxGeometry args={[.58, .52, .98]} /><meshStandardMaterial color={i % 2 ? "#a18461" : "#8d7050"} roughness={.96} />
-      </mesh>;
-    })}
+    {archStones.map((geometry, index) => <mesh key={index} geometry={geometry} position={[0, 2.55, .12]} castShadow receiveShadow>
+      <meshStandardMaterial color={archTones[(index * 5 + 2) % archTones.length]} roughness={.97} metalness={0} />
+    </mesh>)}
+    {/* Slightly proud keystone makes the crown of the arch legible */}
+    <mesh position={[0, 4.24, .12]} castShadow receiveShadow>
+      <boxGeometry args={[.34, .42, 1.02]} />
+      <meshStandardMaterial color="#aa906d" roughness={.98} />
+    </mesh>
     <mesh position={[0, .98, .02]}><boxGeometry args={[2.48, 1.92, .12]} /><meshStandardMaterial color="#493326" roughness={.94} /></mesh>
     {Array.from({ length: 8 }, (_, i) => {
       const x = -1.05 + i * .3;
