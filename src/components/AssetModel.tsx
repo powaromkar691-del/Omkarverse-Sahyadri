@@ -2,7 +2,6 @@
 
 import { Component, Suspense, type ReactNode } from "react";
 import { Clone, useGLTF } from "@react-three/drei";
-import type { Euler, Vector3 } from "three";
 import { EXPERIENCE_ASSETS } from "@/experience/assets/manifest";
 
 type AssetModelProps = {
@@ -50,7 +49,7 @@ export function AssetModel({
 
   const fallback = <group>{children}</group>;
   return (
-    <group position={position} rotation={rotation as Euler} scale={scale as Vector3 | number}>
+    <group position={position} rotation={rotation} scale={scale}>
       <ModelErrorBoundary key={asset.src} fallback={fallback}>
         <Suspense fallback={fallback}>
           <LoadedGLB src={asset.src} />
