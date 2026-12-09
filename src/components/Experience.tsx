@@ -579,17 +579,42 @@ function SahyadriTree({ position, scale = 1 }: { position: [number, number, numb
 }
 
 
+function MountainMass({ position, width, height, depth, color, peaks }: {
+  position: [number, number, number]; width: number; height: number; depth: number;
+  color: string; peaks: number[];
+}) {
+  const geometry = useMemo(() => {
+    const shape = new THREE.Shape();
+    shape.moveTo(-width / 2, -height * .08);
+    peaks.forEach((peak, index) => {
+      const x = -width / 2 + (index / (peaks.length - 1)) * width;
+      shape.lineTo(x, peak * height);
+    });
+    shape.lineTo(width / 2, -height * .08);
+    shape.closePath();
+    const geo = new THREE.ExtrudeGeometry(shape, {
+      depth, bevelEnabled: true, bevelSegments: 2, steps: 1,
+      bevelSize: .18, bevelThickness: .18, curveSegments: 2
+    });
+    geo.computeVertexNormals();
+    return geo;
+  }, [width, height, depth, peaks]);
+  return <mesh geometry={geometry} position={position} castShadow receiveShadow>
+    <meshStandardMaterial color={color} roughness={1} flatShading />
+  </mesh>;
+}
+
 function MountainBackdrop() {
   const ranges = [
-    { x: -19, z: -30, y: 1.4, sx: 8.5, sy: 8.8, sz: 3.2, color: "#243b30" },
-    { x: -11, z: -34, y: 1.2, sx: 7.5, sy: 7.2, sz: 3.4, color: "#2d4637" },
-    { x: 0, z: -38, y: 1.5, sx: 9, sy: 9.5, sz: 3.8, color: "#20382e" },
-    { x: 11, z: -35, y: 1.1, sx: 8, sy: 8.2, sz: 3.4, color: "#2a4335" },
-    { x: 20, z: -31, y: 1.3, sx: 9, sy: 9, sz: 3.5, color: "#213a30" },
-    { x: -25, z: -24, y: .7, sx: 7, sy: 6.4, sz: 3.1, color: "#304a39" },
-    { x: 26, z: -24, y: .8, sx: 7.5, sy: 6.7, sz: 3.2, color: "#304a39" }
+    { x: -20, z: -34, width: 22, height: 10, depth: 3.6, color: "#20382e", peaks: [.08,.26,.18,.72,.43,.94,.38,.61,.2,.48,.06] },
+    { x: 0, z: -39, width: 26, height: 11, depth: 4, color: "#1d342b", peaks: [.04,.22,.12,.54,.34,.78,.3,.96,.46,.7,.22,.52,.05] },
+    { x: 21, z: -35, width: 23, height: 9.5, depth: 3.4, color: "#263f32", peaks: [.05,.42,.2,.68,.34,.84,.4,.62,.16,.5,.04] },
+    { x: -27, z: -27, width: 17, height: 7.2, depth: 3, color: "#304a39", peaks: [.04,.3,.16,.62,.28,.76,.32,.55,.08] },
+    { x: 27, z: -26, width: 18, height: 7.4, depth: 3, color: "#304a39", peaks: [.05,.38,.17,.72,.3,.63,.22,.52,.04] }
   ];
-  return <group>{ranges.map((ridge, i) => <Ridge key={i} position={[ridge.x, ridge.y, ridge.z]} scale={[ridge.sx, ridge.sy, ridge.sz]} color={ridge.color} />)}</group>;
+  return <group>{ranges.map((ridge, i) => <MountainMass key={i}
+    position={[ridge.x, -1.25, ridge.z]} width={ridge.width} height={ridge.height}
+    depth={ridge.depth} color={ridge.color} peaks={ridge.peaks} />)}</group>;
 }
 
 function RockOutcrops() {
