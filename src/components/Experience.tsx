@@ -36,8 +36,8 @@ function Gate() {
   </group>;
 }
 
-function ProjectShrine() {
-  return <group position={[0, -1.1, -17]}>
+function ProjectShrine({ position, title, accent = "#e87522" }: { position: [number, number, number]; title: string; accent?: string }) {
+  return <group position={position}>
     <mesh position={[0, .65, 0]} castShadow><boxGeometry args={[3.2, 1.3, 2.5]} /><meshStandardMaterial color="#806348" roughness={.9} /></mesh>
     <mesh position={[0, 1.45, 0]}><boxGeometry args={[3.55, .22, 2.8]} /><meshStandardMaterial color="#b58a60" /></mesh>
     <mesh position={[0, 2.1, -.5]}><boxGeometry args={[1.5, 1.1, 1.25]} /><meshStandardMaterial color="#4a3829" /></mesh>
@@ -47,11 +47,11 @@ function ProjectShrine() {
   </group>;
 }
 
-function Horse({ controls, onNear, root }: { controls: Controls; onNear: (near: boolean) => void; root: React.RefObject<THREE.Group | null> }) {
+function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: string | null) => void; root: React.RefObject<THREE.Group | null> }) {
   const legs = useRef<THREE.Group[]>([]);
   const speed = useRef(0);
   const heading = useRef(0);
-  const [near, setNear] = useState(false);
+  const [near, setNear] = useState<string | null>(null);
   useEffect(() => {
     const reset = () => { if (root.current) { root.current.position.set(0, -1.02, 2); root.current.rotation.set(0, 0, 0); speed.current = 0; heading.current = 0; } };
     window.addEventListener("horse-reset", reset);
@@ -74,9 +74,16 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (near: 
     legs.current.forEach((leg, i) => {
       if (leg) leg.rotation.x = moving ? Math.sin(state.clock.elapsedTime * (controls.gallop ? 13 : 8) + (i % 2) * Math.PI) * (controls.gallop ? .62 : .32) : Math.sin(state.clock.elapsedTime * 1.8 + i) * .025;
     });
-    const distance = Math.hypot(root.current.position.x, root.current.position.z + 17);
-    const isNear = distance < 4.4;
-    if (isNear !== near) { setNear(isNear); onNear(isNear); }
+    const landmarks = [
+      { slug: "proxyai", x: 0, z: -17 },
+      { slug: "smart-village-management", x: -8, z: -26 },
+      { slug: "interview-coach", x: 8, z: -26 }
+    ];
+    const closest = landmarks
+      .map((landmark) => ({ slug: landmark.slug, distance: Math.hypot(root.current!.position.x - landmark.x, root.current!.position.z - landmark.z) }))
+      .sort((a, b) => a.distance - b.distance)[0];
+    const active = closest.distance < 4.8 ? closest.slug : null;
+    if (active !== near) { setNear(active); onNear(active); }
   });
   return <group ref={root} position={[0, -1.02, 2]} rotation={[0, 0, 0]} scale={.9}>
     <mesh position={[0, .92, 0]} castShadow><capsuleGeometry args={[.34, 1.05, 6, 12]} /><meshStandardMaterial color="#493326" roughness={.82} /></mesh>
@@ -209,7 +216,9 @@ function World({ controls, onNear }: { controls: Controls; onNear: (near: boolea
       [5.8, -1.2, -4], [7.2, -1.2, -10], [5.8, -1.2, -21], [8.1, -1.2, -26],
       [-10, -1.2, -14], [11, -1.2, -18]
     ].map((position, index) => <SahyadriTree key={index} position={position as [number, number, number]} scale={.8 + (index % 3) * .16} />)}
-    <ProjectShrine />
+    <ProjectShrine position={[0, -1.1, -17]} title="PROXYAI" accent="#e87522" />
+    <ProjectShrine position={[-8, -1.1, -26]} title="DIGITAL GRAM" accent="#c7a15b" />
+    <ProjectShrine position={[8, -1.1, -26]} title="INTERVIEW COACH" accent="#8aa8c1" />
     <Flag position={[-4, -1.2, -5]} scale={.8} />
     <Flag position={[4, -1.2, -5]} scale={.8} />
     <Horse root={horseRef} controls={controls} onNear={onNear} />
@@ -219,15 +228,15 @@ function World({ controls, onNear }: { controls: Controls; onNear: (near: boolea
   </>;
 }
 
-export default function Experience({ onProject }: { onProject: () => void }) {
+export default function Experience({ onProject }: { onProject: (slug: string) => void }) {
   const [keys, setKeys] = useState<Controls>({ forward: false, back: false, left: false, right: false, gallop: false, stop: false });
-  const [near, setNear] = useState(false);
+  const [near, setNear] = useState<string | null>(null);
   const setKey = useCallback((key: string, down: boolean) => {
     const map: Record<string, keyof Controls> = { w: "forward", arrowup: "forward", s: "back", arrowdown: "back", a: "left", arrowleft: "left", d: "right", arrowright: "right", shift: "gallop", " ": "stop" };
     const control = map[key.toLowerCase()];
     if (control) setKeys((current) => ({ ...current, [control]: down }));
     if (key.toLowerCase() === "r" && down) window.dispatchEvent(new CustomEvent("horse-reset"));
-    if (key.toLowerCase() === "e" && down && near) onProject();
+    if (key.toLowerCase() === "e" && down && near) onProject(near);
   }, [near, onProject]);
   useEffect(() => {
     const down = (event: KeyboardEvent) => { if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(event.key)) event.preventDefault(); setKey(event.key, true); };
@@ -255,6 +264,6 @@ export default function Experience({ onProject }: { onProject: () => void }) {
       </div>
       <button onClick={() => window.dispatchEvent(new CustomEvent("horse-reset"))} className="mobile-control mobile-control-wide">Reset horse</button>
     </div>
-    {near && <button onClick={onProject} className="absolute bottom-24 left-1/2 z-30 -translate-x-1/2 rounded-full border border-[#e87522]/60 bg-[#172d25]/90 px-5 py-3 text-xs uppercase tracking-[.15em] text-[#f4f0e8] shadow-xl backdrop-blur-xl">Press E · Explore ProxyAI</button>}
+    {near && <button onClick={() => onProject(near)} className="absolute bottom-24 left-1/2 z-30 -translate-x-1/2 rounded-full border border-[#e87522]/60 bg-[#172d25]/90 px-5 py-3 text-xs uppercase tracking-[.15em] text-[#f4f0e8] shadow-xl backdrop-blur-xl">Press E · Explore {near === "proxyai" ? "ProxyAI" : near === "smart-village-management" ? "Digital Gram" : "Interview Coach"}</button>}
   </div>;
 }
