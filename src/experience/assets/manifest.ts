@@ -35,6 +35,15 @@ export const EXPERIENCE_ASSETS: readonly ExperienceAsset[] = [
     notes: "Maha Darwaja reference kit: paired unequal bastions (published 75 ft / 65 ft relationship), gateway and paired lotus relief motif based on Maharashtra government publication. Runtime dimensions and relief geometry are interpretive scene units, not surveyed measurements; retain a fictionalized reconstruction label until measured plans and rights-cleared references are obtained."
   },
   {
+    id: "wada-architectural-shell",
+    label: "Courtyard Wada architectural shell",
+    src: "/models/culture/wada-architectural-shell.glb",
+    status: "ready",
+    category: "architecture",
+    maxTextureSize: 1024,
+    notes: "Offline-authored GLB generated from scripts/build-wada-glb.py. Four-wing courtyard shell with a clear entry passage, lime-plaster wall masses, shuttered timber windows, double-leaf doors, raised veranda decks, posts, capitals, brackets, roof planes, terracotta tile courses, ridge caps, verge boards and corner tie joinery. Merged into ten material batches; no external textures. Contemporary regional interpretation, not a measured reconstruction of a named historic wada."
+  },
+  {
     id: "sahyadri-rocks",
     label: "Basalt rock formation kit",
     src: "/models/terrain/basalt-rock-kit.glb",
