@@ -344,7 +344,7 @@ function Gate({ position }: { position: [number, number, number] }) {
         <meshStandardMaterial color="#665440" roughness={.99} />
       </mesh>
       {Array.from({ length: 5 }, (_, row) => <group key={row} position={[0, .25 + row * .5, .635]}>
-        {[-1, 1].map((half, index) => <mesh key={half} position={[half * (row % 2 ? .17 : .0), 0, 0]} castShadow receiveShadow>
+        {(row % 2 ? [-1, 1] : [0]).map((half, index) => <mesh key={half} position={[half * .17, 0, 0]} castShadow receiveShadow>
           <boxGeometry args={[row % 2 ? .32 : .68, .46, .09]} />
           <meshStandardMaterial color={["#806b52", "#927858", "#a08766", "#78634d"][(row * 3 + index) % 4]} roughness={.98} />
         </mesh>)}
