@@ -255,7 +255,21 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
     // Keep the rider inside the playable valley and resolve solid scene props.
     const boundedX = THREE.MathUtils.clamp(nextX, -13, 13);
     const boundedZ = THREE.MathUtils.clamp(nextZ, -30, 8);
-    const resolved = resolveWorldPosition(previousX, previousZ, boundedX, boundedZ);
+    let resolved = resolveWorldPosition(previousX, previousZ, boundedX, boundedZ);
+    if (resolved.collided) {
+      // Prefer the larger unobstructed axis when a diagonal step meets an
+      // obstacle. This lets the horse naturally slide along walls and rocks.
+      const slideX = resolveWorldPosition(previousX, previousZ, boundedX, previousZ);
+      const slideZ = resolveWorldPosition(previousX, previousZ, previousX, boundedZ);
+      const directDistance = Math.hypot(resolved.x - previousX, resolved.z - previousZ);
+      const slideXDistance = Math.hypot(slideX.x - previousX, slideX.z - previousZ);
+      const slideZDistance = Math.hypot(slideZ.x - previousX, slideZ.z - previousZ);
+      const bestSlide = slideXDistance > slideZDistance ? slideX : slideZ;
+      const bestDistance = Math.max(slideXDistance, slideZDistance);
+      if (bestDistance > directDistance + .01) {
+        resolved = { ...bestSlide, collided: false };
+      }
+    }
     root.current.position.x = resolved.x;
     root.current.position.z = resolved.z;
     if (resolved.collided || boundedX !== nextX || boundedZ !== nextZ) speed.current = 0;
