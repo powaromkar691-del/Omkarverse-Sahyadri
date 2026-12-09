@@ -315,7 +315,7 @@ function Gate({ position }: { position: [number, number, number] }) {
       <mesh position={[side * .305, 0, .52]}><boxGeometry args={[.055, 2.65, .06]} /><meshStandardMaterial color="#b58a60" roughness={.94} /></mesh>
     </group>)}
     {archStones.map((geometry, index) => <mesh key={index} geometry={geometry} position={[0, 2.55, .12]} castShadow receiveShadow>
-      <meshStandardMaterial color={archTones[(index * 5 + 2) % archTones.length]} roughness={.97} metalness={0} />
+      <meshStandardMaterial color={archTones[(index * 5 + 2) % archTones.length]} roughness={.91} metalness={0} />
     </mesh>)}
     {/* Dressed impost stones make the transition from vertical jambs to the arch legible. */}
     {[-1, 1].map((side) => <group key={"impost-" + side} position={[side * 1.43, 2.48, .12]}>
@@ -1287,8 +1287,8 @@ function EntranceBastions() {
       return <group key={bastion.id} position={[bastion.x, -1.2, bastion.z]}>
         {/* The paired bastions deliberately retain the documented unequal height relationship. */}
         <mesh position={[0, height / 2, 0]} castShadow receiveShadow>
-          <cylinderGeometry args={[topRadius, baseRadius, height, 16]} />
-          <meshStandardMaterial color="#665440" roughness={.99} />
+          <cylinderGeometry args={[topRadius, baseRadius, height, 24]} />
+          <meshStandardMaterial color="#705c45" roughness={.94} metalness={0} />
         </mesh>
         {/* Offset masonry courses articulate the battered outer face. */}
         {courseHeights.map((courseHeight, course) => Array.from({ length: 12 }, (_, index) => {
@@ -1800,6 +1800,8 @@ function World({ controls, onNear, cameraOrbit, cameraZoom, profile }: { control
     <fog attach="fog" args={["#182b24", 13, 62]} />
     <ambientLight intensity={.85} />
     <directionalLight position={[-17, 12, -25]} color="#f0c18d" intensity={2.25} castShadow={profile !== "performance"} shadow-mapSize={profile === "high" ? [1024, 1024] : [512, 512]} />
+    <pointLight position={[-3.2, 3.4, -8.8]} color="#f0b77d" intensity={5.5} distance={19} decay={2} />
+    <pointLight position={[3.8, 2.6, -8.2]} color="#d69a68" intensity={2.1} distance={13} decay={2} />
     <hemisphereLight args={["#e6c9a6", "#24382d", 1.15]} />
     <CinematicAtmosphere />
     {/* The rendered heightfield is also the physical ground surface for the horse controller. */}
