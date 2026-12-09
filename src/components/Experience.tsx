@@ -249,7 +249,10 @@ export default function Experience({ onProject }: { onProject: () => void }) {
         <span />
         {(["a", "s", "d"] as const).map((key) => <button key={key} aria-label={key === "a" ? "Turn left" : key === "d" ? "Turn right" : "Move back"} onPointerDown={() => setKeys((v) => ({ ...v, left: key === "a" || v.left, right: key === "d" || v.right, back: key === "s" || v.back }))} onPointerUp={() => setKeys((v) => ({ ...v, left: key === "a" ? false : v.left, right: key === "d" ? false : v.right, back: key === "s" ? false : v.back }))} onPointerLeave={() => setKeys((v) => ({ ...v, left: key === "a" ? false : v.left, right: key === "d" ? false : v.right, back: key === "s" ? false : v.back }))} className="mobile-control">{key.toUpperCase()}</button>)}
       </div>
-      <button onPointerDown={() => setKeys((v) => ({ ...v, gallop: true }))} onPointerUp={() => setKeys((v) => ({ ...v, gallop: false }))} onPointerLeave={() => setKeys((v) => ({ ...v, gallop: false }))} className="mobile-control mobile-control-wide">Hold to gallop</button>
+      <div className="grid grid-cols-2 gap-2">
+        <button onPointerDown={() => setKeys((v) => ({ ...v, gallop: true }))} onPointerUp={() => setKeys((v) => ({ ...v, gallop: false }))} onPointerLeave={() => setKeys((v) => ({ ...v, gallop: false }))} onPointerCancel={() => setKeys((v) => ({ ...v, gallop: false }))} className="mobile-control mobile-control-wide">Hold to gallop</button>
+        <button onPointerDown={() => setKeys((v) => ({ ...v, stop: true }))} onPointerUp={() => setKeys((v) => ({ ...v, stop: false }))} onPointerLeave={() => setKeys((v) => ({ ...v, stop: false }))} onPointerCancel={() => setKeys((v) => ({ ...v, stop: false }))} className="mobile-control mobile-control-wide">Hold to stop</button>
+      </div>
       <button onClick={() => window.dispatchEvent(new CustomEvent("horse-reset"))} className="mobile-control mobile-control-wide">Reset horse</button>
     </div>
     {near && <button onClick={onProject} className="absolute bottom-24 left-1/2 z-30 -translate-x-1/2 rounded-full border border-[#e87522]/60 bg-[#172d25]/90 px-5 py-3 text-xs uppercase tracking-[.15em] text-[#f4f0e8] shadow-xl backdrop-blur-xl">Press E · Explore ProxyAI</button>}
