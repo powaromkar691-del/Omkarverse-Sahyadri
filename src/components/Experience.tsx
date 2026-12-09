@@ -267,7 +267,7 @@ function Gate() {
     </mesh>)}
     {/* Paired lotus reliefs follow the published description; their exact carving is interpretive, not a measured replica. */}
     {[-1, 1].map((side) => <group key={"lotus-" + side} position={[side * 1.34, 2.22, .61]}>
-      <mesh position={[0, 0, -.018]}><cylinderGeometry args={[.23, .23, .035, 20]} rotation={[Math.PI / 2, 0, 0]} /><meshStandardMaterial color="#594632" roughness={1} /></mesh>
+      <mesh position={[0, 0, -.018]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[.23, .23, .035, 20]} /><meshStandardMaterial color="#594632" roughness={1} /></mesh>
       {Array.from({ length: 8 }, (_, index) => {
         const angle = (index / 8) * Math.PI * 2;
         return <mesh key={index} position={[Math.cos(angle) * .145, Math.sin(angle) * .145, .018]} rotation={[0, 0, angle]} scale={[.16, .09, .035]}>
