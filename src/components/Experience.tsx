@@ -1029,7 +1029,7 @@ function FollowCamera({ target, galloping, orbit, zoom }: { target: React.RefObj
     const gateDistance = Math.hypot(p.x - MAHA_DARWAJA_APPROACH.gatePosition[0], p.z - MAHA_DARWAJA_APPROACH.gatePosition[2]);
     const revealBlend = 1 - THREE.MathUtils.smoothstep(gateDistance, 5.5, 15.5);
     const baseDistance = (galloping ? 9.1 : 7.35) * zoom;
-    const desiredDistance = THREE.MathUtils.clamp((baseDistance + revealBlend * 1.8) * zoom, 4.4, 13.5);
+    const desiredDistance = THREE.MathUtils.clamp(baseDistance + revealBlend * 1.8 * zoom, 4.4, 13.5);
     cameraDistance.current = THREE.MathUtils.damp(cameraDistance.current, desiredDistance, 2.7, dt);
     const desiredHeight = (galloping ? 4.35 : 3.85) + revealBlend * .58;
     cameraHeight.current = THREE.MathUtils.damp(cameraHeight.current, desiredHeight, 2.1, dt);
