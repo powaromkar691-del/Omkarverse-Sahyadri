@@ -87,9 +87,14 @@ const RAMPART_CORRIDOR = {
   maxZ: -10.7,
   minX: -4.45,
   maxX: 4.45,
+  // Player boundary, physical collider and rendered masonry are separate
+  // offsets because the collider sits inside the visible wall thickness.
+  boundaryX: [-4.45, 4.45] as const,
   colliderX: [-4.7, 4.7] as const,
   colliderCenterZ: -19.05,
-  colliderHalfLength: 8.35
+  colliderHalfLength: 8.35,
+  visualWallOffset: 5.35,
+  returnWallOffset: 4.55
 } as const;
 
 function resolveWorldPosition(
@@ -103,8 +108,8 @@ function resolveWorldPosition(
   let collided = false;
 
   // The long side ramparts are solid; keep a narrow riding corridor between them.
-  if (z < -10.7 && z > -27.4) {
-    const boundedX = THREE.MathUtils.clamp(x, -4.45, 4.45);
+  if (z < RAMPART_CORRIDOR.maxZ && z > RAMPART_CORRIDOR.minZ) {
+    const boundedX = THREE.MathUtils.clamp(x, RAMPART_CORRIDOR.minX, RAMPART_CORRIDOR.maxX);
     if (boundedX !== x) {
       x = boundedX;
       collided = true;
@@ -142,8 +147,8 @@ function resolveWorldPosition(
 
   // A final corridor clamp prevents obstacle correction from pushing the
   // mount back through the inside face of a rampart.
-  if (z < -10.7 && z > -27.4) {
-    const boundedX = THREE.MathUtils.clamp(x, -4.45, 4.45);
+  if (z < RAMPART_CORRIDOR.maxZ && z > RAMPART_CORRIDOR.minZ) {
+    const boundedX = THREE.MathUtils.clamp(x, RAMPART_CORRIDOR.minX, RAMPART_CORRIDOR.maxX);
     if (boundedX !== x) {
       x = boundedX;
       collided = true;
@@ -166,9 +171,9 @@ function StaticWorldColliders() {
       </RigidBody>
     ))}
     {/* The rampart corridor uses long, low-profile static wall colliders. */}
-    {[-4.7, 4.7].map((x) => (
-      <RigidBody key={x} type="fixed" colliders={false} position={[x, 1.3, -19.05]}>
-        <CuboidCollider args={[.25, 2.5, 8.35]} />
+    {RAMPART_CORRIDOR.colliderX.map((x) => (
+      <RigidBody key={x} type="fixed" colliders={false} position={[x, 1.3, RAMPART_CORRIDOR.colliderCenterZ]}>
+        <CuboidCollider args={[.25, 2.5, RAMPART_CORRIDOR.colliderHalfLength]} />
       </RigidBody>
     ))}
   </>;
@@ -934,11 +939,11 @@ function FollowCamera({ target, galloping, orbit, zoom }: { target: React.RefObj
     // corridor boundaries separately. This prevents the follow camera from
     // slipping through a wall when the horse rides close to either side.
     if (Math.abs(boomX) > .0001) {
-      for (const wallX of [-4.45, 4.45]) {
+      for (const wallX of RAMPART_CORRIDOR.boundaryX) {
         const fraction = (wallX - p.x) / boomX;
         if (fraction < .12 || fraction >= allowedBoomFraction || fraction > 1) continue;
         const crossingZ = p.z + boomZ * fraction;
-        if (crossingZ > -27.4 && crossingZ < -10.7) {
+        if (crossingZ > RAMPART_CORRIDOR.minZ && crossingZ < RAMPART_CORRIDOR.maxZ) {
           allowedBoomFraction = Math.max(.18, fraction - .075);
         }
       }
@@ -1172,7 +1177,7 @@ function RampartWalls() {
   const wallRuns = [-11.2, -15.2, -19.2, -23.2];
   return <group>
     {[-1, 1].map((side) => <group key={side}>
-      {wallRuns.map((z, run) => <group key={z} position={[side * 5.35, -1.16 + run * .035, z]}>
+      {wallRuns.map((z, run) => <group key={z} position={[side * RAMPART_CORRIDOR.visualWallOffset, -1.16 + run * .035, z]}>
         <mesh position={[0, .82, 0]} castShadow receiveShadow>
           <boxGeometry args={[.72, 1.64, 4.12]} />
           <meshStandardMaterial color="#554938" roughness={1} />
@@ -1199,7 +1204,7 @@ function RampartWalls() {
 function BastionRampartReturns() {
   const tones = ["#806b52", "#927858", "#78634d", "#9a8060", "#887253"];
   return <group>
-    {[-1, 1].map((side) => <group key={side} position={[side * 4.55, -1.16, -8.38]}>
+    {[-1, 1].map((side) => <group key={side} position={[side * RAMPART_CORRIDOR.returnWallOffset, -1.16, -8.38]}>
       {/* A short battered return overlaps both the tower flank and first curtain-wall bay. */}
       <mesh position={[0, .82, 0]} castShadow receiveShadow>
         <boxGeometry args={[1.18, 1.64, 2.52]} />
