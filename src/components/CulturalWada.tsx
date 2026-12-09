@@ -37,6 +37,34 @@ function WadaWing({ position, rotation = 0 }: { position: [number, number, numbe
       <boxGeometry args={[8.95, .18, .24]} />
       <meshStandardMaterial color="#493326" roughness={.92} />
     </mesh>
+    {/* Exposed timber brackets articulate the veranda beam-to-post connection. */}
+    {Array.from({ length: 7 }, (_, index) => {
+      const x = -3.6 + index * 1.2;
+      return <group key={index} position={[x, 2.34, .54]}>
+        <mesh rotation={[0, 0, -.48]} position={[-.11, -.08, 0]} castShadow>
+          <boxGeometry args={[.42, .13, .16]} />
+          <meshStandardMaterial color="#62432e" roughness={.9} />
+        </mesh>
+        <mesh position={[0, .14, .01]}>
+          <boxGeometry args={[.25, .045, .19]} />
+          <meshStandardMaterial color="#b18a5b" roughness={.86} />
+        </mesh>
+      </group>;
+    })}
+    {/* Repeated roof battens create a legible tiled-roof rhythm without a heavy mesh. */}
+    {Array.from({ length: 17 }, (_, index) => {
+      const x = -4.05 + index * .506;
+      return <group key={index}>
+        <mesh position={[x, 3.055, -.28]} rotation={[.34, 0, 0]} castShadow>
+          <boxGeometry args={[.43, .035, 1.72]} />
+          <meshStandardMaterial color={index % 3 === 0 ? "#8b4a32" : "#713b2b"} roughness={.98} />
+        </mesh>
+        <mesh position={[x, 3.055, -1.65]} rotation={[-.34, 0, 0]} castShadow>
+          <boxGeometry args={[.43, .035, 1.72]} />
+          <meshStandardMaterial color={index % 3 === 1 ? "#8b4a32" : "#713b2b"} roughness={.98} />
+        </mesh>
+      </group>;
+    })}
     {[-3.6, -1.8, 0, 1.8, 3.6].map((x) => <mesh key={x} position={[x, 2.72, .66]}>
       <boxGeometry args={[.035, .16, .045]} />
       <meshStandardMaterial color="#c39a62" roughness={.8} />
@@ -94,6 +122,18 @@ export function CulturalWada({ position = [14, -1.15, -35] }: { position?: [numb
       <mesh position={[-1.05, 1.48, 0]} castShadow><boxGeometry args={[.24, 2.95, .28]} /><meshStandardMaterial color="#553a29" roughness={.9} /></mesh>
       <mesh position={[1.05, 1.48, 0]} castShadow><boxGeometry args={[.24, 2.95, .28]} /><meshStandardMaterial color="#553a29" roughness={.9} /></mesh>
       <mesh position={[0, 2.98, 0]} castShadow><boxGeometry args={[2.38, .28, .42]} /><meshStandardMaterial color="#9b754b" roughness={.88} /></mesh>
+      {/* Double-leaf timber door: plank seams, cross rails and restrained ironwork. */}
+      {[-1, 1].map((side) => <group key={side} position={[side * .49, 1.28, .17]}>
+        <mesh castShadow receiveShadow><boxGeometry args={[.94, 2.28, .12]} /><meshStandardMaterial color="#68452f" roughness={.91} /></mesh>
+        {Array.from({ length: 5 }, (_, index) => <mesh key={index} position={[-.37 + index * .185, 0, .067]}>
+          <boxGeometry args={[.025, 2.12, .018]} /><meshStandardMaterial color="#a0784f" roughness={.9} />
+        </mesh>)}
+        {[-.72, .72].map((y) => <mesh key={y} position={[0, y, .085]}>
+          <boxGeometry args={[.84, .095, .045]} /><meshStandardMaterial color="#493326" roughness={.86} />
+        </mesh>)}
+        <mesh position={[side * -.31, 0, .105]}><boxGeometry args={[.07, .12, .025]} /><meshStandardMaterial color="#c7a15b" metalness={.58} roughness={.42} /></mesh>
+        <mesh position={[side * -.31, -.12, .12]}><sphereGeometry args={[.045, 8, 6]} /><meshStandardMaterial color="#c7a15b" metalness={.68} roughness={.34} /></mesh>
+      </group>)}
       <mesh position={[0, .09, .2]} receiveShadow><boxGeometry args={[2.8, .16, 1.1]} /><meshStandardMaterial color="#a08a6a" roughness={1} /></mesh>
     </group>
     {/* Low boundary stones define the courtyard edge without enclosing the open plan. */}
