@@ -145,6 +145,44 @@ function EntranceToran() {
   </group>;
 }
 
+function VillageUtilityCorner() {
+  return <group>
+    {/* Compact lean-to shelter and neatly stacked firewood. */}
+    <group position={[-10.15, .08, 15.95]}>
+      <mesh position={[0, .12, 0]} receiveShadow><boxGeometry args={[2.35, .24, 2.2]} /><meshStandardMaterial color="#77634a" roughness={1} /></mesh>
+      {[-.98, .98].map((x) => <mesh key={x} position={[x, 1.15, -.72]} castShadow><boxGeometry args={[.13, 2.1, .13]} /><meshStandardMaterial color="#593c29" roughness={.92} /></mesh>)}
+      <mesh position={[0, 2.13, -.72]} rotation={[0, 0, -.16]} castShadow><boxGeometry args={[2.55, .14, 1.85]} /><meshStandardMaterial color="#70412e" roughness={.96} /></mesh>
+      {Array.from({ length: 4 }, (_, row) => Array.from({ length: 5 }, (_, log) => <group key={row * 5 + log} position={[-.78 + log * .39 + (row % 2) * .08, .34 + row * .23, .55]}>
+        <mesh rotation={[0, 0, Math.PI / 2]} castShadow><cylinderGeometry args={[.105, .105, .62, 8]} /><meshStandardMaterial color={row % 2 ? "#775137" : "#65452f"} roughness={1} /></mesh>
+        <mesh position={[0, 0, .315]}><circleGeometry args={[.09, 8]} /><meshStandardMaterial color="#b18a61" roughness={1} /></mesh>
+      </group>))}
+    </group>
+    {/* Outdoor hearth: stone surround, ash bed and three cooking supports. */}
+    <group position={[-9.35, .08, 19.25]}>
+      <mesh position={[0, .12, 0]} castShadow receiveShadow><cylinderGeometry args={[.82, .9, .24, 10]} /><meshStandardMaterial color="#85745d" roughness={1} /></mesh>
+      <mesh position={[0, .27, 0]}><cylinderGeometry args={[.55, .58, .08, 10]} /><meshStandardMaterial color="#342d25" roughness={1} /></mesh>
+      <mesh position={[0, .45, 0]}><cylinderGeometry args={[.38, .42, .12, 10]} /><meshStandardMaterial color="#27221d" roughness={1} /></mesh>
+      {Array.from({ length: 3 }, (_, index) => {
+        const angle = index * Math.PI * 2 / 3;
+        return <mesh key={index} position={[Math.cos(angle) * .48, .52, Math.sin(angle) * .48]} rotation={[0, -angle, .12]} castShadow>
+          <boxGeometry args={[.22, .22, .3]} /><meshStandardMaterial color="#8c765a" roughness={1} />
+        </mesh>;
+      })}
+      <group position={[0, .82, 0]}>
+        <mesh castShadow><cylinderGeometry args={[.39, .46, .42, 12]} /><meshStandardMaterial color="#76503a" roughness={.86} /></mesh>
+        <mesh position={[0, .23, 0]}><torusGeometry args={[.39, .045, 6, 12]} /><meshStandardMaterial color="#a98258" metalness={.25} roughness={.68} /></mesh>
+        <mesh position={[0, -.19, 0]}><cylinderGeometry args={[.43, .43, .07, 12]} /><meshStandardMaterial color="#5a3b2c" roughness={.9} /></mesh>
+      </group>
+    </group>
+    {/* A pair of low earthen water jars near the work area. */}
+    {[-1, 1].map((side) => <group key={side} position={[-7.95 + side * .45, .08, 19.55]}>
+      <mesh position={[0, .38, 0]} scale={[.62, 1, .62]}><sphereGeometry args={[.48, 12, 9]} /><meshStandardMaterial color={side < 0 ? "#9b6245" : "#ad7955"} roughness={.93} /></mesh>
+      <mesh position={[0, .78, 0]}><cylinderGeometry args={[.2, .24, .12, 10]} /><meshStandardMaterial color="#8b573e" roughness={.95} /></mesh>
+      <mesh position={[0, .86, 0]}><torusGeometry args={[.2, .035, 6, 10]} /><meshStandardMaterial color="#bd8c64" roughness={.9} /></mesh>
+    </group>)}
+  </group>;
+}
+
 function VillageDwelling() {
   return <group position={[-6.35, .08, 16.2]}>
     {/* A modest contemporary interpretation of a regional rural dwelling. */}
@@ -348,6 +386,7 @@ export function CulturalWada({ position = [14, -1.15, -35] }: { position?: [numb
     <VillageApproach />
     <VillageCultivation />
     <VillageDwelling />
+    <VillageUtilityCorner />
     <EntranceToran />
     <CourtyardWell />
     <WadaSeating />
