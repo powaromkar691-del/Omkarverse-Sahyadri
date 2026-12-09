@@ -618,17 +618,74 @@ function MountainBackdrop() {
 }
 
 function RockOutcrops() {
-  const rocks = useMemo(() => Array.from({ length: 42 }, (_, i) => {
-    const side = i % 2 === 0 ? -1 : 1;
-    const x = side * (7.2 + ((i * 17) % 65) / 10);
-    const z = -2 - ((i * 29) % 290) / 10;
-    const size = .22 + ((i * 13) % 10) / 22;
-    return { x, z, size, turn: (i * 1.73) % Math.PI, color: ["#675b49", "#796a54", "#88745b", "#594f42"][i % 4] };
+  const coreRef = useRef<THREE.InstancedMesh>(null);
+  const strataRef = useRef<THREE.InstancedMesh>(null);
+  const formations = useMemo(() => Array.from({ length: 18 }, (_, cluster) => {
+    const side = cluster % 2 ? 1 : -1;
+    const centerX = side * (7.1 + ((cluster * 17) % 54) / 10);
+    const centerZ = -2.8 - ((cluster * 23) % 255) / 10;
+    const yaw = (cluster * 1.91) % (Math.PI * 2);
+    return { side, centerX, centerZ, yaw, spread: .45 + (cluster % 4) * .16 };
   }), []);
-  return <group>{rocks.map((rock, i) => <mesh key={i} position={[rock.x, terrainHeight(rock.x, rock.z) + rock.size * .22, rock.z]} rotation={[.12, rock.turn, .08]} scale={[rock.size * 1.35, rock.size * .78, rock.size]} castShadow receiveShadow>
-    <dodecahedronGeometry args={[1, 0]} />
-    <meshStandardMaterial color={rock.color} roughness={1} flatShading />
-  </mesh>)}</group>;
+  const cores = useMemo(() => formations.flatMap((formation, cluster) =>
+    Array.from({ length: 4 + cluster % 3 }, (_, index) => {
+      const angle = index * 2.399 + formation.yaw;
+      const radius = formation.spread * (.35 + (index % 3) * .42);
+      const size = .34 + ((cluster * 7 + index * 3) % 8) / 18;
+      const x = formation.centerX + Math.cos(angle) * radius;
+      const z = formation.centerZ + Math.sin(angle) * radius * 1.25;
+      return {
+        x, z, size, yaw: angle + .3,
+        tilt: ((cluster + index) % 5 - 2) * .055,
+        color: ["#675b49", "#796a54", "#88745b", "#594f42", "#927d60"][(cluster + index * 2) % 5]
+      };
+    })
+  ), [formations]);
+  const ledges = useMemo(() => formations.flatMap((formation, cluster) =>
+    Array.from({ length: 3 }, (_, index) => {
+      const angle = formation.yaw + (index - 1) * .24;
+      const x = formation.centerX + Math.cos(angle) * formation.spread * .48;
+      const z = formation.centerZ + Math.sin(angle) * formation.spread * .6;
+      const size = .58 + ((cluster + index) % 4) * .13;
+      return { x, z, size, yaw: formation.yaw, color: ["#8c765b", "#76644e", "#9a8262"][(cluster + index) % 3] };
+    })
+  ), [formations]);
+  useEffect(() => {
+    const core = coreRef.current;
+    const strata = strataRef.current;
+    if (!core || !strata) return;
+    const dummy = new THREE.Object3D();
+    cores.forEach((rock, index) => {
+      dummy.position.set(rock.x, terrainHeight(rock.x, rock.z) + rock.size * .28, rock.z);
+      dummy.rotation.set(rock.tilt, rock.yaw, rock.tilt * .7);
+      dummy.scale.set(rock.size * 1.5, rock.size * .78, rock.size);
+      dummy.updateMatrix();
+      core.setMatrixAt(index, dummy.matrix);
+      core.setColorAt(index, new THREE.Color(rock.color));
+    });
+    ledges.forEach((rock, index) => {
+      dummy.position.set(rock.x, terrainHeight(rock.x, rock.z) + .09, rock.z);
+      dummy.rotation.set(.04, rock.yaw, .025);
+      dummy.scale.set(rock.size * 1.8, .12 + (index % 3) * .025, rock.size * .92);
+      dummy.updateMatrix();
+      strata.setMatrixAt(index, dummy.matrix);
+      strata.setColorAt(index, new THREE.Color(rock.color));
+    });
+    core.instanceMatrix.needsUpdate = true;
+    strata.instanceMatrix.needsUpdate = true;
+    if (core.instanceColor) core.instanceColor.needsUpdate = true;
+    if (strata.instanceColor) strata.instanceColor.needsUpdate = true;
+  }, [cores, ledges]);
+  return <group>
+    <instancedMesh ref={coreRef} args={[undefined, undefined, cores.length]} castShadow receiveShadow>
+      <dodecahedronGeometry args={[1, 0]} />
+      <meshStandardMaterial roughness={1} flatShading />
+    </instancedMesh>
+    <instancedMesh ref={strataRef} args={[undefined, undefined, ledges.length]} castShadow receiveShadow>
+      <dodecahedronGeometry args={[1, 0]} />
+      <meshStandardMaterial roughness={1} flatShading />
+    </instancedMesh>
+  </group>;
 }
 
 function ForestEdge() {
