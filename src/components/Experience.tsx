@@ -717,6 +717,25 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
         <sphereGeometry args={[.145, 16, 12]} />
         <meshStandardMaterial color="#a97855" roughness={.92} />
       </mesh>
+      {/* Facial profile: restrained sculptural features sized for the riding camera distance. */}
+      <mesh position={[0, 2.345, -.205]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+        <coneGeometry args={[.047, .105, 8]} />
+        <meshStandardMaterial color="#a97855" roughness={.9} />
+      </mesh>
+      {[-1, 1].map((side) => <group key={side}>
+        <mesh position={[side * .139, 2.385, -.065]} rotation={[0, 0, side * -.12]}>
+          <sphereGeometry args={[.043, 10, 8]} />
+          <meshStandardMaterial color="#9a6849" roughness={.94} />
+        </mesh>
+        <mesh position={[side * .071, 2.382, -.204]}>
+          <sphereGeometry args={[.014, 8, 6]} />
+          <meshStandardMaterial color="#30231b" roughness={.72} />
+        </mesh>
+        <mesh position={[side * .071, 2.407, -.198]} rotation={[0, 0, side * -.08]}>
+          <capsuleGeometry args={[.009, .035, 3, 6]} />
+          <meshStandardMaterial color="#493326" roughness={.9} />
+        </mesh>
+      </group>)}
       {/* Wrapped saffron pagdi: layered cloth bands, no emblem or invented insignia. */}
       <mesh position={[0, 2.47, -.075]} rotation={[.05, 0, 0]} castShadow>
         <sphereGeometry args={[.158, 16, 10, 0, Math.PI * 2, 0, Math.PI * .58]} />
