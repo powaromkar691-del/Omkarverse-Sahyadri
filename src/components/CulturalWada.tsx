@@ -425,25 +425,29 @@ function CourtyardPlant({ position, scale = 1 }: { position: [number, number, nu
 function VillageTree({ position, scale = 1, tone = 0 }: { position: [number, number, number]; scale?: number; tone?: number }) {
   const foliage = tone % 2 === 0 ? ["#405b3b", "#526d43", "#61794a"] : ["#465f3e", "#5d7547", "#708451"];
   return <group position={position} scale={scale}>
-    {/* A compact, broad-canopied tree as a stylised regional landscape element. */}
+    {/* The trunk stays stable while the light canopy responds subtly to the wind. */}
     <mesh position={[0, 1.45, 0]} castShadow receiveShadow>
       <cylinderGeometry args={[.18, .28, 2.9, 7]} />
       <meshStandardMaterial color="#60452f" roughness={1} />
     </mesh>
-    {[-.58, .58].map((side) => <mesh key={side} position={[side * .42, 2.1, 0]} rotation={[0, 0, side * -.48]} castShadow>
-      <cylinderGeometry args={[.075, .13, 1.2, 6]} />
-      <meshStandardMaterial color="#674a31" roughness={1} />
-    </mesh>)}
-    {[
-      [0, 3.15, 0, 1.05],
-      [-.72, 2.78, .12, .72],
-      [.7, 2.82, -.1, .78],
-      [-.28, 3.62, -.2, .68],
-      [.42, 3.58, .16, .7],
-    ].map(([x, y, z, radius], index) => <mesh key={index} position={[x, y, z]} scale={[1, .82, .94]} castShadow receiveShadow>
-      <dodecahedronGeometry args={[radius, 1]} />
-      <meshStandardMaterial color={foliage[index % foliage.length]} roughness={1} flatShading />
-    </mesh>)}
+    <Float speed={.42 + tone * .04} rotationIntensity={.018} floatIntensity={.012}>
+      <group>
+        {[-.58, .58].map((side) => <mesh key={side} position={[side * .42, 2.1, 0]} rotation={[0, 0, side * -.48]} castShadow>
+          <cylinderGeometry args={[.075, .13, 1.2, 6]} />
+          <meshStandardMaterial color="#674a31" roughness={1} />
+        </mesh>)}
+        {[
+          [0, 3.15, 0, 1.05],
+          [-.72, 2.78, .12, .72],
+          [.7, 2.82, -.1, .78],
+          [-.28, 3.62, -.2, .68],
+          [.42, 3.58, .16, .7],
+        ].map(([x, y, z, radius], index) => <mesh key={index} position={[x, y, z]} scale={[1, .82, .94]} castShadow receiveShadow>
+          <dodecahedronGeometry args={[radius, 1]} />
+          <meshStandardMaterial color={foliage[index % foliage.length]} roughness={1} flatShading />
+        </mesh>)}
+      </group>
+    </Float>
   </group>;
 }
 
