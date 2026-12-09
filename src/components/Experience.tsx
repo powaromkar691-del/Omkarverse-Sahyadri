@@ -42,9 +42,12 @@ function AdaptiveQualityMonitor({ onProfile }: { onProfile: (profile: GraphicsPr
 }
 
 function terrainHeight(x: number, z: number) {
-  const edge = Math.min(1, Math.abs(x) / 8);
-  const rolling = Math.sin(x * .19) * .22 + Math.cos(z * .13) * .2 + Math.sin((x + z) * .11) * .12;
-  return Math.abs(x) < 2.7 ? -1.2 : -1.2 + rolling * edge;
+  // Blend the rideable approach into the surrounding Sahyadri slopes instead
+  // of switching abruptly from a flat corridor to rolling terrain.
+  const slopeBlend = THREE.MathUtils.smoothstep(Math.abs(x), 2.45, 8.5);
+  const broad = Math.sin(x * .19) * .22 + Math.cos(z * .13) * .2 + Math.sin((x + z) * .11) * .12;
+  const ridgeVariation = Math.sin(x * .43 - z * .17) * .045 + Math.cos(z * .31 + x * .08) * .035;
+  return -1.2 + (broad + ridgeVariation) * slopeBlend;
 }
 
 type WorldObstacle = { x: number; z: number; radius: number };
@@ -1206,13 +1209,27 @@ function StoneTrail() {
       });
     }).flat();
   }, []);
-  return <group>{stones.map((stone, index) => <mesh key={index}
-    position={[stone.x, stone.y, stone.z]}
-    rotation={[-Math.PI / 2, 0, stone.turn]}
-    receiveShadow castShadow>
-    <boxGeometry args={[stone.width, stone.depth, .12]} />
-    <meshStandardMaterial color={stone.tone === 0 ? "#9b8467" : stone.tone === 2 ? "#927b60" : "#806f59"} roughness={1} />
-  </mesh>)}</group>;
+  const paving = useMemo(() => {
+    const geometry = new THREE.BoxGeometry(.78, .64, .12);
+    const material = new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 1 });
+    const mesh = new THREE.InstancedMesh(geometry, material, stones.length);
+    const dummy = new THREE.Object3D();
+    const tones = ["#9b8467", "#806f59", "#927b60", "#88765e"];
+    stones.forEach((stone, index) => {
+      dummy.position.set(stone.x, stone.y, stone.z);
+      dummy.rotation.set(-Math.PI / 2, 0, stone.turn);
+      dummy.scale.set(stone.width / .78, stone.depth / .64, 1);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(index, dummy.matrix);
+      mesh.setColorAt(index, new THREE.Color(tones[stone.tone]));
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    return mesh;
+  }, [stones]);
+  return <primitive object={paving} />;
 }
 
 function EntranceBastions() {
