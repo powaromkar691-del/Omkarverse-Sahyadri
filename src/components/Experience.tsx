@@ -193,7 +193,7 @@ function SahyadriTree({ position, scale = 1 }: { position: [number, number, numb
   </group>;
 }
 
-function World({ controls, onNear }: { controls: Controls; onNear: (near: boolean) => void }) {
+function World({ controls, onNear }: { controls: Controls; onNear: (slug: string | null) => void }) {
   const horseRef = useRef<THREE.Group>(null);
   return <>
     <color attach="background" args={["#182b24"]} />
