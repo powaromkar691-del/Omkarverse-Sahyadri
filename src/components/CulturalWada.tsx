@@ -1,4 +1,5 @@
 import { Float } from "@react-three/drei";
+import { AssetModel } from "@/components/AssetModel";
 
 function WadaFacadeDetails() {
   return <group position={[0, 0, -.665]} rotation={[0, Math.PI, 0]}>
@@ -821,11 +822,15 @@ export function CulturalWada({ position = [14, -1.15, -35] }: { position?: [numb
       <boxGeometry args={[16.9, .08, 16.9]} />
       <meshStandardMaterial color="#75644f" roughness={1} />
     </mesh>
-    <WadaWing position={[0, 0, 4.45]} entryPassage />
-    <WadaWing position={[0, 0, -4.45]} rotation={Math.PI} />
-    <WadaWing position={[-4.45, 0, 0]} rotation={-Math.PI / 2} />
-    <WadaWing position={[4.45, 0, 0]} rotation={Math.PI / 2} />
-    <WadaCornerJoinery />
+    <AssetModel assetId="wada-architectural-shell">
+      <>
+        <WadaWing position={[0, 0, 4.45]} entryPassage />
+        <WadaWing position={[0, 0, -4.45]} rotation={Math.PI} />
+        <WadaWing position={[-4.45, 0, 0]} rotation={-Math.PI / 2} />
+        <WadaWing position={[4.45, 0, 0]} rotation={Math.PI / 2} />
+        <WadaCornerJoinery />
+      </>
+    </AssetModel>
     <CourtyardPaving />
     <VillageApproach />
     <VillageCultivation />
