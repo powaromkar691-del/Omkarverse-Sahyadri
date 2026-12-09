@@ -1834,6 +1834,10 @@ function WadaPhysicsBoundary() {
     <CuboidCollider args={[.62, .22, .4]} position={[-2.85, .28, 12.15]} />
     <CuboidCollider args={[2.38, 1.08, 1.98]} position={[-6.35, 1.28, 16.2]} />
     <CuboidCollider args={[2.58, .28, .58]} position={[-6.35, .55, 18.85]} />
+    <CuboidCollider args={[.88, .38, .2]} position={[-10.15, .48, 16.5]} />
+    <CylinderCollider args={[.82, .5]} position={[-9.35, .58, 19.25]} />
+    <CylinderCollider args={[.29, .48]} position={[-8.4, .48, 19.55]} />
+    <CylinderCollider args={[.29, .48]} position={[-7.5, .48, 19.55]} />
   </RigidBody>;
 }
 
