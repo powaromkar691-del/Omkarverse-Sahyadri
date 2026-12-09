@@ -547,6 +547,12 @@ function FinalHorizonViewpoint() {
       <mesh position={[0, 1.56, 0]} castShadow><boxGeometry args={[.42, .12, .46]} /><meshStandardMaterial color="#9a8668" roughness={1} /></mesh>
       <mesh position={[0, .22, .18]}><boxGeometry args={[.16, .035, .018]} /><meshStandardMaterial color="#c7a15b" metalness={.45} roughness={.55} /></mesh>
     </group>)}
+    <FinalHorizonGateway />
+    {/* Three shallow basalt treads make the arrival legible from the trail. */}
+    {[0, 1, 2].map((step) => <mesh key={"horizon-step-" + step} position={[0, .08 + step * .025, 2.78 + step * .48]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+      <boxGeometry args={[1.85 - step * .18, .52, .12]} />
+      <meshStandardMaterial color={step === 2 ? "#a18b6b" : "#746b58"} roughness={1} flatShading />
+    </mesh>)}
     {/* Layered rock shoulders frame the lookout while leaving its approach open. */}
     {[-1, 1].map((side) => <group key={side} position={[side * 2.55, .12, -.25]}>
       {[0, 1, 2].map((level) => <mesh key={level} position={[side * .12, .12 + level * .2, level * -.24]} rotation={[0, side * .18, side * .04]} castShadow receiveShadow>
@@ -554,6 +560,67 @@ function FinalHorizonViewpoint() {
         <meshStandardMaterial color={level === 1 ? "#89765b" : "#6d604d"} roughness={1} flatShading />
       </mesh>)}
     </group>)}
+  </group>;
+}
+
+function FinalHorizonGateway() {
+  const halo = useRef<THREE.Mesh>(null);
+  const lightBand = useRef<THREE.Mesh>(null);
+  useFrame((state, delta) => {
+    const time = state.clock.elapsedTime;
+    if (halo.current) {
+      halo.current.rotation.z = Math.sin(time * .16) * .035;
+      const pulse = 1 + Math.sin(time * .8) * .018;
+      halo.current.scale.setScalar(pulse);
+    }
+    if (lightBand.current) {
+      const material = lightBand.current.material as THREE.MeshStandardMaterial;
+      material.opacity = .16 + (Math.sin(time * .65) + 1) * .045;
+    }
+  });
+  return <group position={[0, .34, -2.48]}>
+    {/* Contemporary destination architecture: deliberately not presented as a Raigad monument. */}
+    <mesh position={[0, 1.52, -.14]}>
+      <planeGeometry args={[2.72, 3.04]} />
+      <meshStandardMaterial color="#172d25" emissive="#315443" emissiveIntensity={.24} transparent opacity={.38} side={THREE.DoubleSide} depthWrite={false} />
+    </mesh>
+    <mesh ref={halo} position={[0, 1.78, -.22]}>
+      <torusGeometry args={[1.12, .045, 8, 56]} />
+      <meshStandardMaterial color="#d6a46a" emissive="#c78a42" emissiveIntensity={.72} metalness={.35} roughness={.38} />
+    </mesh>
+    <mesh ref={lightBand} position={[0, 1.78, -.25]}>
+      <planeGeometry args={[1.9, 2.55]} />
+      <meshBasicMaterial color="#d6a46a" transparent opacity={.2} depthWrite={false} side={THREE.DoubleSide} />
+    </mesh>
+    {[-1, 1].map((side) => <group key={side} position={[side * 1.48, 0, 0]}>
+      <mesh position={[0, 1.55, 0]} castShadow receiveShadow>
+        <boxGeometry args={[.32, 3.1, .42]} />
+        <meshStandardMaterial color="#756a55" roughness={.96} flatShading />
+      </mesh>
+      <mesh position={[0, 3.13, .015]} castShadow>
+        <boxGeometry args={[.48, .13, .56]} />
+        <meshStandardMaterial color="#b18d60" roughness={.9} />
+      </mesh>
+      <mesh position={[0, .24, .235]}>
+        <boxGeometry args={[.13, .035, .018]} />
+        <meshStandardMaterial color="#d6a46a" metalness={.5} roughness={.45} />
+      </mesh>
+    </group>)}
+    <mesh position={[0, 3.1, 0]} castShadow receiveShadow>
+      <torusGeometry args={[1.48, .16, 10, 48, Math.PI]} />
+      <meshStandardMaterial color="#8d795d" roughness={.94} flatShading />
+    </mesh>
+    <mesh position={[0, 3.1, -.04]}>
+      <torusGeometry args={[1.26, .035, 8, 48, Math.PI]} />
+      <meshStandardMaterial color="#c7a15b" metalness={.52} roughness={.42} emissive="#9c6d36" emissiveIntensity={.28} />
+    </mesh>
+    <mesh position={[0, .12, .04]} receiveShadow>
+      <boxGeometry args={[3.65, .24, .78]} />
+      <meshStandardMaterial color="#625a4b" roughness={1} flatShading />
+    </mesh>
+    <Text position={[0, 2.08, .035]} fontSize={.235} color="#f4f0e8" anchorX="center" outlineWidth={.012} outlineColor="#172d25">THE NEXT HORIZON</Text>
+    <Text position={[0, 1.72, .04]} fontSize={.105} color="#e9ddc7" anchorX="center" outlineWidth={.006} outlineColor="#172d25">ROOTED IN HERITAGE · BUILT FOR THE FUTURE</Text>
+    <Text position={[0, .52, .27]} fontSize={.1} color="#d6a46a" anchorX="center" outlineWidth={.005} outlineColor="#172d25">A CONTEMPORARY PORTFOLIO WAYFINDER</Text>
   </group>;
 }
 
