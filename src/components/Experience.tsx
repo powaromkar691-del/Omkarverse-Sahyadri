@@ -271,19 +271,67 @@ function FollowCamera({ target }: { target: React.RefObject<THREE.Group | null> 
 
 function Terrain() {
   const geometry = useMemo(() => {
-    const geo = new THREE.PlaneGeometry(100, 100, 72, 72);
+    const geo = new THREE.PlaneGeometry(100, 100, 112, 112);
     geo.rotateX(-Math.PI / 2);
     const positions = geo.attributes.position as THREE.BufferAttribute;
+    const colors = new Float32Array(positions.count * 3);
+    const forest = new THREE.Color("#294737");
+    const moss = new THREE.Color("#526044");
+    const exposed = new THREE.Color("#75634d");
+    const color = new THREE.Color();
     for (let i = 0; i < positions.count; i++) {
       const x = positions.getX(i);
       const z = positions.getZ(i);
-      positions.setY(i, terrainHeight(x, z));
+      const height = terrainHeight(x, z);
+      positions.setY(i, height);
+      const broad = Math.sin(x * .17 + z * .08) * .5 + Math.cos(z * .21 - x * .06) * .35;
+      const fine = Math.sin(x * 1.7 + z * .9) * Math.cos(z * 1.35 - x * .7) * .15;
+      const variation = THREE.MathUtils.clamp(.48 + broad * .24 + fine, 0, 1);
+      color.copy(forest).lerp(moss, variation * .58);
+      const slopeExposure = THREE.MathUtils.clamp((Math.abs(height + 1.2) - .08) * .8, 0, .34);
+      color.lerp(exposed, slopeExposure);
+      colors[i * 3] = color.r;
+      colors[i * 3 + 1] = color.g;
+      colors[i * 3 + 2] = color.b;
     }
+    geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
     positions.needsUpdate = true;
     geo.computeVertexNormals();
     return geo;
   }, []);
-  return <mesh geometry={geometry} receiveShadow><meshStandardMaterial color="#294737" roughness={1} flatShading /></mesh>;
+  return <mesh geometry={geometry} receiveShadow><meshStandardMaterial vertexColors roughness={1} /></mesh>;
+}
+
+function GroundCover() {
+  const meshRef = useRef<THREE.InstancedMesh>(null);
+  const count = 360;
+  const placements = useMemo(() => Array.from({ length: count }, (_, i) => {
+    const side = i % 2 ? 1 : -1;
+    const x = side * (3.7 + ((i * 37) % 103) / 10);
+    const z = -1 - ((i * 61) % 330) / 10;
+    const scale = .12 + ((i * 19) % 10) / 90;
+    return { x, z, scale, rotation: (i * 2.399) % (Math.PI * 2), shade: i % 3 };
+  }), []);
+  useEffect(() => {
+    const mesh = meshRef.current;
+    if (!mesh) return;
+    const dummy = new THREE.Object3D();
+    const palette = ["#526044", "#68704a", "#7b7650"];
+    placements.forEach((item, index) => {
+      dummy.position.set(item.x, terrainHeight(item.x, item.z) + item.scale * .42, item.z);
+      dummy.rotation.set(0, item.rotation, .08 * Math.sin(index));
+      dummy.scale.set(item.scale * .55, item.scale, item.scale * .55);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(index, dummy.matrix);
+      mesh.setColorAt(index, new THREE.Color(palette[item.shade]));
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  }, [placements]);
+  return <instancedMesh ref={meshRef} args={[undefined, undefined, count]} castShadow>
+    <coneGeometry args={[.7, 1, 5]} />
+    <meshStandardMaterial roughness={1} />
+  </instancedMesh>;
 }
 
 
@@ -618,6 +666,7 @@ function World({ controls, onNear }: { controls: Controls; onNear: (slug: string
     <hemisphereLight args={["#e6c9a6", "#24382d", 1.15]} />
     <CinematicAtmosphere />
     <Terrain />
+    <GroundCover />
     <MountainBackdrop />
     <RockOutcrops />
     <ForestEdge />
