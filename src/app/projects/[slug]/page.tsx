@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowUpRight } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Github, ExternalLink } from "lucide-react";
 import { projects } from "@/data/projects";
 
 export function generateStaticParams() {
@@ -32,7 +32,10 @@ export default async function ProjectCaseStudy({ params }: { params: Promise<{ s
         <div className="mt-6 flex flex-wrap gap-2">{project.stack.map((item) => <span key={item} className="rounded-full border border-white/15 px-4 py-2 text-xs text-[#e9ddc7]/70">{item}</span>)}</div>
       </section>
       <aside className="mt-14 rounded-2xl border border-[#d6a46a]/20 bg-[#17251e] p-6 text-sm leading-7 text-[#e9ddc7]/65">{project.notes}</aside>
-      {project.liveUrl && <a href={project.liveUrl} target="_blank" rel="noreferrer" className="enter-link mt-8 text-xs">Open live application <ArrowUpRight size={14}/></a>}
+      <div className="mt-8 flex flex-wrap gap-5">
+        {project.githubUrl && <a href={project.githubUrl} target="_blank" rel="noreferrer" className="enter-link text-xs"><Github size={15}/> View source on GitHub <ArrowUpRight size={14}/></a>}
+        {project.liveUrl && <a href={project.liveUrl} target="_blank" rel="noreferrer" className="enter-link text-xs"><ExternalLink size={14}/> Open live demo <ArrowUpRight size={14}/></a>}
+      </div>
       <div className="mt-16 border-t border-white/10 pt-8"><Link href="/projects" className="text-xs uppercase tracking-[.16em] text-[#d6a46a] hover:text-[#e87522]">← Back to project strongholds</Link></div>
     </article>
   </main>;
