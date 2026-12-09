@@ -1882,7 +1882,7 @@ function SahyadriTree({ position, scale = 1 }: { position: [number, number, numb
 
 function MountainMass({ position, width, height, depth, color, peaks }: {
   position: [number, number, number]; width: number; height: number; depth: number;
-  color: string; peaks: number[];
+  color: string; peaks: readonly number[];
 }) {
   const geometry = useMemo(() => {
     const shape = new THREE.Shape();
@@ -1990,7 +1990,7 @@ function MountainBackdrop() {
   return <group>
     {MOUNTAIN_RANGES.map((ridge, index) => <MountainMass key={index}
       position={[ridge.x, -1.25, ridge.z]} width={ridge.width} height={ridge.height}
-      depth={ridge.depth} color={ridge.color} peaks={[...ridge.peaks]} />)}
+      depth={ridge.depth} color={ridge.color} peaks={ridge.peaks} />)}
     <MountainErosion />
   </group>;
 }
