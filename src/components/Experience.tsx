@@ -67,7 +67,7 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (near: 
     if (controls.right) heading.current -= dt * (Math.abs(speed.current) > .15 ? 1.45 : .7);
     root.current.rotation.y = THREE.MathUtils.damp(root.current.rotation.y, heading.current, 7, dt);
     root.current.position.x += Math.sin(heading.current) * speed.current * dt;
-    root.current.position.z += Math.cos(heading.current) * speed.current * dt;
+    root.current.position.z -= Math.cos(heading.current) * speed.current * dt;
     root.current.position.y = -1.02 + (moving && Math.abs(speed.current) > .4 ? Math.abs(Math.sin(state.clock.elapsedTime * (controls.gallop ? 13 : 8))) * .055 : Math.sin(state.clock.elapsedTime * 2) * .018);
     legs.current.forEach((leg, i) => {
       if (leg) leg.rotation.x = moving ? Math.sin(state.clock.elapsedTime * (controls.gallop ? 13 : 8) + (i % 2) * Math.PI) * (controls.gallop ? .62 : .32) : Math.sin(state.clock.elapsedTime * 1.8 + i) * .025;
