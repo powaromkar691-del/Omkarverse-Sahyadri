@@ -57,6 +57,25 @@ type WorldLandmark = { id: string; x: number; z: number; radius: number; title: 
 // Interpretive scene layout for the Maha Darwaja approach. The curved riding
 // line is a gameplay composition, not a claim about the fort's surveyed route.
 // Keep gateway, bastion, threshold, return-wall and paving placement together.
+const RAMPART_CORRIDOR = {
+  minZ: -27.4,
+  maxZ: -10.7,
+  minX: -4.45,
+  maxX: 4.45,
+  // Player boundary, physical collider and rendered masonry are separate
+  // offsets because the collider sits inside the visible wall thickness.
+  boundaryX: [-4.45, 4.45] as const,
+  colliderX: [-4.7, 4.7] as const,
+  colliderCenterZ: -19.05,
+  colliderHalfLength: 8.35,
+  visualWallOffset: 5.35,
+  returnWallOffset: 4.55,
+  wallRunCenters: [-11.2, -15.2, -19.2, -23.2] as const,
+  wallBayLength: 4.12,
+  wallBayHeight: 1.64,
+  wallBayThickness: .72
+} as const;
+
 const MAHA_DARWAJA_APPROACH = {
   gatePosition: [0, -1.12, -7] as [number, number, number],
   bastionCenterZ: -7.1,
@@ -110,21 +129,6 @@ const WORLD_OBSTACLES: readonly WorldObstacle[] = [
   ...PROJECT_LANDMARKS.map(({ x, z, radius }) => ({ x, z, radius }))
 ];
 
-const RAMPART_CORRIDOR = {
-  minZ: -27.4,
-  maxZ: -10.7,
-  minX: -4.45,
-  maxX: 4.45,
-  // Player boundary, physical collider and rendered masonry are separate
-  // offsets because the collider sits inside the visible wall thickness.
-  boundaryX: [-4.45, 4.45] as const,
-  colliderX: [-4.7, 4.7] as const,
-  colliderCenterZ: -19.05,
-  colliderHalfLength: 8.35,
-  visualWallOffset: 5.35,
-  returnWallOffset: 4.55
-} as const;
-
 function resolveWorldPosition(
   previousX: number,
   previousZ: number,
@@ -170,8 +174,6 @@ function resolveWorldPosition(
       collided = true;
       correctedThisPass = true;
     }
-    if (!correctedThisPass) break;
-
     // Resolve the short gateway returns as rectangular masonry footprints.
     for (const side of [-1, 1]) {
       const wallX = side * MAHA_DARWAJA_APPROACH.returnWallCenterX;
@@ -184,6 +186,7 @@ function resolveWorldPosition(
       else z = closestZ + Math.sign(dz || 1) * .48;
       collided = true;
     }
+    if (!correctedThisPass) break;
   }
 
   // A final corridor clamp prevents obstacle correction from pushing the
@@ -1270,12 +1273,12 @@ function BasaltBlockwork({ side, run }: { side: number; run: number }) {
 }
 
 function RampartWalls() {
-  const wallRuns = [-11.2, -15.2, -19.2, -23.2];
+  const wallRuns = RAMPART_CORRIDOR.wallRunCenters;
   return <group>
     {[-1, 1].map((side) => <group key={side}>
       {wallRuns.map((z, run) => <group key={z} position={[side * RAMPART_CORRIDOR.visualWallOffset, -1.16 + run * .035, z]}>
         <mesh position={[0, .82, 0]} castShadow receiveShadow>
-          <boxGeometry args={[.72, 1.64, 4.12]} />
+          <boxGeometry args={[RAMPART_CORRIDOR.wallBayThickness, RAMPART_CORRIDOR.wallBayHeight, RAMPART_CORRIDOR.wallBayLength]} />
           <meshStandardMaterial color="#554938" roughness={1} />
         </mesh>
         <BasaltBlockwork side={side} run={run} />
