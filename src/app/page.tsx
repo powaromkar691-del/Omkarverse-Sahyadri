@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { ArrowDown, ArrowUpRight, Compass, Github, Linkedin, Menu, X } from "lucide-react";
+import { ArrowDown, ArrowUpRight, Compass, Github, Linkedin, Menu } from "lucide-react";
 import { useCallback, useState } from "react";
 
 const Experience = dynamic(() => import("@/components/Experience"), {
@@ -10,9 +10,8 @@ const Experience = dynamic(() => import("@/components/Experience"), {
 });
 
 export default function Home() {
-  const [projectOpen, setProjectOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const openProject = useCallback(() => setProjectOpen(true), []);
+  const openProject = useCallback((slug: string) => { window.location.href = `/projects/${slug}`; }, []);
 
   return <main className="site-shell relative min-h-screen">
     <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-[#e87522] focus:px-4 focus:py-3 focus:text-xs focus:font-bold focus:text-[#101915]">Skip to content</a>
@@ -83,19 +82,5 @@ export default function Home() {
       </footer>
     </section>
 
-    {projectOpen && <div role="dialog" aria-modal="true" aria-labelledby="project-title" className="fixed inset-0 z-50 grid place-items-center bg-[#080d0a]/80 p-5 backdrop-blur-md">
-      <section className="relative w-full max-w-xl rounded-3xl border border-[#d6a46a]/30 bg-[#17251e] p-8 shadow-2xl md:p-10">
-        <button aria-label="Close project details" onClick={() => setProjectOpen(false)} className="absolute right-5 top-5 rounded-full border border-white/15 p-2 text-[#e9ddc7] hover:bg-white/10"><X size={17} /></button>
-        <p className="eyebrow">Project stronghold · 001</p>
-        <h2 id="project-title" className="display-title mt-5 text-4xl text-[#f4f0e8]">ProxyAI</h2>
-        <p className="mt-2 text-xs uppercase tracking-[.18em] text-[#d6a46a]">Communication Bastion</p>
-        <p className="mt-6 text-sm leading-7 text-[#e9ddc7]/75">A local-first mobile assistant concept designed to help manage calls and messages when its user is unavailable. The portfolio case study will distinguish implemented functionality from planned capabilities.</p>
-        <div className="mt-7 flex flex-wrap gap-2">{["Android", "Kotlin", "On-device AI", "Offline-first concept"].map((tag) => <span key={tag} className="rounded-full border border-[#e9ddc7]/15 px-3 py-1.5 text-[10px] text-[#e9ddc7]/70">{tag}</span>)}</div>
-        <div className="mt-8 flex flex-wrap gap-3">
-          <a href="/projects/proxyai" className="enter-link text-xs">Full case study <ArrowUpRight size={14} /></a>
-          <button onClick={() => setProjectOpen(false)} className="rounded-full border border-white/15 px-5 py-3 text-xs text-[#e9ddc7]/70 hover:bg-white/5">Return to the trail</button>
-        </div>
-      </section>
-    </div>}
   </main>;
 }
