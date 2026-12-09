@@ -2037,12 +2037,12 @@ function TimeOfDayLighting({ profile }: { profile: GraphicsProfile }) {
   const sky = useRef<THREE.HemisphereLight>(null);
   const ambient = useRef<THREE.AmbientLight>(null);
   const palette = useMemo(() => [
-    { at: 0, sky: "#788779", fog: "#778274", sun: "#e4a56f", intensity: .95, ambient: .46, hemisphere: .7, far: 72 },
-    { at: .22, sky: "#a7b29a", fog: "#9ca891", sun: "#fff0d4", intensity: 2.05, ambient: .76, hemisphere: 1.12, far: 92 },
-    { at: .48, sky: "#a0a38a", fog: "#969b83", sun: "#f7d6a8", intensity: 1.65, ambient: .68, hemisphere: 1.0, far: 88 },
-    { at: .68, sky: "#a16f55", fog: "#9b745c", sun: "#e18b5d", intensity: 1.15, ambient: .52, hemisphere: .82, far: 76 },
-    { at: .84, sky: "#35443f", fog: "#35443f", sun: "#9eafbd", intensity: .48, ambient: .34, hemisphere: .55, far: 62 },
-    { at: 1, sky: "#788779", fog: "#778274", sun: "#e4a56f", intensity: .95, ambient: .46, hemisphere: .7, far: 72 }
+    { at: 0, sky: new THREE.Color("#788779"), fog: new THREE.Color("#778274"), sun: new THREE.Color("#e4a56f"), intensity: .95, ambient: .46, hemisphere: .7, far: 72 },
+    { at: .22, sky: new THREE.Color("#a7b29a"), fog: new THREE.Color("#9ca891"), sun: new THREE.Color("#fff0d4"), intensity: 2.05, ambient: .76, hemisphere: 1.12, far: 92 },
+    { at: .48, sky: new THREE.Color("#a0a38a"), fog: new THREE.Color("#969b83"), sun: new THREE.Color("#f7d6a8"), intensity: 1.65, ambient: .68, hemisphere: 1.0, far: 88 },
+    { at: .68, sky: new THREE.Color("#a16f55"), fog: new THREE.Color("#9b745c"), sun: new THREE.Color("#e18b5d"), intensity: 1.15, ambient: .52, hemisphere: .82, far: 76 },
+    { at: .84, sky: new THREE.Color("#35443f"), fog: new THREE.Color("#35443f"), sun: new THREE.Color("#9eafbd"), intensity: .48, ambient: .34, hemisphere: .55, far: 62 },
+    { at: 1, sky: new THREE.Color("#788779"), fog: new THREE.Color("#778274"), sun: new THREE.Color("#e4a56f"), intensity: .95, ambient: .46, hemisphere: .7, far: 72 }
   ], []);
   const colorScratch = useMemo(() => new THREE.Color(), []);
   const skyScratch = useMemo(() => new THREE.Color(), []);
@@ -2054,9 +2054,9 @@ function TimeOfDayLighting({ profile }: { profile: GraphicsProfile }) {
     const a = palette[segment];
     const b = palette[segment + 1];
     const t = THREE.MathUtils.smoothstep((phase - a.at) / (b.at - a.at), 0, 1);
-    colorScratch.set(a.fog).lerp(new THREE.Color(b.fog), t);
-    skyScratch.set(a.sky).lerp(new THREE.Color(b.sky), t);
-    sunScratch.set(a.sun).lerp(new THREE.Color(b.sun), t);
+    colorScratch.copy(a.fog).lerp(b.fog, t);
+    skyScratch.copy(a.sky).lerp(b.sky, t);
+    sunScratch.copy(a.sun).lerp(b.sun, t);
     background.current?.copy(skyScratch);
     if (fog.current) {
       fog.current.color.copy(colorScratch);
@@ -2066,8 +2066,9 @@ function TimeOfDayLighting({ profile }: { profile: GraphicsProfile }) {
     if (sun.current) {
       sun.current.color.copy(sunScratch);
       sun.current.intensity = THREE.MathUtils.lerp(a.intensity, b.intensity, t);
-      const angle = phase * Math.PI * 2;
-      sun.current.position.set(-18 + Math.cos(angle) * 9, 7 + Math.sin(angle) * 10, -26);
+      const daylightProgress = THREE.MathUtils.clamp(phase / .68, 0, 1);
+      const sunHeight = phase <= .68 ? 1 + 15 * Math.sin(Math.PI * daylightProgress) : -3;
+      sun.current.position.set(-18 + daylightProgress * 36, sunHeight, -26);
     }
     if (sky.current) {
       sky.current.color.copy(skyScratch);
@@ -2253,6 +2254,8 @@ function ForestUnderstory() {
 
 function CinematicAtmosphere() {
   const cloudRefs = useRef<Array<THREE.Group | null>>([]);
+  const sunCore = useRef<THREE.Mesh>(null);
+  const sunHalo = useRef<THREE.Mesh>(null);
   useFrame(({ clock }, delta) => {
     cloudRefs.current.forEach((cloud, index) => {
       if (!cloud) return;
@@ -2260,18 +2263,29 @@ function CinematicAtmosphere() {
       if (cloud.position.x > 34) cloud.position.x = -34;
       cloud.position.y += Math.sin(clock.elapsedTime * .12 + index) * delta * .018;
     });
+    const phase = (clock.elapsedTime / 240) % 1;
+    const daylightProgress = THREE.MathUtils.clamp(phase / .68, 0, 1);
+    const sunHeight = phase <= .68 ? 1 + 15 * Math.sin(Math.PI * daylightProgress) : -3;
+    const sunX = -18 + daylightProgress * 36;
+    if (sunCore.current) {
+      sunCore.current.position.set(sunX, sunHeight, -34);
+      sunCore.current.visible = phase < .74;
+    }
+    if (sunHalo.current) {
+      sunHalo.current.position.set(sunX, sunHeight, -34);
+      sunHalo.current.visible = phase < .74;
+    }
   });
   return <group>
-    {/* Warm low sun and restrained horizon glow */}
-    <mesh position={[-17, 12, -34]}>
+    {/* Sun disc and halo follow the same slow arc as the directional key light. */}
+    <mesh ref={sunCore} position={[-18, 1, -34]}>
       <sphereGeometry args={[2.25, 24, 16]} />
       <meshBasicMaterial color="#e8b77c" />
     </mesh>
-    <mesh position={[-17, 12, -34]} scale={[1.9, 1.9, 1.9]}>
+    <mesh ref={sunHalo} position={[-18, 1, -34]} scale={[1.9, 1.9, 1.9]}>
       <sphereGeometry args={[2.25, 20, 14]} />
       <meshBasicMaterial color="#d99a62" transparent opacity={.075} depthWrite={false} />
     </mesh>
-    <pointLight position={[-17, 10, -25]} color="#e7ae76" intensity={1.1} distance={65} />
     {/* High, soft cloud banks; deliberately simple for mobile performance */}
     {[
       { x: -22, y: 10.5, z: -25, scale: 1.0 },
