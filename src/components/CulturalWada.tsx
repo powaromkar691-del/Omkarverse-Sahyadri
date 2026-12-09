@@ -682,7 +682,7 @@ function CourtyardPaving() {
   const tones = ["#88765e", "#9b8669", "#75654f", "#a08c6f"];
   return <group>
     {stones.map((stone, index) => {
-      const damp = stone.row === undefined ? [9, 10, 16, 17, 23, 24, 30, 31, 37, 38].includes(index) : false;
+      const damp = [9, 10, 16, 17, 23, 24, 30, 31, 37, 38].includes(index);
       return <mesh key={index} position={[stone.x, -.025 + (index % 5) * .0015, stone.z]} rotation={[-Math.PI / 2, 0, stone.rotation]} receiveShadow>
         <boxGeometry args={[stone.width, stone.depth, .065]} />
         <meshStandardMaterial color={damp ? "#625e50" : tones[stone.tone]} roughness={damp ? .78 : 1} />
