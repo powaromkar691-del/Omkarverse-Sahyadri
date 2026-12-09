@@ -23,7 +23,7 @@ export const EXPERIENCE_ASSETS: readonly ExperienceAsset[] = [
     status: "planned",
     category: "character",
     maxTextureSize: 2048,
-    notes: "Rigged horse with authored idle, walk, trot, gallop, turn and stop clips. Include saddle and bridle as separate materials."
+    notes: "Rigged horse with authored idle, walk, trot, gallop, turn and stop clips. Use clip names containing Idle, Walk, Trot, Gallop, Turn and Stop; root motion must be disabled because Rapier owns translation and rotation. Include saddle and bridle as separate materials."
   },
   {
     id: "raigad-gateway",
