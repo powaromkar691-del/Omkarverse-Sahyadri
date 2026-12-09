@@ -1076,24 +1076,47 @@ function GroundCover() {
 
 function StoneTrail() {
   const stones = useMemo(() => {
-    const rows: Array<{ x: number; z: number; width: number; depth: number; turn: number }> = [];
-    for (let row = 0; row < 16; row++) {
-      const z = -2.8 - row * 1.72;
-      for (let col = 0; col < 3; col++) {
-        rows.push({
-          x: (col - 1) * 1.48 + Math.sin(row * 2.1 + col) * .16,
-          z: z + Math.cos(row * 1.7 + col) * .2,
-          width: 1.18 + Math.sin(row + col) * .12,
-          depth: .72 + Math.cos(row * .8 + col) * .08,
-          turn: Math.sin(row + col * 2) * .035
-        });
-      }
-    }
-    return rows;
+    // Interpretive riding line: a pair of blind bends keeps the gate out of
+    // the direct approach sightline before the final reveal. Not a surveyed track.
+    const route = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0, 2.8),
+      new THREE.Vector3(-.45, 0, .9),
+      new THREE.Vector3(-1.45, 0, -.9),
+      new THREE.Vector3(-2.2, 0, -2.8),
+      new THREE.Vector3(-2.25, 0, -4.15),
+      new THREE.Vector3(-1.55, 0, -5.25),
+      new THREE.Vector3(-.55, 0, -6.35),
+      new THREE.Vector3(0, 0, -7.55)
+    ], false, "centripetal", .35);
+    return Array.from({ length: 34 }, (_, row) => {
+      const t = row / 33;
+      const point = route.getPointAt(t);
+      const tangent = route.getTangentAt(t);
+      const heading = Math.atan2(tangent.x, tangent.z);
+      const across = new THREE.Vector3(tangent.z, 0, -tangent.x).normalize();
+      return Array.from({ length: 3 }, (_, col) => {
+        const lateral = (col - 1) * .92 + Math.sin(row * 1.9 + col) * .09;
+        const position = point.clone().addScaledVector(across, lateral);
+        const width = .78 + Math.sin(row * 1.3 + col) * .1;
+        const depth = .64 + Math.cos(row * .8 + col) * .08;
+        return {
+          x: position.x,
+          z: position.z,
+          y: terrainHeight(position.x, position.z) + .055,
+          width,
+          depth,
+          turn: heading + Math.sin(row * 1.7 + col) * .035,
+          tone: (row + col * 2) % 4
+        };
+      });
+    }).flat();
   }, []);
-  return <group>{stones.map((stone, index) => <mesh key={index} position={[stone.x, -1.105, stone.z]} rotation={[-Math.PI / 2, 0, stone.turn]} receiveShadow castShadow>
+  return <group>{stones.map((stone, index) => <mesh key={index}
+    position={[stone.x, stone.y, stone.z]}
+    rotation={[-Math.PI / 2, 0, stone.turn]}
+    receiveShadow castShadow>
     <boxGeometry args={[stone.width, stone.depth, .12]} />
-    <meshStandardMaterial color={index % 4 === 0 ? "#9b8467" : "#806f59"} roughness={1} />
+    <meshStandardMaterial color={stone.tone === 0 ? "#9b8467" : stone.tone === 2 ? "#927b60" : "#806f59"} roughness={1} />
   </mesh>)}</group>;
 }
 
