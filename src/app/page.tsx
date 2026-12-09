@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { ArrowDown, ArrowUpRight, Compass, Volume2 } from "lucide-react";
+import { ArrowDown, ArrowUpRight, Compass, Sparkles } from "lucide-react";
 import { useState } from "react";
 
 const Experience = dynamic(() => import("@/components/Experience"), {
@@ -10,7 +10,6 @@ const Experience = dynamic(() => import("@/components/Experience"), {
 });
 
 export default function Home() {
-  const [soundOn, setSoundOn] = useState(false);
   const [entered, setEntered] = useState(false);
 
   return <main className="site-shell relative min-h-screen">
@@ -26,9 +25,7 @@ export default function Home() {
         <a className="transition hover:text-[#e87522]" href="#world">The World</a>
         <a className="transition hover:text-[#e87522]" href="https://github.com/powaromkar691-del">GitHub ↗</a>
       </nav>
-      <button onClick={() => setSoundOn(!soundOn)} aria-label={soundOn ? "Mute ambience" : "Enable ambience"} className="glass flex items-center gap-2 rounded-full px-4 py-2 text-[10px] uppercase tracking-[.16em] text-[#e9ddc7]">
-        <Volume2 size={14} /> {soundOn ? "Sound on" : "Sound off"}
-      </button>
+      <span className="glass flex items-center gap-2 rounded-full px-4 py-2 text-[10px] uppercase tracking-[.16em] text-[#e9ddc7]"><Sparkles size={14} /> 3D preview</span>
     </header>
 
     <section className="relative z-10 flex min-h-[calc(100svh-88px)] flex-col justify-end px-6 pb-14 pt-20 md:px-16 md:pb-16 lg:px-24">
