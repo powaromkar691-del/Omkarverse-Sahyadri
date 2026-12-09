@@ -267,6 +267,7 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
   const speed = useRef(0);
   const verticalVelocity = useRef(-1.2);
   const grounded = useRef(false);
+  const stuckDuration = useRef(0);
   const heading = useRef(0);
   const lastSafe = useRef({ x: 0, z: 2, heading: 0 });
   const physicsBody = useRef<RapierRigidBody>(null);
@@ -309,7 +310,11 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
   useFrame((state, delta) => {
     if (!root.current) return;
     const dt = Math.min(delta, .033);
-    const desiredSpeed = controls.stop ? 0 : controls.forward ? (controls.gallop ? 8.2 : 3.4) : controls.back ? -1.5 : 0;
+    const probeX = Math.sin(heading.current);
+    const probeZ = -Math.cos(heading.current);
+    const gradeAhead = (terrainHeight(root.current.position.x + probeX * 1.25, root.current.position.z + probeZ * 1.25) - terrainHeight(root.current.position.x, root.current.position.z)) / 1.25;
+    const slopeSpeedFactor = THREE.MathUtils.clamp(1 - Math.max(0, gradeAhead) * 1.35 - Math.max(0, -gradeAhead) * .3, .58, 1);
+    const desiredSpeed = controls.stop ? 0 : controls.forward ? (controls.gallop ? 8.2 : 3.4) * slopeSpeedFactor : controls.back ? -1.5 * slopeSpeedFactor : 0;
     const acceleration = controls.stop ? 10 : desiredSpeed === 0 ? 3.6 : 2.4;
     speed.current = THREE.MathUtils.damp(speed.current, desiredSpeed, acceleration, dt);
 
@@ -377,6 +382,24 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
     }
 
     const travelDistance = Math.hypot(root.current.position.x - previousX, root.current.position.z - previousZ);
+    const attemptedMovement = Math.hypot(desiredX, desiredZ) > .025;
+    if (attemptedMovement && travelDistance < .012 && collided) {
+      stuckDuration.current += dt;
+      if (stuckDuration.current > 1.6) {
+        const safe = lastSafe.current;
+        const safeY = terrainHeight(safe.x, safe.z) + .18;
+        root.current.position.set(safe.x, safeY, safe.z);
+        root.current.rotation.set(0, safe.heading, 0);
+        body?.setNextKinematicTranslation({ x: safe.x, y: safeY, z: safe.z });
+        heading.current = safe.heading;
+        speed.current = 0;
+        verticalVelocity.current = 0;
+        grounded.current = true;
+        stuckDuration.current = 0;
+      }
+    } else {
+      stuckDuration.current = 0;
+    }
     const gaitFrequency = controls.gallop ? 8.2 : 5.1;
     gaitPhase.current += travelDistance * gaitFrequency * (speed.current < 0 ? -1 : 1);
     const moving = Math.abs(speed.current) > .38;
