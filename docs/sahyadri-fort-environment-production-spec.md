@@ -17,7 +17,9 @@ Chhatrapati Shivaji Maharaj renovated Raigad and made it the Maratha capital in 
 The approach should be the first recognizable Raigad landmark, not two generic fantasy towers framing an arbitrary gate.
 
 Research and model:
-- The actual approach route, stair/terrain relationship and gateway massing from multiple independent visual references.
+- The approach route, stair/terrain relationship and gateway massing from multiple independent visual references.
+- The two unequal flanking bastions. A Maharashtra government publication describes them as approximately 75 feet and 65 feet high; preserve the unequal relationship in the art direction, but do not convert those figures into runtime dimensions without a documented scale basis.
+- Lotus carvings on both sides of the entrance, and defensive openings described in the same government publication. The current procedural relief is an interpretive placeholder, not a measured carving reproduction.
 - The deep-set defensive threshold and the relationship between the gate and adjoining fortification.
 - Stone surface variation, weathering, water runoff and vegetation based on observed site conditions.
 - The transition from exposed approach to the interior plateau.
