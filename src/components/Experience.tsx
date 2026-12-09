@@ -1237,7 +1237,7 @@ function EntranceBastions() {
 }
 
 
-function BasaltBlockwork({ side, run }: { side: number; run: number }) {
+function BasaltBlockwork({ side, run, face }: { side: number; run: number; face: "outer" | "inner" }) {
   const blocks = useMemo(() => {
     const geometry = new THREE.BoxGeometry(.18, .285, .535);
     const material = new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: .96, metalness: 0 });
@@ -1253,7 +1253,8 @@ function BasaltBlockwork({ side, run }: { side: number; run: number }) {
         const stagger = row % 2 ? .27 : 0;
         const z = -1.91 + column * .54 + stagger + Math.sin(seed * .7) * .025;
         const y = .17 + row * .305 + Math.cos(seed * .43) * .018;
-        const x = side * (.385 + Math.sin(seed * .31) * .012);
+        const faceDirection = face === "outer" ? side : -side;
+        const x = faceDirection * (.385 + Math.sin(seed * .31) * .012);
         dummy.position.set(x, y, z);
         dummy.rotation.set(0, Math.sin(seed * .21) * .018, Math.cos(seed * .37) * .012);
         dummy.scale.set(1 + Math.sin(seed) * .035, .94 + Math.cos(seed * .8) * .07, .96 + Math.sin(seed * .4) * .06);
@@ -1268,7 +1269,7 @@ function BasaltBlockwork({ side, run }: { side: number; run: number }) {
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     return mesh;
-  }, [side, run]);
+  }, [side, run, face]);
   return <primitive object={blocks} />;
 }
 
@@ -1281,7 +1282,14 @@ function RampartWalls() {
           <boxGeometry args={[RAMPART_CORRIDOR.wallBayThickness, RAMPART_CORRIDOR.wallBayHeight, RAMPART_CORRIDOR.wallBayLength]} />
           <meshStandardMaterial color="#554938" roughness={1} />
         </mesh>
-        <BasaltBlockwork side={side} run={run} />
+        {/* Both faces receive staggered basalt courses; the core remains a solid wall. */}
+        <BasaltBlockwork side={side} run={run} face="outer" />
+        <BasaltBlockwork side={side} run={run} face="inner" />
+        {/* Larger end stones bind adjacent bays and visually soften their joints. */}
+        {[-1, 1].map((end) => <mesh key={end} position={[0, .84, end * 2.01]} castShadow receiveShadow>
+          <boxGeometry args={[.86, 1.7, .34]} />
+          <meshStandardMaterial color={end * side > 0 ? "#806b52" : "#927858"} roughness={.99} />
+        </mesh>)}
         <mesh position={[0, 1.68, 0]} castShadow>
           <boxGeometry args={[.98, .17, 4.3]} />
           <meshStandardMaterial color="#a18a6c" roughness={.98} />
