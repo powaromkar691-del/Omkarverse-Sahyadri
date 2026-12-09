@@ -1437,11 +1437,19 @@ function FollowCamera({ target, galloping, orbit, zoom }: { target: React.RefObj
     // the paired bastions and gateway crown to enter the frame together.
     const gateDistance = Math.hypot(p.x - MAHA_DARWAJA_APPROACH.gatePosition[0], p.z - MAHA_DARWAJA_APPROACH.gatePosition[2]);
     const revealBlend = 1 - THREE.MathUtils.smoothstep(gateDistance, 5.5, 15.5);
+    // The final lookout has its own gentle arrival composition. The camera
+    // eases wider and slightly higher as the rider approaches the horizon.
+    const horizonDistance = Math.hypot(p.x + 5.1, p.z - 50);
+    const horizonBlend = 1 - THREE.MathUtils.smoothstep(horizonDistance, 4.5, 17);
     const baseDistance = (galloping ? 9.1 : 7.35) * zoom;
-    const desiredDistance = THREE.MathUtils.clamp(baseDistance + revealBlend * 1.8 * zoom, 4.4, 13.5);
-    cameraDistance.current = THREE.MathUtils.damp(cameraDistance.current, desiredDistance, 2.7, dt);
-    const desiredHeight = (galloping ? 4.35 : 3.85) + revealBlend * .58;
-    cameraHeight.current = THREE.MathUtils.damp(cameraHeight.current, desiredHeight, 2.1, dt);
+    const desiredDistance = THREE.MathUtils.clamp(
+      baseDistance + revealBlend * 1.8 * zoom + horizonBlend * 2.35 * zoom,
+      4.4,
+      15.2
+    );
+    cameraDistance.current = THREE.MathUtils.damp(cameraDistance.current, desiredDistance, 2.25, dt);
+    const desiredHeight = (galloping ? 4.35 : 3.85) + revealBlend * .58 + horizonBlend * .72;
+    cameraHeight.current = THREE.MathUtils.damp(cameraHeight.current, desiredHeight, 1.9, dt);
 
     const cameraYaw = yaw + orbit.x;
     const behindX = -Math.sin(cameraYaw) * cameraDistance.current;
@@ -1526,6 +1534,10 @@ function FollowCamera({ target, galloping, orbit, zoom }: { target: React.RefObj
         MAHA_DARWAJA_APPROACH.gatePosition[2]
       );
       lookTarget.lerp(gateLook, revealBlend * .34);
+    }
+    if (horizonBlend > .001) {
+      const horizonLook = new THREE.Vector3(-5.1, terrainHeight(-5.1, 50) + 2.05, 47.35);
+      lookTarget.lerp(horizonLook, horizonBlend * .52);
     }
 
     if (!initialized.current) {
