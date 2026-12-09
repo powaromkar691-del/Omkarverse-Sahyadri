@@ -273,6 +273,41 @@ function EntranceBastions() {
 }
 
 
+function BasaltBlockwork({ side, run }: { side: number; run: number }) {
+  const blocks = useMemo(() => {
+    const geometry = new THREE.BoxGeometry(.18, .285, .535);
+    const material = new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: .96, metalness: 0 });
+    const rows = 5;
+    const columns = 8;
+    const mesh = new THREE.InstancedMesh(geometry, material, rows * columns);
+    const dummy = new THREE.Object3D();
+    const palette = ["#76634f", "#88735a", "#927b60", "#806b55", "#9a8265", "#6f604f"];
+    let index = 0;
+    for (let row = 0; row < rows; row++) {
+      for (let column = 0; column < columns; column++) {
+        const seed = row * 17 + column * 13 + run * 7 + side * 11;
+        const stagger = row % 2 ? .27 : 0;
+        const z = -1.91 + column * .54 + stagger + Math.sin(seed * .7) * .025;
+        const y = .17 + row * .305 + Math.cos(seed * .43) * .018;
+        const x = side * (.385 + Math.sin(seed * .31) * .012);
+        dummy.position.set(x, y, z);
+        dummy.rotation.set(0, Math.sin(seed * .21) * .018, Math.cos(seed * .37) * .012);
+        dummy.scale.set(1 + Math.sin(seed) * .035, .94 + Math.cos(seed * .8) * .07, .96 + Math.sin(seed * .4) * .06);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(index, dummy.matrix);
+        mesh.setColorAt(index, new THREE.Color(palette[Math.abs(seed) % palette.length]));
+        index++;
+      }
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    return mesh;
+  }, [side, run]);
+  return <primitive object={blocks} />;
+}
+
 function RampartWalls() {
   const wallRuns = [-11.2, -15.2, -19.2, -23.2];
   return <group>
@@ -280,11 +315,12 @@ function RampartWalls() {
       {wallRuns.map((z, run) => <group key={z} position={[side * 5.35, -1.16 + run * .035, z]}>
         <mesh position={[0, .82, 0]} castShadow receiveShadow>
           <boxGeometry args={[.72, 1.64, 4.12]} />
-          <meshStandardMaterial color={run % 2 ? "#806b52" : "#8c7559"} roughness={.98} />
+          <meshStandardMaterial color="#554938" roughness={1} />
         </mesh>
+        <BasaltBlockwork side={side} run={run} />
         <mesh position={[0, 1.68, 0]} castShadow>
-          <boxGeometry args={[.94, .16, 4.28]} />
-          <meshStandardMaterial color="#b0926d" roughness={.96} />
+          <boxGeometry args={[.98, .17, 4.3]} />
+          <meshStandardMaterial color="#a18a6c" roughness={.98} />
         </mesh>
         {[-1.72, -.58, .58, 1.72].map((zOffset, i) => <mesh key={zOffset} position={[0, 1.94, zOffset]} castShadow>
           <boxGeometry args={[.9, .42, .58]} />
@@ -298,6 +334,7 @@ function RampartWalls() {
     </group>)}
   </group>;
 }
+
 
 function StoneSteps() {
   return <group>
