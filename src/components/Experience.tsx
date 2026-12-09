@@ -30,15 +30,37 @@ function Flag({ position, scale = 1 }: { position: [number, number, number]; sca
 }
 
 function Gate() {
+  const voussoirs = Array.from({ length:  9 }, (_, i) => i);
   return <group position={[0, -1.12, -7]}>
-    <mesh position={[-1.45, 1.25, 0]} castShadow><boxGeometry args={[.55, 2.9, .9]} /><meshStandardMaterial color="#806348" roughness={.96} /></mesh>
-    <mesh position={[1.45, 1.25, 0]} castShadow><boxGeometry args={[.55, 2.9, .9]} /><meshStandardMaterial color="#806348" roughness={.96} /></mesh>
-    <mesh position={[0, 2.65, 0]} castShadow><boxGeometry args={[3.5, .55, 1.1]} /><meshStandardMaterial color="#9b7955" roughness={.96} /></mesh>
-    <mesh position={[0, 1.22, -.08]}><boxGeometry args={[2.28, 2.35, .12]} /><meshStandardMaterial color="#211c17" roughness={1} /></mesh>
-    <mesh position={[0, 2.98, 0]}><boxGeometry args={[3.8, .14, 1.2]} /><meshStandardMaterial color="#b58a60" roughness={.9} /></mesh>
-    {[-1.45, 1.45].map((x) => <mesh key={x} position={[x, 2.9, .1]}><boxGeometry args={[.8, .16, 1.1]} /><meshStandardMaterial color="#b58a60" /></mesh>)}
-    <Flag position={[-1.7, 2.8, .4]} scale={.75} />
-    <Flag position={[1.7, 2.8, .4]} scale={.75} />
+    {/* Deep-set gateway and heavy timber doors */}
+    <mesh position={[0, 1.34, -.12]}><boxGeometry args={[2.38, 2.55, .18]} /><meshStandardMaterial color="#211c17" roughness={1} /></mesh>
+    {[-1, 1].map((side) => <group key={side} position={[side * 1.48, 1.28, .12]}>
+      {Array.from({ length: 5 }, (_, row) => <mesh key={row} position={[0, row * .55 - 1.1, 0]} castShadow receiveShadow>
+        <boxGeometry args={[.58, .52, .92]} /><meshStandardMaterial color={row % 2 ? "#806348" : "#927353"} roughness={.96} />
+      </mesh>)}
+      <mesh position={[0, 0, .52]}><boxGeometry args={[.07, 2.65, .06]} /><meshStandardMaterial color="#b58a60" roughness={.9} /></mesh>
+    </group>)}
+    {voussoirs.map((i) => {
+      const angle = Math.PI - (i / 8) * Math.PI;
+      const x = Math.cos(angle) * 1.48;
+      const y = 2.55 + Math.sin(angle) * 1.05;
+      return <mesh key={i} position={[x, y, .12]} rotation={[0, 0, angle - Math.PI / 2]} castShadow receiveShadow>
+        <boxGeometry args={[.58, .52, .98]} /><meshStandardMaterial color={i % 2 ? "#a18461" : "#8d7050"} roughness={.96} />
+      </mesh>;
+    })}
+    <mesh position={[0, .98, .02]}><boxGeometry args={[2.48, 1.92, .12]} /><meshStandardMaterial color="#493326" roughness={.94} /></mesh>
+    {Array.from({ length: 8 }, (_, i) => <mesh key={i} position={[-1.05 + i * .3, .98, .11]} castShadow>
+      <boxGeometry args={[.27, 1.82, .08]} /><meshStandardMaterial color={i % 2 ? "#503522" : "#60432a"} roughness={.88} />
+    </mesh>)}
+    {[.18, 1.72].map((y) => <mesh key={y} position={[0, y, .17]}><boxGeometry args={[2.38, .12, .12]} /><meshStandardMaterial color="#9b7548" roughness={.8} /></mesh>)}
+    {[-.82, -.42, 0, .42, .82].map((x) => <mesh key={x} position={[x, 1.02, .2]}><sphereGeometry args={[.045, 8, 8]} /><meshStandardMaterial color="#c7a15b" metalness={.55} roughness={.35} /></mesh>)}
+    <mesh position={[0, 2.92, 0]} castShadow><boxGeometry args={[3.9, .34, 1.25]} /><meshStandardMaterial color="#a18461" roughness={.96} /></mesh>
+    <mesh position={[0, 3.15, 0]} castShadow><boxGeometry args={[4.15, .14, 1.35]} /><meshStandardMaterial color="#b58a60" roughness={.9} /></mesh>
+    {[-1.65, -1.1, -.55, 0, .55, 1.1, 1.65].map((x, i) => <mesh key={x} position={[x, 3.34, .05]} castShadow>
+      <boxGeometry args={[.42, .28, 1.05]} /><meshStandardMaterial color={i % 2 ? "#8d7050" : "#a18461"} roughness={.96} />
+    </mesh>)}
+    <Flag position={[-1.7, 3.35, .4]} scale={.75} />
+    <Flag position={[1.7, 3.35, .4]} scale={.75} />
   </group>;
 }
 
