@@ -1,159 +1,137 @@
-# Sahyadri Fort Environment Production Specification
+# Raigad Fort Environment Production Specification
 
-Status: environment art direction and technical handoff. This is a fictionalized, research-informed world brief, not a claim that the current scene reconstructs Raigad or any other fort accurately.
+Status: research-led art and engineering brief. The current 3D scene is a fictionalized gameplay prototype, not a surveyed reconstruction or historically accurate site plan.
 
-## 1. Design intent
+## 1. Creative and historical scope
 
-Build a coherent, explorable Sahyadri hill-fort environment that feels materially grounded: weathered Deccan basalt, laterite and dressed stone where justified by references, timber gate elements, exposed rock, monsoon-shaped terrain, sparse hardy vegetation and strong atmospheric depth.
+Raigad Fort is the defining historical setting of OMKARVERSE. The world should communicate the specific topography, defensive approach, royal precinct and surviving landmarks of Raigad—not a generic hill fort with interchangeable towers.
 
-The entrance should communicate a defensible hill-fort threshold without becoming a generic European castle. Avoid pointed Gothic arches, crenellations copied from unrelated regions, decorative fantasy turrets and ornamental details unsupported by the chosen reference set.
+Chhatrapati Shivaji Maharaj renovated Raigad and made it the Maratha capital in 1674. The fort is associated with the Maha Darwaja, Raj Darbar and Nagarkhana Darwaja, Gangasagar Lake, Hirkani Buruj, Jagadishwar Temple, Bazarpet, Palki Darwaja, Meena Darwaja and other documented structures. The Government of India has recorded ASI conservation work at several of these structures. See the source register at `docs/research/raigad-reference-register.md`.
 
-The scene remains an artistic composition. If a specific fort is named in public-facing copy, distinguish researched motifs from invented layout and clearly state that the scene is inspired by, not an exact reconstruction of, that site.
+**Accuracy rule:** do not invent a precise historical map, dimensions, construction phases, material specification, decorative program or sightline. Use primary/official documentation and measured visual references where available. Clearly label composite, reconstructed or invented areas as artistic interpretation.
 
-## 2. Reference research and evidence control
+## 2. Raigad-specific environment priorities
 
-Before modeling a site-specific feature:
-1. Select a primary reference location and record why it is relevant.
-2. Gather multiple independent views: ground-level approach, gateway, wall profile, bastion, parapet, masonry close-up and terrain context.
-3. Prefer archaeological, conservation, museum, government tourism or scholarly sources for factual architectural claims.
-4. Record the source URL, publisher, access date, image rights and the feature supported by each reference.
-5. Separate observed facts from artistic interpretation in the asset notes.
-6. Do not infer a fort's original appearance from modern restoration, tourism decoration or a single photograph.
-7. Do not reproduce protected contemporary photographs or scans as textures without permission.
+### A. Maha Darwaja approach — first hero environment
 
-Create `docs/research/fort-reference-register.md` when the selected fort and sources are confirmed. No unverified dimensions or historical construction claims should enter the scene.
+The approach should be the first recognizable Raigad landmark, not two generic fantasy towers framing an arbitrary gate.
 
-## 3. Architectural kit
+Research and model:
+- The actual approach route, stair/terrain relationship and gateway massing from multiple independent visual references.
+- The deep-set defensive threshold and the relationship between the gate and adjoining fortification.
+- Stone surface variation, weathering, water runoff and vegetation based on observed site conditions.
+- The transition from exposed approach to the interior plateau.
 
-Build modular, reusable pieces with consistent pivots and texel density.
+Do not assume a particular arch profile, door leaf arrangement, tower count, dimensions or ornament until verified by references. Keep the current procedural gateway explicitly marked as a greybox until this work is done.
 
-### Gateway
-- Deep-set opening with a clear wall thickness and readable passage depth.
-- Heavy timber door leaves with restrained iron straps, hinges, ring hardware and believable joinery.
-- Stone jambs, lintel/arch treatment and threshold stones derived from selected references.
-- Wear concentrated at touch points, edges, runoff channels and exposed corners.
-- Avoid perfectly uniform blocks, excessive bevels or decorative metalwork without reference support.
+### B. Raj Darbar and Nagarkhana Darwaja
 
-### Ramparts and parapets
-- Wall sections with straight, corner, return, end-cap and stair/ramp variants.
-- Parapet profile and openings must be selected from references, not guessed from a generic castle kit.
-- Use a believable wall thickness and visible top surface where the player can approach it.
-- Break long silhouettes with terrain integration, changes in wall direction and occasional bastion massing.
-- Keep collision geometry simpler than render geometry.
+Treat the court, throne platform and Nagarkhana entrance as a distinct spatial composition. The official Raigad district description states that the throne faces the Nagarkhana Darwaja and describes the court's acoustic arrangement.
 
-### Bastions
-- Use a small set of modular curved and polygonal footprint options.
-- Establish credible mass and wall thickness before adding surface detail.
-- Include accessible top surfaces only where the level design supports them.
-- Do not add cannon ports, weapons or historical fittings as decoration unless the specific reference justifies them.
+For the interactive scene:
+- Preserve the court-to-doorway axis only when a reliable plan or visual reference supports the chosen layout.
+- Distinguish surviving remains, modern replicas and interpretive reconstruction in asset notes.
+- Do not fabricate throne dimensions, hall roof form, column count or acoustic measurements.
+- Any sound-propagation effect is a stylized experience unless acoustically measured.
 
-### Stairs, paths and thresholds
-- Use irregular stone steps with consistent walkable tread dimensions.
-- Keep slope changes gradual enough for the horse controller.
-- Build landings at turns and gateways.
-- Provide a clear visual route with subtle material/lighting cues rather than invisible barriers.
-- Ensure every visible path is either traversable or visibly blocked.
+### C. Gangasagar Lake
 
-## 4. Material language
+Represent the documented artificial lake as a meaningful water landmark within the fort environment.
+- Verify its outline, embankment, nearby paths and relationship to surrounding structures from references.
+- Do not infer historic water levels, exact depth or original engineering details without evidence.
+- Use restrained water reflections and shoreline detail; keep collision and horse navigation separate from visual water.
 
-### Basalt and stone
-- Use layered PBR materials: base color, normal and packed ambient-occlusion/roughness/metallic where useful.
-- Basalt should read as dense, dark volcanic stone with broad value variation, not black plastic.
-- Use vertex color or a small set of tileable materials to vary tone without creating one material per block.
-- Break repetition with edge wear, subtle chips, runoff streaks, lichen and restrained moss in damp/shaded locations.
-- Avoid noisy high-frequency normal maps that shimmer at distance.
+### D. Hirkani Buruj and cliff edge
 
-### Timber and metal
-- Timber grain should follow the structural direction of each beam or door plank.
-- Iron should be dark and rough, with limited highlights; brass-like accents should be rare and intentional.
-- Hardware must have plausible attachment points and scale.
+Hirkani Buruj is documented as a bastion built over a steep cliff. Its defining visual relationship is the defensive structure and dramatic escarpment—not a generic round tower placed on flat ground.
+- Research the cliff profile, bastion footprint and surrounding terrain from multiple views.
+- Establish robust edge barriers and safe gameplay boundaries without falsifying the real site's geometry.
+- Do not add unverified cannon ports, parapet details or defensive equipment.
 
-### Ground and terrain
-- Distinguish exposed rock, compacted earth, worn stone paving, leaf litter and damp patches.
-- Use terrain blending or decals sparingly; avoid obvious texture tiling.
-- Keep a stable walkable surface beneath the horse's capsule and ensure the collision surface matches the visible terrain closely.
+### E. Additional documented precincts
 
-## 5. Terrain and vegetation
+Use the following as later research and environment milestones:
+- Palki Darwaja
+- Meena Darwaja
+- Bazarpet
+- Jagadishwar Temple
+- Chhatrapati Shivaji Maharaj Samadhi area
+- Ashtapradhanwada
+- Raj Bhawan / royal residential precinct
+- Hathi tank walls
+- Takmak Tok
 
-The landscape should feel like a high, rocky Sahyadri ridge rather than a flat arena surrounded by repeated cones.
+The ASI conservation list is evidence that these structures/areas are recognized conservation subjects; it is not by itself a complete architectural drawing or proof of their original appearance.
 
-- Establish a readable ridge line, saddles, cliff faces and distant valley layers.
-- Use large-scale terrain forms first; add medium rock clusters and only then small debris.
-- Build cliff silhouettes from authored meshes or controlled procedural geometry with non-repeating profiles.
-- Vegetation should be clustered by plausible micro-environments: exposed ridge, shallow soil, sheltered wall base and wetter crevice.
-- Use a limited species palette and reference local flora before adding identifiable species.
-- Trees and shrubs must not obscure navigation, collide unfairly with the horse or intersect fort masonry.
-- Distant mountains can use low-cost silhouette meshes and atmospheric haze.
+## 3. Reference and evidence workflow
 
-## 6. World layout and player readability
+For each modeled feature:
+1. Record the feature name and its location/context at Raigad.
+2. Collect at least three useful views where possible: approach, oblique, side/profile and detail.
+3. Prefer ASI, Ministry of Culture, Government of Maharashtra, district administration, conservation reports, archaeological publications and scholarly documentation.
+4. Record source URL, publisher, publication/access date, exact claim supported and image-use rights.
+5. Separate observed evidence, modern conservation/restoration, replica elements and artistic interpretation.
+6. Do not use tourism photographs as texture sources unless the license explicitly permits it.
+7. If sources disagree, preserve the disagreement in the register rather than silently choosing one.
+8. Do not publish invented dimensions or a precise site map.
 
-The entrance route should have:
-- A visible starting area with room to orient the horse.
-- A clear central approach to the gateway.
-- Sufficient turning radius before and after the gate.
-- Collision-free clearance for the horse, rider and camera.
-- Landmark silhouettes visible from the starting position.
-- A deliberate transition from entrance to the first project landmark.
+## 4. Material direction
 
-Do not place collision footprints by visual guess alone. Maintain one source of truth for obstacle transforms and radii, or derive both visual placement and collider placement from shared scene data. Verify that collision proxies match the rendered asset footprints.
+Use references from the actual site to establish stone color, block size, jointing, weathering and vegetation. Do not assign all fort masonry one generic dark-basalt shader.
 
-The current scene uses a mixture of visual prop positions and a manually maintained `WORLD_OBSTACLES` list. Before the world expands, consolidate those placements into typed world data so visual objects, Rapier colliders and camera-avoidance footprints cannot drift apart.
+- Build a small PBR material family with base color, normal and packed AO/roughness/metallic where useful.
+- Use vertex color and controlled variation to avoid obvious tiling.
+- Concentrate wear at exposed edges, thresholds, drainage paths and contact areas only where supported by reference.
+- Keep timber, metal fittings and decorative elements evidence-led; do not add ornamental hardware merely to make the gate look richer.
+- Avoid excessive moss, saturated green staining, black plastic-like stone or noisy normal maps.
 
-## 7. Geometry and performance budgets
+## 5. Terrain, pathways and traversal
 
-Initial targets for the entrance scene:
-- Gateway hero kit: 15k–35k triangles for the close LOD.
-- Each bastion: 8k–18k triangles for the close LOD.
-- Repeated wall segment: 1k–4k triangles depending on silhouette.
+Raigad's defining terrain context must be modeled as a coherent plateau, escarpment and approach system—not a flat arena ringed by cone-shaped mountains.
+
+- Build large landforms and cliff silhouettes before adding rocks and vegetation.
+- Establish the fort plateau and major drops using references; do not approximate the real site's topography from memory.
+- Distinguish exposed rock, compacted earth, worn stone paths, damp areas and vegetation pockets.
+- Keep visible paths consistent with walkable geometry.
+- Keep horse traversal as a clearly marked fictional route where it diverges from real visitor paths or documented access.
+- Avoid implying that the horse can traverse stairs, narrow passages or cliff-edge paths that are not safe or plausible.
+
+## 6. World data and physics
+
+Maintain one typed source of truth for world placements. Each landmark record should carry:
+- Stable ID and display name.
+- Position and rotation in the fictional runtime coordinate frame.
+- Render asset reference and scale.
+- Simplified Rapier collider definition.
+- Camera-avoidance footprint.
+- Interaction radius and route/visibility metadata.
+- Evidence status: `verified-reference`, `interpretive` or `fictional-portfolio`.
+
+Do not derive a real-world geographic coordinate or historical dimension from the current prototype's arbitrary coordinates. Keep fictional portfolio buildings (ProxyAI, Digital Gram and Interview Coach) clearly separated from real fort structures and label them as contemporary interpretive installations.
+
+## 7. Performance targets
+
+Initial targets only; validate in the actual runtime:
+- Maha Darwaja hero asset: 15k–35k triangles for close LOD.
+- Major bastion/cliff landmark: 8k–18k triangles close LOD.
+- Repeated wall module: 1k–4k triangles.
 - Medium rock cluster: 1k–5k triangles.
-- Distant ridge cluster: 500–2k triangles.
-- Prefer instancing for repeated stones, vegetation and props.
-- Use baked detail, trim sheets and vertex color instead of excessive unique meshes.
-- Provide reduced LODs for major structures and vegetation.
-- Avoid expensive transparent foliage and excessive real-time shadow casters.
+- Distant terrain/ridge cluster: 500–2k triangles.
+- Provide at least one lower LOD for hero architecture and distant vegetation.
+- Instance repeated rocks/vegetation where material and geometry allow.
+- Keep Rapier collision meshes simpler than render meshes.
+- Profile draw calls, triangles, texture counts and frame time on representative desktop and mobile devices.
 
-These are budgets to measure in the live scene, not fixed requirements. Profile draw calls, triangles, texture count and frame time on representative desktop and mobile devices before final approval.
+## 8. Delivery and acceptance
 
-## 8. Collision and interaction contract
+Each production environment asset must include:
+1. Blender source and optimized GLB.
+2. Shaded and wireframe views from multiple angles.
+3. Texture dimensions, color-space notes and material inventory.
+4. LOD and triangle-count report.
+5. Pivot, scale and coordinate convention.
+6. Collision proxy and traversal test.
+7. Reference register entries, provenance and license.
+8. Explicit distinction between surviving fabric, modern restoration, replica and fictional reconstruction.
 
-- Use simplified Rapier colliders independent of render mesh topology.
-- Walls and large rock faces should use stable fixed colliders; avoid high-poly trimesh collision where a cuboid, capsule or convex shape is sufficient.
-- Keep the horse route free of narrow snag points and abrupt invisible steps.
-- Validate ramps and stairs against the controller's slope and autostep settings.
-- Camera collision should use the same obstacle source of truth where practical.
-- Add recovery points before difficult transitions and test reset behavior from every route segment.
-- Project landmarks need a defined interaction radius and a visible prompt that works with keyboard, touch and gamepad.
-
-## 9. Lighting, weather and atmosphere
-
-- Use a coherent sun direction and one primary time-of-day mood for the entrance.
-- Let stone roughness and large-scale form carry the scene; do not compensate for weak geometry with extreme bloom.
-- Fog should separate foreground, middle distance and ridges without washing out the gateway.
-- Use dust and airborne particles sparingly; disable or reduce them on low-performance profiles.
-- Wind response should be subtle and consistent across flags and vegetation.
-- Keep lighting readable on the horse and rider, especially beneath the gateway.
-
-## 10. Production deliverables
-
-For each environment kit, deliver:
-1. Source Blender file and optimized GLB.
-2. Front/side/top wireframe and shaded previews.
-3. Texture maps with dimensions and color-space notes.
-4. LODs and triangle counts.
-5. Pivot/origin and modular snap dimensions.
-6. Collision proxy dimensions and a simple collision preview.
-7. Reference register, provenance and license.
-8. In-scene performance and navigation test results.
-
-## 11. Acceptance checklist
-
-- Architecture is consistent with the documented reference set or clearly labeled as fictionalized.
-- No unrelated regional architectural motifs have slipped into the design.
-- Stone, timber and metal read correctly at both close and riding distances.
-- Modules snap without visible gaps or z-fighting.
-- Terrain, render meshes and collision proxies align.
-- Horse and camera can traverse the intended route without snagging or clipping.
-- Distant LODs preserve the recognizable silhouette.
-- Performance is measured, not estimated from Blender viewport behavior.
-- All asset provenance and licenses are recorded.
-- No production asset is marked ready until the GLB is checked into the repository and passes the asset validator.
+Acceptance requires reference-backed silhouette and placement, correct scale in the mounted camera, no visible/collider mismatch, safe horse/camera traversal, mobile performance validation and documented asset rights. Do not mark an asset `ready` until its GLB exists in the repository and passes the asset validator.
