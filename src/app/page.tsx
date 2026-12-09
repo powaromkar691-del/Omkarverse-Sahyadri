@@ -22,8 +22,9 @@ export default function Home() {
         <span className="text-xs font-semibold tracking-[.24em] text-[#f4f0e8]">OMKARVERSE</span>
       </a>
       <nav className="hidden items-center gap-8 text-[11px] uppercase tracking-[.2em] text-[#e9ddc7]/75 md:flex">
-        <a className="transition hover:text-[#e87522]" href="#journey">The Journey</a>
-        <a className="transition hover:text-[#e87522]" href="#world">The World</a>
+        <a className="transition hover:text-[#e87522]" href="/journey">The Journey</a>
+        <a className="transition hover:text-[#e87522]" href="/projects">Projects</a>
+        <a className="transition hover:text-[#e87522]" href="/about">About</a>
         <a className="transition hover:text-[#e87522]" href="https://github.com/powaromkar691-del/Omkarverse-Sahyadri">GitHub ↗</a>
       </nav>
       <span className="glass rounded-full px-4 py-2 text-[10px] uppercase tracking-[.16em] text-[#e9ddc7]">Interactive world · Prototype</span>
@@ -40,14 +41,14 @@ export default function Home() {
           Rooted in heritage. Driven by curiosity. Built for the future.
           Ride into a living portfolio inspired by Maharashtra's forts, forests and spirit.
         </p>
-        <a href="#journey" className="enter-link self-start text-xs font-semibold uppercase tracking-[.16em]">
+        <a href="/projects" className="enter-link self-start text-xs font-semibold uppercase tracking-[.16em]">
           <Compass size={16} /> Begin the journey <ArrowUpRight size={15} />
         </a>
       </div>
       <div className="mt-14 flex items-center justify-between border-t border-[#e9ddc7]/20 pt-5 text-[9px] uppercase tracking-[.22em] text-[#e9ddc7]/55">
         <span>Sahyadri Range • Maharashtra, India</span>
         <span className="hidden md:block">A horseback portfolio experience</span>
-        <a href="#journey" className="flex items-center gap-2">Scroll to explore <ArrowDown size={13} /></a>
+        <a href="/journey" className="flex items-center gap-2">Explore the journey <ArrowDown size={13} /></a>
       </div>
     </section>
 
@@ -56,15 +57,15 @@ export default function Home() {
       <h2 className="display-title mt-5 max-w-3xl text-4xl leading-tight text-[#f4f0e8] md:text-6xl">A world built from <span className="text-[#d6a46a]">curiosity.</span></h2>
       <div className="mt-12 grid gap-5 md:grid-cols-3">
         {[
-          ["01", "The Strongholds", "Projects, experiments and ideas shaped into things that work."],
-          ["02", "The Workshop", "Engineering, tools and the craft of learning by building."],
-          ["03", "The Horizon", "The journey so far, the people and the possibilities ahead."]
-        ].map(([n, title, copy]) => <article key={n} className="glass group rounded-2xl p-7 transition duration-500 hover:-translate-y-1 hover:border-[#e87522]/50">
+          ["01", "The Strongholds", "Projects, experiments and ideas shaped into things that work.", "/projects"],
+          ["02", "The Workshop", "Engineering, tools and the craft of learning by building.", "/about"],
+          ["03", "The Horizon", "The journey so far, the people and the possibilities ahead.", "/journey"]
+        ].map(([n, title, copy, href]) => <a key={n} href={href} className="glass group block rounded-2xl p-7 transition duration-500 hover:-translate-y-1 hover:border-[#e87522]/50">
           <span className="font-display text-sm text-[#e87522]">{n}</span>
           <h3 className="mt-8 font-display text-2xl text-[#f4f0e8]">{title}</h3>
           <p className="mt-3 text-sm leading-6 text-[#e9ddc7]/65">{copy}</p>
           <div className="saffron-line mt-8 opacity-50 transition group-hover:opacity-100" />
-        </article>)}
+        </a>)}
       </div>
       <footer className="mt-20 flex flex-col justify-between gap-4 border-t border-[#e9ddc7]/15 pt-6 text-xs text-[#e9ddc7]/50 md:flex-row">
         <span>© {new Date().getFullYear()} OMKARVERSE: SAHYADRI</span>
@@ -84,7 +85,7 @@ export default function Home() {
         <p className="mt-6 text-sm leading-7 text-[#e9ddc7]/75">A local-first mobile assistant concept designed to help manage calls and messages when its user is unavailable. The portfolio case study will distinguish implemented functionality from planned capabilities.</p>
         <div className="mt-7 flex flex-wrap gap-2">{["Android", "Kotlin", "On-device AI", "Offline-first concept"].map((tag) => <span key={tag} className="rounded-full border border-[#e9ddc7]/15 px-3 py-1.5 text-[10px] text-[#e9ddc7]/70">{tag}</span>)}</div>
         <div className="mt-8 flex flex-wrap gap-3">
-          <a href="https://github.com/powaromkar691-del" target="_blank" rel="noreferrer" className="enter-link text-xs">GitHub profile <ArrowUpRight size={14} /></a>
+          <a href="/projects/proxyai" className="enter-link text-xs">Full case study <ArrowUpRight size={14} /></a>
           <button onClick={() => setProjectOpen(false)} className="rounded-full border border-white/15 px-5 py-3 text-xs text-[#e9ddc7]/70 hover:bg-white/5">Return to the trail</button>
         </div>
       </section>
