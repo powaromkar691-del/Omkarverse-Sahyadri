@@ -7,6 +7,12 @@ import * as THREE from "three";
 
 type Controls = { forward: boolean; back: boolean; left: boolean; right: boolean; gallop: boolean; stop: boolean };
 
+function terrainHeight(x: number, z: number) {
+  const edge = Math.min(1, Math.abs(x) / 8);
+  const rolling = Math.sin(x * .19) * .22 + Math.cos(z * .13) * .2 + Math.sin((x + z) * .11) * .12;
+  return Math.abs(x) < 2.7 ? -1.2 : -1.2 + rolling * edge;
+}
+
 function Ridge({ position, scale, color }: { position: [number, number, number]; scale: [number, number, number]; color: string }) {
   return <mesh position={position} scale={scale} castShadow receiveShadow>
     <coneGeometry args={[1, 1.8, 6]} />
@@ -70,7 +76,11 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
     root.current.position.z -= Math.cos(heading.current) * speed.current * dt;
     root.current.position.x = THREE.MathUtils.clamp(root.current.position.x, -13, 13);
     root.current.position.z = THREE.MathUtils.clamp(root.current.position.z, -30, 8);
-    root.current.position.y = -1.02 + (moving && Math.abs(speed.current) > .4 ? Math.abs(Math.sin(state.clock.elapsedTime * (controls.gallop ? 13 : 8))) * .055 : Math.sin(state.clock.elapsedTime * 2) * .018);
+    const gaitBounce = moving
+      ? Math.abs(Math.sin(state.clock.elapsedTime * (controls.gallop ? 13 : 8))) * .055
+      : Math.sin(state.clock.elapsedTime * 2) * .018;
+    const groundTarget = terrainHeight(root.current.position.x, root.current.position.z) + .18 + gaitBounce;
+    root.current.position.y = THREE.MathUtils.damp(root.current.position.y, groundTarget, 12, dt);
     legs.current.forEach((leg, i) => {
       if (leg) leg.rotation.x = moving ? Math.sin(state.clock.elapsedTime * (controls.gallop ? 13 : 8) + (i % 2) * Math.PI) * (controls.gallop ? .62 : .32) : Math.sin(state.clock.elapsedTime * 1.8 + i) * .025;
     });
@@ -122,10 +132,7 @@ function Terrain() {
     for (let i = 0; i < positions.count; i++) {
       const x = positions.getX(i);
       const z = positions.getZ(i);
-      const edge = Math.min(1, Math.abs(x) / 8);
-      const rolling = Math.sin(x * .19) * .22 + Math.cos(z * .13) * .2 + Math.sin((x + z) * .11) * .12;
-      const height = Math.abs(x) < 2.7 ? -1.2 : -1.2 + rolling * edge;
-      positions.setY(i, height);
+      positions.setY(i, terrainHeight(x, z));
     }
     positions.needsUpdate = true;
     geo.computeVertexNormals();
