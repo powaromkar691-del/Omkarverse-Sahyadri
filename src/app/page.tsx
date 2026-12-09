@@ -66,7 +66,7 @@ export default function Home() {
       <div className="mt-12 grid gap-5 md:grid-cols-3">
         {[
           ["01", "The Strongholds", "Projects, experiments and ideas shaped into things that work.", "/projects"],
-          ["02", "The Workshop", "Engineering, tools and the craft of learning by building.", "/about"],
+          ["02", "The Workshop", "Engineering, tools and the craft of learning by building.", "/engineering"],
           ["03", "The Horizon", "The journey so far, the people and the possibilities ahead.", "/journey"]
         ].map(([n, title, copy, href]) => <a key={n} href={href} className="glass group block rounded-2xl p-7 transition duration-500 hover:-translate-y-1 hover:border-[#e87522]/50">
           <span className="font-display text-sm text-[#e87522]">{n}</span>
