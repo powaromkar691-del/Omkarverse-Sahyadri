@@ -13,12 +13,12 @@ An immersive portfolio world inspired by the Sahyadri mountains, Maharashtra's f
 - Third-person follow camera
 - Keyboard riding controls: **W / A / S / D** or arrow keys to ride and steer, **Shift** to gallop, **Space** to brake, **R** to reset
 - Touch controls for mobile browsers, including hold-to-gallop and hold-to-stop
-- A first project landmark that opens the ProxyAI project information panel when approached; press **E** or use the on-screen interaction prompt
+- Three project strongholds for ProxyAI, Smart Village Management System and Interview Coach; ride close to a landmark and press **E** or use the on-screen prompt to open its case study
 - Dedicated Projects archive, individual case-study routes, About, Journey and Contact pages
 - Responsive mobile navigation, keyboard skip link and WebGL fallback message
 - Responsive landing page, keyboard-accessible project dialog and reduced-motion CSS handling
 
-The horse and architecture are currently procedural prototypes. They are not final production assets. The terrain is a generated mesh, not a surveyed or historically accurate landscape. Horse movement has basic world bounds but not terrain-following physics, robust collision handling, gamepad support or full animation rigs.
+The horse and architecture are currently procedural prototypes. They are not final production assets. The terrain is a generated mesh, not a surveyed or historically accurate landscape. Horse movement now samples the procedural terrain height and smoothly adjusts the rider's vertical position. This is basic height-following, not a full physics simulation; robust collision handling, gamepad support and full animation rigs remain future work.
 
 ## Run locally
 
