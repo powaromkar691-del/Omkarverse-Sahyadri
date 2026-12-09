@@ -137,3 +137,8 @@ Each production environment asset must include:
 8. Explicit distinction between surviving fabric, modern restoration, replica and fictional reconstruction.
 
 Acceptance requires reference-backed silhouette and placement, correct scale in the mounted camera, no visible/collider mismatch, safe horse/camera traversal, mobile performance validation and documented asset rights. Do not mark an asset `ready` until its GLB exists in the repository and passes the asset validator.
+
+
+### Maha Darwaja approach route — current greybox
+
+The runtime path now uses a curved Catmull–Rom riding line with two bends before the gateway reveal. This is an interpretive navigation prototype informed by published descriptions of blind/semicircular approaches; it is not a surveyed reconstruction of the historic track. Do not label the runtime spline as the original historic alignment. Future replacement requires a georeferenced site plan, measured survey or conservation documentation. Keep the horse route, camera sightline, path paving and obstacle clearance aligned when that evidence becomes available.
