@@ -463,8 +463,8 @@ function Horse({ controls, onNear, onZone, root }: { controls: Controls; onNear:
   const { world } = useRapier();
   const characterController = useRef<ReturnType<typeof world.createCharacterController> | null>(null);
   const [near, setNear] = useState<string | null>(null);
-  const [soundZone, setSoundZone] = useState<SoundZone>("mountain");
-  const soundZone = useRef<SoundZone>("mountain");
+  const [soundZone, setSoundZone] = useState<SoundZone>("forest");
+  const soundZone = useRef<SoundZone>("forest");
   const [horseAnimation, setHorseAnimation] = useState("Idle");
 
   useEffect(() => {
