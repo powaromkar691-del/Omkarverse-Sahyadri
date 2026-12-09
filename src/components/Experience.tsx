@@ -530,7 +530,7 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
   </>;
 }
 
-function FollowCamera({ target, galloping }: { target: React.RefObject<THREE.Group | null>; galloping: boolean }) {
+function FollowCamera({ target, galloping, orbit, zoom }: { target: React.RefObject<THREE.Group | null>; galloping: boolean; orbit: { x: number; y: number }; zoom: number }) {
   const desiredPosition = useMemo(() => new THREE.Vector3(), []);
   const lookTarget = useMemo(() => new THREE.Vector3(), []);
   const smoothedLook = useMemo(() => new THREE.Vector3(), []);
@@ -547,15 +547,18 @@ function FollowCamera({ target, galloping }: { target: React.RefObject<THREE.Gro
 
     // Give the rider more breathing room at speed, then ease back to the
     // closer exploration framing when the horse slows down.
-    cameraDistance.current = THREE.MathUtils.damp(cameraDistance.current, galloping ? 8.4 : 7.2, 2.4, dt);
+    const desiredDistance = THREE.MathUtils.clamp((galloping ? 8.4 : 7.2) * zoom, 4.2, 12);
+    cameraDistance.current = THREE.MathUtils.damp(cameraDistance.current, desiredDistance, 3.2, dt);
     cameraHeight.current = THREE.MathUtils.damp(cameraHeight.current, galloping ? 3.9 : 3.5, 2.4, dt);
 
-    const behindX = -Math.sin(yaw) * cameraDistance.current;
-    const behindZ = Math.cos(yaw) * cameraDistance.current;
+    const cameraYaw = yaw + orbit.x;
+    const behindX = -Math.sin(cameraYaw) * cameraDistance.current;
+    const behindZ = Math.cos(cameraYaw) * cameraDistance.current;
+    const orbitHeight = Math.sin(orbit.y) * cameraDistance.current;
     const cameraX = p.x + behindX;
     const cameraZ = p.z + behindZ;
     const groundAtCamera = terrainHeight(cameraX, cameraZ);
-    const safeHeight = Math.max(p.y + cameraHeight.current, groundAtCamera + 1.9);
+    const safeHeight = Math.max(p.y + cameraHeight.current + orbitHeight, groundAtCamera + 1.9);
 
     desiredPosition.set(cameraX, safeHeight, cameraZ);
 
@@ -1148,13 +1151,17 @@ function World({ controls, onNear }: { controls: Controls; onNear: (slug: string
     <Flag position={[4, -1.2, -5]} scale={.8} />
     <StaticWorldColliders />
     <Horse root={horseRef} controls={controls} onNear={onNear} />
-    <FollowCamera target={horseRef} galloping={controls.gallop} />
+    <FollowCamera target={horseRef} galloping={controls.gallop} orbit={cameraOrbit} zoom={cameraZoom} />
     <Float speed={.35} rotationIntensity={.04} floatIntensity={.1}><mesh position={[-6, 3.5, -12]}><sphereGeometry args={[.8, 20, 16]} /><meshBasicMaterial color="#d6a46a" transparent opacity={.1} /></mesh></Float>
     <Sparkles count={70} scale={[22, 7, 32]} size={1.1} speed={.16} color="#e8c38a" opacity={.42} />
   </>;
 }
 
 export default function Experience({ onProject }: { onProject: (slug: string) => void }) {
+  const [cameraOrbit, setCameraOrbit] = useState({ x: 0, y: .12 });
+  const [cameraZoom, setCameraZoom] = useState(1);
+  const cameraPointer = useRef<number | null>(null);
+  const cameraLast = useRef({ x: 0, y: 0 });
   const [keys, setKeys] = useState<Controls>({ forward: false, back: false, left: false, right: false, gallop: false, stop: false, moveX: 0, moveY: 0 });
   const [near, setNear] = useState<string | null>(null);
   const [joystickPoint, setJoystickPoint] = useState({ x: 0, y: 0 });
@@ -1209,8 +1216,32 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
       </Suspense>
     </Canvas>
     <AssetDiagnostics />
+    <div
+      className="pointer-events-auto absolute right-0 top-0 z-20 h-[58%] w-[42%] touch-none md:hidden"
+      aria-label="Drag to orbit camera"
+      onPointerDown={(event) => {
+        cameraPointer.current = event.pointerId;
+        cameraLast.current = { x: event.clientX, y: event.clientY };
+        event.currentTarget.setPointerCapture(event.pointerId);
+      }}
+      onPointerMove={(event) => {
+        if (cameraPointer.current !== event.pointerId) return;
+        const dx = event.clientX - cameraLast.current.x;
+        const dy = event.clientY - cameraLast.current.y;
+        cameraLast.current = { x: event.clientX, y: event.clientY };
+        setCameraOrbit((value) => ({ x: THREE.MathUtils.clamp(value.x - dx * .006, -1.15, 1.15), y: THREE.MathUtils.clamp(value.y + dy * .004, -.18, .72) }));
+      }}
+      onPointerUp={() => { cameraPointer.current = null; }}
+      onPointerCancel={() => { cameraPointer.current = null; }}
+      onLostPointerCapture={() => { cameraPointer.current = null; }}
+    />
     <div className="pointer-events-none absolute bottom-7 left-1/2 hidden -translate-x-1/2 items-center gap-5 rounded-full border border-[#e9ddc7]/20 bg-[#101915]/65 px-6 py-3 text-[9px] uppercase tracking-[.16em] text-[#e9ddc7]/75 backdrop-blur-xl md:flex">
       <span><b className="text-[#e87522]">W A S D</b> Ride</span><span><b className="text-[#e87522]">SHIFT</b> Gallop</span><span><b className="text-[#e87522]">SPACE</b> Stop</span><span><b className="text-[#e87522]">R</b> Reset</span><span><b className="text-[#e87522]">E</b> Interact</span>
+    </div>
+    <div className="pointer-events-none absolute left-1/2 top-4 z-30 flex -translate-x-1/2 items-center gap-2 md:hidden">
+      <button aria-label="Zoom camera out" onClick={() => setCameraZoom((value) => THREE.MathUtils.clamp(value + .12, .72, 1.55))} className="mobile-control">−</button>
+      <button aria-label="Reset camera view" onClick={() => { setCameraOrbit({ x: 0, y: .12 }); setCameraZoom(1); }} className="mobile-control mobile-control-wide">Camera</button>
+      <button aria-label="Zoom camera in" onClick={() => setCameraZoom((value) => THREE.MathUtils.clamp(value - .12, .72, 1.55))} className="mobile-control">+</button>
     </div>
     <div className="pointer-events-none absolute inset-x-0 bottom-4 z-30 flex items-end justify-between px-4 md:hidden">
       <div
