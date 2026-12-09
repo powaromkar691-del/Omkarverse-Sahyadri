@@ -54,9 +54,32 @@ type WorldLandmark = { id: string; x: number; z: number; radius: number; title: 
 // Keep render transforms and collision geometry derived from these records.
 // Heights preserve the documented 75:65 proportion as scene units.
  // They are not literal feet-to-meter conversions or surveyed dimensions.
+// Interpretive scene layout for the Maha Darwaja approach. The curved riding
+// line is a gameplay composition, not a claim about the fort's surveyed route.
+// Keep gateway, bastion, threshold, return-wall and paving placement together.
+const MAHA_DARWAJA_APPROACH = {
+  gatePosition: [0, -1.12, -7] as [number, number, number],
+  bastionCenterZ: -7.1,
+  returnWallZ: -8.38,
+  thresholdZ: -7.78,
+  stepStartZ: -8.05,
+  stepSpacing: .58,
+  stepCount: 7,
+  trailControlPoints: [
+    [0, 0, 2.8],
+    [-.45, 0, .9],
+    [-1.45, 0, -.9],
+    [-2.2, 0, -2.8],
+    [-2.25, 0, -4.15],
+    [-1.55, 0, -5.25],
+    [-.55, 0, -6.35],
+    [0, 0, -7.55]
+  ] as const
+} as const;
+
 const ENTRANCE_BASTIONS = [
-  { id: "west-bastion", x: -3.55, z: -7.1, radius: 1.48, height: 7.5 },
-  { id: "east-bastion", x: 3.55, z: -7.1, radius: 1.48, height: 6.5 }
+  { id: "west-bastion", x: -3.55, z: MAHA_DARWAJA_APPROACH.bastionCenterZ, radius: 1.48, height: 7.5 },
+  { id: "east-bastion", x: 3.55, z: MAHA_DARWAJA_APPROACH.bastionCenterZ, radius: 1.48, height: 6.5 }
 ] as const;
 
 const APPROACH_TREES = [
@@ -210,7 +233,7 @@ function Flag({ position, scale = 1 }: { position: [number, number, number]; sca
   </group>;
 }
 
-function Gate() {
+function Gate({ position }: { position: [number, number, number] }) {
   const archStones = useMemo(() => {
     const count = 13;
     return Array.from({ length: count }, (_, index) => {
@@ -238,7 +261,7 @@ function Gate() {
     });
   }, []);
   const archTones = ["#927858", "#a08766", "#806b52", "#9a8060", "#887253", "#a38a69"];
-  return <group position={[0, -1.12, -7]}>
+  return <group position={position}>
     {/* Deep-set gateway and heavy timber doors */}
     <mesh position={[0, 1.34, -.12]}><boxGeometry args={[2.38, 2.55, .18]} /><meshStandardMaterial color="#211c17" roughness={1} /></mesh>
     {[-1, 1].map((side) => <group key={side} position={[side * 1.48, 1.28, .12]}>
@@ -1078,16 +1101,12 @@ function StoneTrail() {
   const stones = useMemo(() => {
     // Interpretive riding line: a pair of blind bends keeps the gate out of
     // the direct approach sightline before the final reveal. Not a surveyed track.
-    const route = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, 0, 2.8),
-      new THREE.Vector3(-.45, 0, .9),
-      new THREE.Vector3(-1.45, 0, -.9),
-      new THREE.Vector3(-2.2, 0, -2.8),
-      new THREE.Vector3(-2.25, 0, -4.15),
-      new THREE.Vector3(-1.55, 0, -5.25),
-      new THREE.Vector3(-.55, 0, -6.35),
-      new THREE.Vector3(0, 0, -7.55)
-    ], false, "centripetal", .35);
+    const route = new THREE.CatmullRomCurve3(
+      MAHA_DARWAJA_APPROACH.trailControlPoints.map(([x, y, z]) => new THREE.Vector3(x, y, z)),
+      false,
+      "centripetal",
+      .35
+    );
     return Array.from({ length: 34 }, (_, row) => {
       const t = row / 33;
       const point = route.getPointAt(t);
@@ -1245,7 +1264,7 @@ function RampartWalls() {
 function BastionRampartReturns() {
   const tones = ["#806b52", "#927858", "#78634d", "#9a8060", "#887253"];
   return <group>
-    {[-1, 1].map((side) => <group key={side} position={[side * RAMPART_CORRIDOR.returnWallOffset, -1.16, -8.38]}>
+    {[-1, 1].map((side) => <group key={side} position={[side * RAMPART_CORRIDOR.returnWallOffset, -1.16, MAHA_DARWAJA_APPROACH.returnWallZ]}>
       {/* A short battered return overlaps both the tower flank and first curtain-wall bay. */}
       <mesh position={[0, .82, 0]} castShadow receiveShadow>
         <boxGeometry args={[1.18, 1.64, 2.52]} />
@@ -1274,8 +1293,8 @@ function BastionRampartReturns() {
 
 
 function StoneSteps() {
-  const courses = useMemo(() => Array.from({ length: 7 }, (_, i) => ({
-    z: -8.05 - i * .58,
+  const courses = useMemo(() => Array.from({ length: MAHA_DARWAJA_APPROACH.stepCount }, (_, i) => ({
+    z: MAHA_DARWAJA_APPROACH.stepStartZ - i * MAHA_DARWAJA_APPROACH.stepSpacing,
     y: -1.035 - i * .025,
     width: 4.35 - i * .035,
     tone: ["#968064", "#88745b", "#a18a6b", "#806d55"][i % 4],
@@ -1318,7 +1337,7 @@ function StoneSteps() {
       </mesh>
     </group>)}
     {/* A shallow threshold stone visually joins the last tread to the gate. */}
-    <mesh position={[0, -1.025, -7.78]} castShadow receiveShadow>
+    <mesh position={[0, -1.025, MAHA_DARWAJA_APPROACH.thresholdZ]} castShadow receiveShadow>
       <boxGeometry args={[2.7, .16, .42]} />
       <meshStandardMaterial color="#b09a79" roughness={.97} />
     </mesh>
@@ -1539,13 +1558,13 @@ function World({ controls, onNear, cameraOrbit, cameraZoom, profile }: { control
     <RampartWalls />
     <BastionRampartReturns />
     <StoneSteps />
-    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.17, -7]}><planeGeometry args={[4.8, 45]} /><meshStandardMaterial color="#8b7458" roughness={1} /></mesh>
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[MAHA_DARWAJA_APPROACH.gatePosition[0], -1.17, MAHA_DARWAJA_APPROACH.gatePosition[2]]}><planeGeometry args={[4.8, 45]} /><meshStandardMaterial color="#8b7458" roughness={1} /></mesh>
     <Ridge position={[-8, .2, -11]} scale={[5, 7, 4]} color="#314b3b" />
     <Ridge position={[-4, -.1, -17]} scale={[4, 5, 3]} color="#3c5541" />
     <Ridge position={[9, .2, -14]} scale={[6, 7.4, 4]} color="#2b4436" />
     <Ridge position={[13, -.2, -7]} scale={[4, 5.5, 3]} color="#3a5140" />
     <Ridge position={[-13, -.2, -5]} scale={[4, 5, 3]} color="#263e31" />
-    <AssetModel assetId="raigad-gateway"><Gate /></AssetModel>
+    <AssetModel assetId="raigad-gateway"><Gate position={MAHA_DARWAJA_APPROACH.gatePosition} /></AssetModel>
     {APPROACH_TREES.map((tree) => <SahyadriTree key={tree.x + ":" + tree.z} position={[tree.x, terrainHeight(tree.x, tree.z), tree.z]} scale={tree.scale} />)}
     {PROJECT_LANDMARKS.map((landmark) => <ProjectShrine key={landmark.id} position={[landmark.x, terrainHeight(landmark.x, landmark.z), landmark.z]} title={landmark.title} accent={landmark.accent} />)}
     <Flag position={[-4, -1.2, -5]} scale={.8} />
