@@ -1,3 +1,5 @@
+import { Float } from "@react-three/drei";
+
 function WadaWing({ position, rotation = 0 }: { position: [number, number, number]; rotation?: number }) {
   return <group position={position} rotation={[0, rotation, 0]}>
     <mesh position={[0, .88, -.48]} castShadow receiveShadow>
@@ -72,6 +74,31 @@ function WadaWing({ position, rotation = 0 }: { position: [number, number, numbe
   </group>;
 }
 
+function CourtyardRangoli() {
+  const petals = Array.from({ length: 8 }, (_, index) => index * Math.PI / 4);
+  return <group position={[2.45, .095, 2.25]} rotation={[-Math.PI / 2, 0, 0]}>
+    <mesh><ringGeometry args={[.92, .98, 48]} /><meshBasicMaterial color="#d9c7a5" side={2} /></mesh>
+    <mesh><ringGeometry args={[.62, .66, 48]} /><meshBasicMaterial color="#b97845" side={2} /></mesh>
+    <mesh><circleGeometry args={[.13, 24]} /><meshBasicMaterial color="#d7b56f" side={2} /></mesh>
+    {petals.map((angle, index) => <group key={index} rotation={[0, 0, angle]}>
+      <mesh position={[.4, 0, 0]}><circleGeometry args={[.18, 16]} /><meshBasicMaterial color={index % 2 ? "#e8dfca" : "#c68b57"} side={2} /></mesh>
+      <mesh position={[.77, 0, 0]}><circleGeometry args={[.075, 12]} /><meshBasicMaterial color="#d7b56f" side={2} /></mesh>
+    </group>)}
+  </group>;
+}
+
+function WadaLantern({ position }: { position: [number, number, number] }) {
+  return <Float speed={.65} rotationIntensity={.015} floatIntensity={.025}>
+    <group position={position}>
+      <mesh position={[0, .24, 0]}><boxGeometry args={[.32, .055, .32]} /><meshStandardMaterial color="#4b3528" metalness={.35} roughness={.65} /></mesh>
+      <mesh position={[0, 0, 0]}><boxGeometry args={[.24, .43, .24]} /><meshStandardMaterial color="#b77c42" emissive="#d58a3d" emissiveIntensity={.42} transparent opacity={.78} roughness={.32} /></mesh>
+      <mesh position={[0, -.24, 0]}><boxGeometry args={[.32, .055, .32]} /><meshStandardMaterial color="#4b3528" metalness={.35} roughness={.65} /></mesh>
+      <mesh position={[0, .34, 0]}><cylinderGeometry args={[.025, .025, .16, 8]} /><meshStandardMaterial color="#5c422d" metalness={.45} roughness={.6} /></mesh>
+      <pointLight position={[0, -.02, .08]} color="#ffbd70" intensity={.55} distance={3.8} decay={2} />
+    </group>
+  </Float>;
+}
+
 function CourtyardPaving() {
   const stones = Array.from({ length: 49 }, (_, index) => {
     const row = Math.floor(index / 7);
@@ -103,6 +130,9 @@ export function CulturalWada({ position = [14, -1.15, -35] }: { position?: [numb
     <WadaWing position={[-4.45, 0, 0]} rotation={-Math.PI / 2} />
     <WadaWing position={[4.45, 0, 0]} rotation={Math.PI / 2} />
     <CourtyardPaving />
+    <CourtyardRangoli />
+    <WadaLantern position={[-3.6, 2.2, 4.95]} />
+    <WadaLantern position={[3.6, 2.2, 4.95]} />
     {/* Tulsi Vrindavan is placed as a courtyard focal point, with restrained stone detailing. */}
     <group position={[0, .08, 0]}>
       <mesh position={[0, .18, 0]} castShadow receiveShadow><boxGeometry args={[1.35, .28, 1.35]} /><meshStandardMaterial color="#a58b68" roughness={.94} /></mesh>
