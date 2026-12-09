@@ -36,7 +36,7 @@ function Gate() {
   </group>;
 }
 
-function ProjectShrine({ onNear }: { onNear: (near: boolean) => void }) {
+function ProjectShrine() {
   return <group position={[4.4, -1.1, -15]}>
     <mesh position={[0, .65, 0]} castShadow><boxGeometry args={[3.2, 1.3, 2.5]} /><meshStandardMaterial color="#806348" roughness={.9} /></mesh>
     <mesh position={[0, 1.45, 0]}><boxGeometry args={[3.55, .22, 2.8]} /><meshStandardMaterial color="#b58a60" /></mesh>
@@ -47,12 +47,16 @@ function ProjectShrine({ onNear }: { onNear: (near: boolean) => void }) {
   </group>;
 }
 
-function Horse({ controls, onNear }: { controls: Controls; onNear: (near: boolean) => void }) {
-  const root = useRef<THREE.Group>(null);
+function Horse({ controls, onNear, root }: { controls: Controls; onNear: (near: boolean) => void; root: React.RefObject<THREE.Group | null> }) {
   const legs = useRef<THREE.Group[]>([]);
   const speed = useRef(0);
   const heading = useRef(0);
   const [near, setNear] = useState(false);
+  useEffect(() => {
+    const reset = () => { if (root.current) { root.current.position.set(0, -1.02, 2); root.current.rotation.set(0, 0, 0); speed.current = 0; heading.current = 0; } };
+    window.addEventListener("horse-reset", reset);
+    return () => window.removeEventListener("horse-reset", reset);
+  }, [root]);
   useFrame((state, delta) => {
     if (!root.current) return;
     const dt = Math.min(delta, .04);
@@ -117,10 +121,10 @@ function World({ controls, onNear }: { controls: Controls; onNear: (near: boolea
     <Ridge position={[13, -.2, -7]} scale={[4, 5.5, 3]} color="#3a5140" />
     <Ridge position={[-13, -.2, -5]} scale={[4, 5, 3]} color="#263e31" />
     <Gate />
-    <ProjectShrine onNear={onNear} />
+    <ProjectShrine />
     <Flag position={[-4, -1.2, -5]} scale={.8} />
     <Flag position={[4, -1.2, -5]} scale={.8} />
-    <group ref={horseRef}><Horse controls={controls} onNear={onNear} /></group>
+    <Horse root={horseRef} controls={controls} onNear={onNear} />
     <FollowCamera target={horseRef} />
     <Float speed={.35} rotationIntensity={.04} floatIntensity={.1}><mesh position={[-6, 3.5, -12]}><sphereGeometry args={[.8, 20, 16]} /><meshBasicMaterial color="#d6a46a" transparent opacity={.1} /></mesh></Float>
     <Sparkles count={70} scale={[22, 7, 32]} size={1.1} speed={.16} color="#e8c38a" opacity={.42} />
@@ -149,6 +153,16 @@ export default function Experience({ onProject }: { onProject: () => void }) {
     </Canvas>
     <div className="pointer-events-none absolute bottom-7 left-1/2 hidden -translate-x-1/2 items-center gap-5 rounded-full border border-[#e9ddc7]/20 bg-[#101915]/65 px-6 py-3 text-[9px] uppercase tracking-[.16em] text-[#e9ddc7]/75 backdrop-blur-xl md:flex">
       <span><b className="text-[#e87522]">W A S D</b> Ride</span><span><b className="text-[#e87522]">SHIFT</b> Gallop</span><span><b className="text-[#e87522]">SPACE</b> Stop</span><span><b className="text-[#e87522]">R</b> Reset</span><span><b className="text-[#e87522]">E</b> Interact</span>
+    </div>
+    <div className="absolute bottom-5 right-4 flex flex-col gap-2 md:hidden">
+      <div className="grid grid-cols-3 gap-2">
+        <span />
+        <button aria-label="Move forward" onPointerDown={() => setKeys((v) => ({ ...v, forward: true }))} onPointerUp={() => setKeys((v) => ({ ...v, forward: false }))} onPointerLeave={() => setKeys((v) => ({ ...v, forward: false }))} className="mobile-control">▲</button>
+        <span />
+        {(["a", "s", "d"] as const).map((key) => <button key={key} aria-label={key === "a" ? "Turn left" : key === "d" ? "Turn right" : "Move back"} onPointerDown={() => setKeys((v) => ({ ...v, left: key === "a" || v.left, right: key === "d" || v.right, back: key === "s" || v.back }))} onPointerUp={() => setKeys((v) => ({ ...v, left: key === "a" ? false : v.left, right: key === "d" ? false : v.right, back: key === "s" ? false : v.back }))} onPointerLeave={() => setKeys((v) => ({ ...v, left: key === "a" ? false : v.left, right: key === "d" ? false : v.right, back: key === "s" ? false : v.back }))} className="mobile-control">{key.toUpperCase()}</button>)}
+      </div>
+      <button onPointerDown={() => setKeys((v) => ({ ...v, gallop: true }))} onPointerUp={() => setKeys((v) => ({ ...v, gallop: false }))} onPointerLeave={() => setKeys((v) => ({ ...v, gallop: false }))} className="mobile-control mobile-control-wide">Hold to gallop</button>
+      <button onClick={() => window.dispatchEvent(new CustomEvent("horse-reset"))} className="mobile-control mobile-control-wide">Reset horse</button>
     </div>
     {near && <button onClick={onProject} className="absolute bottom-24 left-1/2 -translate-x-1/2 rounded-full border border-[#e87522]/60 bg-[#172d25]/90 px-5 py-3 text-xs uppercase tracking-[.15em] text-[#f4f0e8] shadow-xl backdrop-blur-xl">Press E · Explore ProxyAI</button>}
   </div>;
