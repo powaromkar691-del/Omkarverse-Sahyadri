@@ -365,7 +365,7 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
     }
 
     const resolvedY = controller && body && capsule
-      ? root.current.position.y + controller.computedMovement().y
+      ? body.translation().y + controller.computedMovement().y
       : terrainHeight(resolvedX, resolvedZ) + .18;
     root.current.position.set(resolvedX, resolvedY, resolvedZ);
     body?.setNextKinematicTranslation({ x: resolvedX, y: resolvedY, z: resolvedZ });
