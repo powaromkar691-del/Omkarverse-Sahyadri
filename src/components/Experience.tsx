@@ -1110,7 +1110,7 @@ function CinematicAtmosphere() {
   </group>;
 }
 
-function World({ controls, onNear }: { controls: Controls; onNear: (slug: string | null) => void }) {
+function World({ controls, onNear, cameraOrbit, cameraZoom }: { controls: Controls; onNear: (slug: string | null) => void; cameraOrbit: { x: number; y: number }; cameraZoom: number }) {
   const horseRef = useRef<THREE.Group>(null);
   return <>
     <color attach="background" args={["#182b24"]} />
@@ -1211,7 +1211,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
     <Canvas fallback={<div className="grid h-full place-items-center bg-[#172d25] p-8 text-center text-sm text-[#e9ddc7]/75">This interactive scene needs WebGL. Use the project and journey pages from the navigation instead.</div>} shadows camera={{ position: [0, 2.5, 10], fov: 48 }} dpr={[1, 1.5]}>
       <Suspense fallback={null}>
         <Physics gravity={[0, -9.81, 0]} colliders={false}>
-          <World controls={keys} onNear={setNear} />
+          <World controls={keys} onNear={setNear} cameraOrbit={cameraOrbit} cameraZoom={cameraZoom} />
         </Physics>
       </Suspense>
     </Canvas>
