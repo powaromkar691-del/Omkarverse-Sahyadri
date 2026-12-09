@@ -296,6 +296,11 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
   const head = useRef<THREE.Group>(null);
   const ears = useRef<Array<THREE.Group | null>>([]);
   const tail = useRef<THREE.Group>(null);
+  const riderRoot = useRef<THREE.Group>(null);
+  const riderTorso = useRef<THREE.Mesh>(null);
+  const riderHead = useRef<THREE.Mesh>(null);
+  const riderThighs = useRef<Array<THREE.Mesh | null>>([]);
+  const riderForearms = useRef<Array<THREE.Mesh | null>>([]);
   const barrel = useRef<THREE.Group>(null);
   const speed = useRef(0);
   const verticalVelocity = useRef(-1.2);
@@ -444,6 +449,58 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
       barrel.current.scale.set(.36, .34 * (1 + breath), .72);
     }
     const gaitMode = absoluteSpeed < .22 ? "idle" : absoluteSpeed < 2.15 ? "walk" : absoluteSpeed < 4.8 ? "trot" : "gallop";
+    // The mounted figure absorbs the horse's gait instead of remaining rigid.
+    // Keep the motion subtle so the rider stays seated and the reins remain readable.
+    const gaitIntensity = THREE.MathUtils.clamp(absoluteSpeed / 7.2, 0, 1);
+    const riderPhase = gaitPhase.current;
+    const suspension = gaitMode === "gallop" ? Math.abs(Math.sin(riderPhase * 1.35)) : Math.abs(Math.sin(riderPhase));
+    if (riderRoot.current) {
+      riderRoot.current.position.y = THREE.MathUtils.damp(
+        riderRoot.current.position.y,
+        suspension * (gaitMode === "gallop" ? .035 : .014) * gaitIntensity,
+        8, dt
+      );
+      riderRoot.current.rotation.z = THREE.MathUtils.damp(
+        riderRoot.current.rotation.z,
+        -steering * .035 * gaitIntensity,
+        6, dt
+      );
+    }
+    if (riderTorso.current) {
+      riderTorso.current.rotation.x = THREE.MathUtils.damp(
+        riderTorso.current.rotation.x,
+        -.035 * gaitIntensity + Math.sin(riderPhase * .5) * .012 * gaitIntensity,
+        6, dt
+      );
+      riderTorso.current.rotation.z = THREE.MathUtils.damp(
+        riderTorso.current.rotation.z,
+        -steering * .045 * gaitIntensity,
+        6, dt
+      );
+    }
+    if (riderHead.current) {
+      riderHead.current.rotation.x = THREE.MathUtils.damp(
+        riderHead.current.rotation.x,
+        Math.sin(riderPhase * .5) * .012 * gaitIntensity,
+        5, dt
+      );
+    }
+    riderThighs.current.forEach((limb, index) => {
+      if (!limb) return;
+      limb.rotation.x = THREE.MathUtils.damp(
+        limb.rotation.x,
+        Math.sin(riderPhase + index * Math.PI) * .018 * gaitIntensity,
+        7, dt
+      );
+    });
+    riderForearms.current.forEach((limb, index) => {
+      if (!limb) return;
+      limb.rotation.x = THREE.MathUtils.damp(
+        limb.rotation.x,
+        .025 + Math.sin(riderPhase * .7 + index * .22) * .012 * gaitIntensity,
+        6, dt
+      );
+    });
     const animationName = controls.stop && absoluteSpeed > .3
       ? "Stop"
       : Math.abs(steering) > .38 && absoluteSpeed > .45
@@ -602,13 +659,13 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
     </group>
     {/* Mounted explorer silhouette: restrained Deccan riding layers and a wrapped turban.
         The rider is parented to the horse root, so slope response and gait bob remain coherent. */}
-    <group position={[0, 0, .015]}>
+    <group ref={riderRoot} position={[0, 0, .015]}>
       {/* Seated pelvis and riding coat */}
       <mesh position={[0, 1.49, .045]} rotation={[.08, 0, 0]} castShadow>
         <capsuleGeometry args={[.205, .22, 6, 12]} />
         <meshStandardMaterial color="#294737" roughness={.9} />
       </mesh>
-      <mesh position={[0, 1.83, -.015]} rotation={[.13, 0, 0]} castShadow>
+      <mesh ref={riderTorso} position={[0, 1.83, -.015]} rotation={[.13, 0, 0]} castShadow>
         <capsuleGeometry args={[.205, .36, 7, 14]} />
         <meshStandardMaterial color="#294737" roughness={.88} />
       </mesh>
@@ -621,7 +678,7 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
         <cylinderGeometry args={[.105, .13, .22, 12]} />
         <meshStandardMaterial color="#9a6849" roughness={.92} />
       </mesh>
-      <mesh position={[0, 2.36, -.075]} castShadow>
+      <mesh ref={riderHead} position={[0, 2.36, -.075]} castShadow>
         <sphereGeometry args={[.145, 16, 12]} />
         <meshStandardMaterial color="#a97855" roughness={.92} />
       </mesh>
@@ -636,7 +693,7 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
       </mesh>
       {/* Bent legs sit beside the saddle and finish at the existing stirrups. */}
       {[-1, 1].map((side) => <group key={side}>
-        <mesh position={[side * .245, 1.28, -.015]} rotation={[0, 0, side * -.38]} castShadow>
+        <mesh ref={(node) => { riderThighs.current[side === -1 ? 0 : 1] = node; }} position={[side * .245, 1.28, -.015]} rotation={[0, 0, side * -.38]} castShadow>
           <capsuleGeometry args={[.09, .36, 6, 10]} />
           <meshStandardMaterial color="#51382a" roughness={.9} />
         </mesh>
@@ -653,7 +710,7 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
           <capsuleGeometry args={[.075, .28, 6, 10]} />
           <meshStandardMaterial color="#294737" roughness={.9} />
         </mesh>
-        <mesh position={[side * .17, 1.83, -.47]} rotation={[.58, 0, side * .08]} castShadow>
+        <mesh ref={(node) => { riderForearms.current[side === -1 ? 0 : 1] = node; }} position={[side * .17, 1.83, -.47]} rotation={[.58, 0, side * .08]} castShadow>
           <capsuleGeometry args={[.052, .22, 6, 10]} />
           <meshStandardMaterial color="#a97855" roughness={.92} />
         </mesh>
