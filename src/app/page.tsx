@@ -27,6 +27,7 @@ export default function Home() {
       <nav className="hidden items-center gap-8 text-[11px] uppercase tracking-[.2em] text-[#e9ddc7]/75 md:flex">
         <a className="transition hover:text-[#e87522]" href="/journey">The Journey</a>
         <a className="transition hover:text-[#e87522]" href="/projects">Projects</a>
+        <a className="transition hover:text-[#e87522]" href="/culture">Culture</a>
         <a className="transition hover:text-[#e87522]" href="/about">About</a>
         <a className="transition hover:text-[#e87522]" href="/contact">Contact</a>
         <a className="transition hover:text-[#e87522]" href="https://github.com/powaromkar691-del/Omkarverse-Sahyadri">GitHub ↗</a>
@@ -34,7 +35,7 @@ export default function Home() {
       <span className="glass hidden rounded-full px-4 py-2 text-[10px] uppercase tracking-[.16em] text-[#e9ddc7] md:inline-flex">Interactive world · Prototype</span>
       <button aria-label="Toggle navigation" aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen((open) => !open)} className="glass grid h-10 w-10 place-items-center rounded-full text-[#e9ddc7] md:hidden"><Menu size={17}/></button>
       {mobileMenuOpen && <nav className="glass absolute right-5 top-20 z-40 flex min-w-48 flex-col gap-1 rounded-2xl p-3 text-xs uppercase tracking-[.15em] text-[#e9ddc7] md:hidden">
-        {[["The Journey", "/journey"], ["Projects", "/projects"], ["About", "/about"], ["Contact", "/contact"]].map(([label, href]) => <a key={href} href={href} onClick={() => setMobileMenuOpen(false)} className="rounded-xl px-4 py-3 hover:bg-white/10 hover:text-[#e87522]">{label}</a>)}
+        {[["The Journey", "/journey"], ["Projects", "/projects"], ["Culture", "/culture"], ["About", "/about"], ["Contact", "/contact"]].map(([label, href]) => <a key={href} href={href} onClick={() => setMobileMenuOpen(false)} className="rounded-xl px-4 py-3 hover:bg-white/10 hover:text-[#e87522]">{label}</a>)}
       </nav>}
     </header>
 
@@ -63,11 +64,12 @@ export default function Home() {
     <section id="journey" className="relative z-10 border-t border-[#e9ddc7]/10 bg-[#101915]/95 px-6 py-24 md:px-16 lg:px-24">
       <p className="eyebrow">Beyond the entrance</p>
       <h2 className="display-title mt-5 max-w-3xl text-4xl leading-tight text-[#f4f0e8] md:text-6xl">A world built from <span className="text-[#d6a46a]">curiosity.</span></h2>
-      <div className="mt-12 grid gap-5 md:grid-cols-3">
+      <div className="mt-12 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
         {[
           ["01", "The Strongholds", "Projects, experiments and ideas shaped into things that work.", "/projects"],
           ["02", "The Workshop", "Engineering, tools and the craft of learning by building.", "/engineering"],
-          ["03", "The Horizon", "The journey so far, the people and the possibilities ahead.", "/journey"]
+          ["03", "Cultural Village", "Maharashtrian wada architecture, regional craft and living cultural traditions.", "/culture"],
+          ["04", "The Horizon", "The journey so far, the people and the possibilities ahead.", "/journey"]
         ].map(([n, title, copy, href]) => <a key={n} href={href} className="glass group block rounded-2xl p-7 transition duration-500 hover:-translate-y-1 hover:border-[#e87522]/50">
           <span className="font-display text-sm text-[#e87522]">{n}</span>
           <h3 className="mt-8 font-display text-2xl text-[#f4f0e8]">{title}</h3>
