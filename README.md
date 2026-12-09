@@ -20,7 +20,9 @@ An immersive portfolio world whose defining historical setting is Raigad Fort, M
 
 The horse and architecture are currently procedural prototypes. They are not final production assets. The terrain is a generated mesh, not a surveyed or historically accurate landscape. Horse movement now samples the procedural terrain height and smoothly adjusts the rider's vertical position. This is basic height-following, not a full physics simulation; robust collision handling, gamepad support and full animation rigs remain future work.
 
-See `docs/research/raigad-reference-register.md` and `docs/raigad-fort-environment-production-spec.md` for the research baseline and production acceptance rules.\n\n## Run locally
+See `docs/research/raigad-reference-register.md` and `docs/sahyadri-fort-environment-production-spec.md` for the research baseline and production acceptance rules.
+
+## Run locally
 
 Requirements: Node.js 20.9+ and npm.
 
