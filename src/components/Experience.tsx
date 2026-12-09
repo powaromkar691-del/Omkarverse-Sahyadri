@@ -401,15 +401,54 @@ function RampartWalls() {
 
 
 function StoneSteps() {
+  const courses = useMemo(() => Array.from({ length: 7 }, (_, i) => ({
+    z: -8.05 - i * .58,
+    y: -1.035 - i * .025,
+    width: 4.35 - i * .035,
+    tone: ["#968064", "#88745b", "#a18a6b", "#806d55"][i % 4],
+    phase: i % 2 ? .12 : -.08
+  })), []);
   return <group>
-    {Array.from({ length: 5 }, (_, i) => <mesh key={i} position={[0, -1.04 + i * .075, -8.15 - i * .72]} castShadow receiveShadow>
-      <boxGeometry args={[4.25, .16, .78]} />
-      <meshStandardMaterial color={i % 2 ? "#9b8467" : "#88745b"} roughness={1} />
-    </mesh>)}
-    {[-1, 1].map((side) => <group key={side} position={[side * 2.34, -1.02, -9.55]}>
-      <mesh position={[0, .28, 0]} castShadow><boxGeometry args={[.3, .56, 4.4]} /><meshStandardMaterial color="#725d45" roughness={1} /></mesh>
-      <mesh position={[0, .58, 0]}><boxGeometry args={[.42, .12, 4.55]} /><meshStandardMaterial color="#a18461" roughness={.98} /></mesh>
+    {/* Broad dressed treads with separate nosings and dark riser reveals. */}
+    {courses.map((step, i) => <group key={i} position={[0, step.y, step.z]}>
+      <mesh position={[0, -.075, 0]} castShadow receiveShadow>
+        <boxGeometry args={[step.width, .16, .62]} />
+        <meshStandardMaterial color={step.tone} roughness={.98} />
+      </mesh>
+      <mesh position={[0, .012, .245]} castShadow receiveShadow>
+        <boxGeometry args={[step.width + .045, .045, .13]} />
+        <meshStandardMaterial color={i % 2 ? "#aa9473" : "#b09a79"} roughness={.96} />
+      </mesh>
+      <mesh position={[0, -.018, -.292]}>
+        <boxGeometry args={[step.width - .12, .018, .012]} />
+        <meshStandardMaterial color="#514333" roughness={1} />
+      </mesh>
+      {/* Small offset paving joints break the staircase into believable stone slabs. */}
+      {[-1, 1].map((side) => <mesh key={side} position={[side * (step.width * .24), .009, -.015 + step.phase]}>
+        <boxGeometry args={[.014, .012, .48]} />
+        <meshStandardMaterial color="#514333" roughness={1} />
+      </mesh>)}
     </group>)}
+    {/* Low retaining cheeks tie the stair run into the fort approach. */}
+    {[-1, 1].map((side) => <group key={side} position={[side * 2.38, -1.13, -9.95]}>
+      <mesh position={[0, .31, 0]} castShadow receiveShadow>
+        <boxGeometry args={[.42, .62, 4.35]} />
+        <meshStandardMaterial color="#665440" roughness={1} />
+      </mesh>
+      {Array.from({ length: 7 }, (_, i) => <mesh key={i} position={[0, .13 + i * .085, -1.78 + i * .58]} castShadow receiveShadow>
+        <boxGeometry args={[.5, .16, .54]} />
+        <meshStandardMaterial color={i % 2 ? "#927958" : "#806b52"} roughness={.98} />
+      </mesh>)}
+      <mesh position={[0, .66, 0]} castShadow>
+        <boxGeometry args={[.56, .12, 4.5]} />
+        <meshStandardMaterial color="#a18a6b" roughness={.97} />
+      </mesh>
+    </group>)}
+    {/* A shallow threshold stone visually joins the last tread to the gate. */}
+    <mesh position={[0, -1.025, -7.78]} castShadow receiveShadow>
+      <boxGeometry args={[2.7, .16, .42]} />
+      <meshStandardMaterial color="#b09a79" roughness={.97} />
+    </mesh>
   </group>;
 }
 
