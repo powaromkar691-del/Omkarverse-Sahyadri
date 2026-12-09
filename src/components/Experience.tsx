@@ -6,7 +6,7 @@ import { Float, Sparkles, Text } from "@react-three/drei";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import * as THREE from "three";
 import { AssetModel } from "@/components/AssetModel";
-import AssetDiagnostics from "@/components/AssetDiagnostics";
+import AssetDiagnostics, { RendererTelemetry, type RendererStats } from "@/components/AssetDiagnostics";
 
 type Controls = { forward: boolean; back: boolean; left: boolean; right: boolean; gallop: boolean; stop: boolean; moveX: number; moveY: number };
 
@@ -1189,9 +1189,13 @@ function World({ controls, onNear, cameraOrbit, cameraZoom, profile }: { control
 }
 
 export default function Experience({ onProject }: { onProject: (slug: string) => void }) {
+  const [diagnosticsEnabled, setDiagnosticsEnabled] = useState(false);
+  const [rendererStats, setRendererStats] = useState<RendererStats | null>(null);
   const [qualityMode, setQualityMode] = useState<"auto" | GraphicsProfile>("auto");
   const [autoProfile, setAutoProfile] = useState<GraphicsProfile>("balanced");
   const profile: GraphicsProfile = qualityMode === "auto" ? autoProfile : qualityMode;
+  const handleRendererSample = useCallback((stats: RendererStats) => setRendererStats(stats), []);
+  useEffect(() => { setDiagnosticsEnabled(new URLSearchParams(window.location.search).get("diagnostics") === "1"); }, []);
   const [cameraOrbit, setCameraOrbit] = useState({ x: 0, y: .12 });
   const [cameraZoom, setCameraZoom] = useState(1);
   const cameraPointer = useRef<number | null>(null);
@@ -1293,13 +1297,14 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
   return <div className="absolute inset-0">
     <Canvas fallback={<div className="grid h-full place-items-center bg-[#172d25] p-8 text-center text-sm text-[#e9ddc7]/75">This interactive scene needs WebGL. Use the project and journey pages from the navigation instead.</div>} shadows={profile !== "performance"} camera={{ position: [0, 2.5, 10], fov: 48 }} dpr={profile === "high" ? [1, 1.5] : profile === "balanced" ? [0.85, 1.15] : [0.65, 0.9]}>
       <Suspense fallback={null}>
+        {diagnosticsEnabled && <RendererTelemetry enabled={diagnosticsEnabled} onSample={handleRendererSample} />}
         <Physics gravity={[0, -9.81, 0]} colliders={false}>
           {qualityMode === "auto" && <AdaptiveQualityMonitor onProfile={setAutoProfile} />}
           <World controls={keys} onNear={setNear} cameraOrbit={cameraOrbit} cameraZoom={cameraZoom} profile={profile} />
         </Physics>
       </Suspense>
     </Canvas>
-    <AssetDiagnostics />
+    <AssetDiagnostics enabled={diagnosticsEnabled} stats={rendererStats} />
     <button
       type="button"
       aria-label={`Graphics quality: ${qualityMode === "auto" ? `Auto, currently ${profile}` : qualityMode}. Change graphics quality`}
