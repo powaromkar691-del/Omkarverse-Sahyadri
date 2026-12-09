@@ -296,6 +296,7 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
   const head = useRef<THREE.Group>(null);
   const ears = useRef<Array<THREE.Group | null>>([]);
   const tail = useRef<THREE.Group>(null);
+  const barrel = useRef<THREE.Group>(null);
   const speed = useRef(0);
   const verticalVelocity = useRef(-1.2);
   const grounded = useRef(false);
@@ -436,6 +437,11 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
       stuckDuration.current = 0;
     }
     const absoluteSpeed = Math.abs(speed.current);
+    if (barrel.current) {
+      // Subtle ribcage expansion remains independent of the physics capsule.
+      const breath = Math.sin(state.clock.elapsedTime * (absoluteSpeed > .22 ? 3.1 : 1.65)) * .006;
+      barrel.current.scale.y = 1 + breath;
+    }
     const gaitMode = absoluteSpeed < .22 ? "idle" : absoluteSpeed < 2.15 ? "walk" : absoluteSpeed < 4.8 ? "trot" : "gallop";
     const gaitFrequency = gaitMode === "gallop" ? 7.1 : gaitMode === "trot" ? 5.5 : 3.8;
     gaitPhase.current += travelDistance * gaitFrequency * (speed.current < 0 ? -1 : 1);
@@ -538,8 +544,16 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
       <CapsuleCollider ref={physicsCollider} args={[.58, .42]} position={[0, .83, 0]} />
     </RigidBody>
     <group ref={root} position={[0, -1.02, 2]} rotation={[0, 0, 0]} scale={.9}>
-    <mesh position={[0, .92, 0]} castShadow><capsuleGeometry args={[.34, 1.05, 6, 12]} /><meshStandardMaterial color="#493326" roughness={.82} /></mesh>
-    <mesh position={[0, 1.5, -.48]} rotation={[-.35, 0, 0]} castShadow><capsuleGeometry args={[.19, .72, 5, 10]} /><meshStandardMaterial color="#523a2a" roughness={.82} /></mesh>
+    {/* A horizontal barrel and distinct shoulder/haunch masses give the
+        silhouette an equine profile instead of a vertical capsule shape. */}
+    <group ref={barrel} position={[0, .99, 0]}>
+      <mesh castShadow scale={[1, 1, 1.12]}><sphereGeometry args={[1, 24, 18]} /><meshStandardMaterial color="#493326" roughness={.84} /></mesh>
+      <mesh position={[0, -.035, -.48]} scale={[.91, .94, .62]} castShadow><sphereGeometry args={[.43, 18, 14]} /><meshStandardMaterial color="#523a2a" roughness={.84} /></mesh>
+      <mesh position={[0, -.025, .49]} scale={[1.02, 1.02, .65]} castShadow><sphereGeometry args={[.42, 18, 14]} /><meshStandardMaterial color="#493326" roughness={.86} /></mesh>
+      <mesh position={[0, .055, -.2]} scale={[.9, .9, .68]} castShadow><sphereGeometry args={[.39, 18, 14]} /><meshStandardMaterial color="#523a2a" roughness={.86} /></mesh>
+    </group>
+    <mesh position={[0, 1.47, -.48]} rotation={[-.48, 0, 0]} scale={[1, 1.05, 1]} castShadow><capsuleGeometry args={[.19, .72, 7, 14]} /><meshStandardMaterial color="#523a2a" roughness={.82} /></mesh>
+    <mesh position={[0, 1.19, -.67]} rotation={[-.25, 0, 0]} scale={[1.1, .82, .72]} castShadow><sphereGeometry args={[.24, 18, 14]} /><meshStandardMaterial color="#523a2a" roughness={.84} /></mesh>
     <group ref={head} position={[0, 1.82, -.72]}>
       <mesh position={[0, .13, -.05]} rotation={[-.28, 0, 0]} castShadow><sphereGeometry args={[.235, 18, 14]} /><meshStandardMaterial color="#523a2a" roughness={.82} /></mesh>
       <mesh position={[0, -.02, -.27]} rotation={[-.18, 0, 0]} castShadow><capsuleGeometry args={[.13, .22, 5, 10]} /><meshStandardMaterial color="#493326" roughness={.85} /></mesh>
