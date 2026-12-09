@@ -1,5 +1,3 @@
-import * as THREE from "three";
-
 function WadaWing({ position, rotation = 0 }: { position: [number, number, number]; rotation?: number }) {
   return <group position={position} rotation={[0, rotation, 0]}>
     <mesh position={[0, .88, -.48]} castShadow receiveShadow>
