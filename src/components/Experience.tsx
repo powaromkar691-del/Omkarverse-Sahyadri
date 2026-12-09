@@ -127,6 +127,56 @@ function Terrain() {
   return <mesh geometry={geometry} receiveShadow><meshStandardMaterial color="#294737" roughness={1} flatShading /></mesh>;
 }
 
+
+function StoneTrail() {
+  const stones = useMemo(() => {
+    const rows: Array<{ x: number; z: number; width: number; depth: number; turn: number }> = [];
+    for (let row = 0; row < 16; row++) {
+      const z = -2.8 - row * 1.72;
+      for (let col = 0; col < 3; col++) {
+        rows.push({
+          x: (col - 1) * 1.48 + Math.sin(row * 2.1 + col) * .16,
+          z: z + Math.cos(row * 1.7 + col) * .2,
+          width: 1.18 + Math.sin(row + col) * .12,
+          depth: .72 + Math.cos(row * .8 + col) * .08,
+          turn: Math.sin(row + col * 2) * .035
+        });
+      }
+    }
+    return rows;
+  }, []);
+  return <group>{stones.map((stone, index) => <mesh key={index} position={[stone.x, -1.105, stone.z]} rotation={[-Math.PI / 2, 0, stone.turn]} receiveShadow castShadow>
+    <boxGeometry args={[stone.width, stone.depth, .12]} />
+    <meshStandardMaterial color={index % 4 === 0 ? "#9b8467" : "#806f59"} roughness={1} />
+  </mesh>)}</group>;
+}
+
+function EntranceBastions() {
+  return <group>
+    {[-1, 1].map((side) => <group key={side} position={[side * 3.55, -1.2, -7.1]}>
+      <mesh position={[0, 2.2, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[1.02, 1.25, 4.4, 12]} />
+        <meshStandardMaterial color="#806348" roughness={.98} />
+      </mesh>
+      <mesh position={[0, 4.42, 0]} castShadow>
+        <cylinderGeometry args={[1.16, 1.16, .28, 12]} />
+        <meshStandardMaterial color="#b58a60" roughness={.94} />
+      </mesh>
+      {Array.from({ length: 8 }, (_, i) => {
+        const angle = (i / 8) * Math.PI * 2;
+        return <mesh key={i} position={[Math.cos(angle) * 1.04, 4.72, Math.sin(angle) * 1.04]} rotation={[0, -angle, 0]} castShadow>
+          <boxGeometry args={[.3, .38, .34]} />
+          <meshStandardMaterial color="#9b7955" roughness={.96} />
+        </mesh>;
+      })}
+      <mesh position={[0, 1.5, .98]}>
+        <boxGeometry args={[.38, .52, .08]} />
+        <meshStandardMaterial color="#342b21" roughness={1} />
+      </mesh>
+    </group>)}
+  </group>;
+}
+
 function SahyadriTree({ position, scale = 1 }: { position: [number, number, number]; scale?: number }) {
   return <group position={position} scale={scale}>
     <mesh position={[0, .85, 0]} castShadow><cylinderGeometry args={[.12, .2, 1.7, 7]} /><meshStandardMaterial color="#59432f" roughness={1} /></mesh>
@@ -145,6 +195,8 @@ function World({ controls, onNear }: { controls: Controls; onNear: (near: boolea
     <directionalLight position={[-7, 11, 5]} intensity={2.1} castShadow shadow-mapSize={[1024, 1024]} />
     <hemisphereLight args={["#d9c9a7", "#24382d", 1.1]} />
     <Terrain />
+    <StoneTrail />
+    <EntranceBastions />
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.17, -7]}><planeGeometry args={[4.8, 45]} /><meshStandardMaterial color="#8b7458" roughness={1} /></mesh>
     <Ridge position={[-8, .2, -11]} scale={[5, 7, 4]} color="#314b3b" />
     <Ridge position={[-4, -.1, -17]} scale={[4, 5, 3]} color="#3c5541" />
