@@ -1208,7 +1208,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
           gamepadButtons.current = { interact: false, reset: false };
         }
       }
-      if (pad) {
+      if (pad && time - previousTime >= 1000 / 30) {
         const dt = previousTime ? Math.min((time - previousTime) / 1000, .05) : 0;
         const moveX = deadzone(pad.axes[0] ?? 0);
         const moveY = -deadzone(pad.axes[1] ?? 0);
@@ -1220,9 +1220,6 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
         });
         if (dt > 0 && (Math.abs(rightX) > 0 || Math.abs(rightY) > 0)) {
           setCameraOrbit((value) => ({ x: THREE.MathUtils.clamp(value.x - rightX * dt * 1.7, -1.15, 1.15), y: THREE.MathUtils.clamp(value.y + rightY * dt * 1.1, -.18, .72) }));
-        }
-        if (dt > 0 && Math.abs(pad.axes[3] ?? 0) < .12 && Math.abs(pad.axes[2] ?? 0) < .12) {
-          // No-op: camera framing remains where the right stick last placed it.
         }
         const interact = Boolean(pad.buttons[0]?.pressed);
         const reset = Boolean(pad.buttons[3]?.pressed);
@@ -1281,7 +1278,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
       onPointerCancel={() => { cameraPointer.current = null; }}
       onLostPointerCapture={() => { cameraPointer.current = null; }}
     />
-    {gamepadConnected && <div className="pointer-events-none absolute left-1/2 top-4 z-30 hidden -translate-x-1/2 rounded-full border border-[#c7a15b]/40 bg-[#101915]/75 px-4 py-2 text-[9px] uppercase tracking-[.16em] text-[#e9ddc7]/80 backdrop-blur-xl md:block">Controller connected · Left stick ride · Right stick camera · A explore · X gallop · B stop · Y reset</div>}
+    {gamepadConnected && <div className="pointer-events-none absolute left-1/2 top-16 z-30 -translate-x-1/2 rounded-full border border-[#c7a15b]/40 bg-[#101915]/75 px-4 py-2 text-center text-[9px] uppercase tracking-[.12em] text-[#e9ddc7]/80 backdrop-blur-xl">Controller connected · Left stick ride · Right stick camera · A explore · X gallop · B stop · Y reset</div>}
     <div className="pointer-events-none absolute bottom-7 left-1/2 hidden -translate-x-1/2 items-center gap-5 rounded-full border border-[#e9ddc7]/20 bg-[#101915]/65 px-6 py-3 text-[9px] uppercase tracking-[.16em] text-[#e9ddc7]/75 backdrop-blur-xl md:flex">
       <span><b className="text-[#e87522]">W A S D</b> Ride</span><span><b className="text-[#e87522]">SHIFT</b> Gallop</span><span><b className="text-[#e87522]">SPACE</b> Stop</span><span><b className="text-[#e87522]">R</b> Reset</span><span><b className="text-[#e87522]">E</b> Interact</span>
     </div>
