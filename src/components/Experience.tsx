@@ -1245,7 +1245,7 @@ function BasaltBlockwork({ side, run, face }: { side: number; run: number; face:
     const columns = 8;
     const mesh = new THREE.InstancedMesh(geometry, material, rows * columns);
     const dummy = new THREE.Object3D();
-    const palette = ["#76634f", "#88735a", "#927b60", "#806b55", "#9a8265", "#6f604f"];
+    const palette = ["#76634f", "#88735a", "#927b60", "#806b55", "#9a8265", "#6f604f", "#715d49", "#a08a6d", "#85715a", "#695947"];
     let index = 0;
     for (let row = 0; row < rows; row++) {
       for (let column = 0; column < columns; column++) {
@@ -1268,7 +1268,35 @@ function BasaltBlockwork({ side, run, face }: { side: number; run: number; face:
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     mesh.castShadow = true;
     mesh.receiveShadow = true;
-    return mesh;
+
+    // Small, deterministic spall marks add edge wear without per-block draw calls.
+    const chipGeometry = new THREE.BoxGeometry(.075, .032, .045);
+    const chipMaterial = new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 1 });
+    const chips = new THREE.InstancedMesh(chipGeometry, chipMaterial, 18);
+    for (let chip = 0; chip < 18; chip++) {
+      const seed = chip * 29 + run * 13 + side * 7 + (face === "outer" ? 3 : 19);
+      const column = (chip * 5 + run * 3) % columns;
+      const row = (chip * 3 + side + run) % rows;
+      const faceDirection = face === "outer" ? side : -side;
+      dummy.position.set(
+        faceDirection * (.486 + Math.sin(seed * .41) * .006),
+        .17 + row * .305 + Math.cos(seed * .43) * .018 + Math.sin(seed) * .105,
+        -1.91 + column * .54 + (row % 2 ? .27 : 0) + Math.sin(seed * .7) * .025
+      );
+      dummy.rotation.set(Math.sin(seed) * .18, Math.cos(seed * .23) * .24, Math.sin(seed * .37) * .2);
+      dummy.scale.set(.55 + (chip % 4) * .16, .65 + (chip % 3) * .2, .6 + (chip % 5) * .12);
+      dummy.updateMatrix();
+      chips.setMatrixAt(chip, dummy.matrix);
+      chips.setColorAt(chip, new THREE.Color(chip % 3 === 0 ? "#4f4335" : chip % 3 === 1 ? "#b09a79" : "#5d4d3b"));
+    }
+    chips.instanceMatrix.needsUpdate = true;
+    if (chips.instanceColor) chips.instanceColor.needsUpdate = true;
+    chips.castShadow = true;
+    chips.receiveShadow = true;
+
+    const masonry = new THREE.Group();
+    masonry.add(mesh, chips);
+    return masonry;
   }, [side, run, face]);
   return <primitive object={blocks} />;
 }
