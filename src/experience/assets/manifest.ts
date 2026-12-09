@@ -1,0 +1,59 @@
+/**
+ * Central asset contract for the Sahyadri experience.
+ *
+ * Keep optional production models absent until their GLB files have been
+ * authored, licensed, optimized and checked in. The scene must retain its
+ * procedural fallback until a model is explicitly marked ready.
+ */
+export type ExperienceAsset = {
+  id: string;
+  label: string;
+  src: `/models/${string}.glb`;
+  status: "planned" | "ready";
+  category: "character" | "architecture" | "environment" | "prop";
+  maxTextureSize: 1024 | 2048 | 4096;
+  notes: string;
+};
+
+export const EXPERIENCE_ASSETS: readonly ExperienceAsset[] = [
+  {
+    id: "horse-companion",
+    label: "Sahyadri horse companion",
+    src: "/models/horse/horse-companion.glb",
+    status: "planned",
+    category: "character",
+    maxTextureSize: 2048,
+    notes: "Rigged horse with authored idle, walk, trot, gallop, turn and stop clips. Include saddle and bridle as separate materials."
+  },
+  {
+    id: "raigad-gateway",
+    label: "Fort gateway kit",
+    src: "/models/forts/raigad-gateway-kit.glb",
+    status: "planned",
+    category: "architecture",
+    maxTextureSize: 2048,
+    notes: "Modular basalt arch, timber gate, jambs and dressed stone details. Fictionalized composition; do not claim exact reconstruction."
+  },
+  {
+    id: "sahyadri-rocks",
+    label: "Basalt rock formation kit",
+    src: "/models/terrain/basalt-rock-kit.glb",
+    status: "planned",
+    category: "environment",
+    maxTextureSize: 2048,
+    notes: "Reusable low/mid/high LOD rock clusters with consistent scale and pivot conventions."
+  },
+  {
+    id: "fort-flags",
+    label: "Saffron fort flags",
+    src: "/models/props/fort-flags.glb",
+    status: "planned",
+    category: "prop",
+    maxTextureSize: 1024,
+    notes: "Separate cloth mesh and pole; wind deformation remains runtime-controlled."
+  }
+] as const;
+
+export const READY_EXPERIENCE_ASSETS = EXPERIENCE_ASSETS.filter(
+  (asset) => asset.status === "ready"
+);
