@@ -477,6 +477,30 @@ function VillageEdgePlanting() {
   </group>;
 }
 
+function VillageGroundTransitions() {
+  const earthPatches = [
+    [-10.8, .012, 12.4, 2.2, 1.45, "#78664a"],
+    [10.9, .012, 12.1, 2.15, 1.55, "#806b4d"],
+    [-10.7, .014, 20.8, 2.35, 1.55, "#756247"],
+    [10.9, .014, 21.2, 2.15, 1.65, "#806b4d"],
+    [-6.2, .016, 19.1, 1.8, 1.25, "#887252"],
+    [7.9, .016, 18.1, 1.9, 1.2, "#79674c"],
+  ] as const;
+  const edging = [-1, 1];
+  return <group>
+    {/* Thin, irregular earth-colour overlays soften the hard edge of built platforms. */}
+    {earthPatches.map(([x, y, z, width, depth, color], index) => <mesh key={index} position={[x, y, z]} rotation={[-Math.PI / 2, 0, index * .17]} scale={[width, depth, 1]} receiveShadow>
+      <circleGeometry args={[1, 16]} />
+      <meshStandardMaterial color={color} roughness={1} />
+    </mesh>)}
+    {/* Low, spaced basalt edging guides the path without becoming a horse barrier. */}
+    {edging.map((side) => Array.from({ length: 7 }, (_, index) => <mesh key={side + ":" + index} position={[side * (2.08 + Math.sin(index * .4) * .08), .095, 11.1 + index * 1.72]} rotation={[0, (index % 2 ? .08 : -.06), 0]} receiveShadow castShadow>
+      <boxGeometry args={[.22 + (index % 3) * .035, .18, .62]} />
+      <meshStandardMaterial color={index % 2 ? "#74634e" : "#89765b"} roughness={1} />
+    </mesh>))}
+  </group>;
+}
+
 function CourtyardPaving() {
   const stones = Array.from({ length: 49 }, (_, index) => {
     const row = Math.floor(index / 7);
@@ -517,6 +541,7 @@ export function CulturalWada({ position = [14, -1.15, -35] }: { position?: [numb
     <VillageTree position={[12.9, .04, 13.6]} scale={.92} tone={1} />
     <VillageTree position={[12.6, .04, 23.7]} scale={1.12} tone={0} />
     <VillageEdgePlanting />
+    <VillageGroundTransitions />
     <EntranceToran />
     <CourtyardWell />
     <WadaSeating />
