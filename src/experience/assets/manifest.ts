@@ -27,12 +27,12 @@ export const EXPERIENCE_ASSETS: readonly ExperienceAsset[] = [
   },
   {
     id: "raigad-gateway",
-    label: "Fort gateway kit",
+    label: "Raigad Maha Darwaja gateway kit",
     src: "/models/forts/raigad-gateway-kit.glb",
     status: "planned",
     category: "architecture",
     maxTextureSize: 2048,
-    notes: "Modular basalt arch, timber gate, jambs and dressed stone details. Fictionalized composition; do not claim exact reconstruction."
+    notes: "Maha Darwaja reference kit: paired unequal bastions (published 75 ft / 65 ft relationship), gateway and paired lotus relief motif based on Maharashtra government publication. Runtime dimensions and relief geometry are interpretive scene units, not surveyed measurements; retain a fictionalized reconstruction label until measured plans and rights-cleared references are obtained."
   },
   {
     id: "sahyadri-rocks",
