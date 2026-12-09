@@ -56,31 +56,47 @@ function resolveWorldPosition(
     }
   }
 
-  for (const obstacle of WORLD_OBSTACLES) {
-    const dx = x - obstacle.x;
-    const dz = z - obstacle.z;
-    const distanceSq = dx * dx + dz * dz;
-    const minimum = obstacle.radius + .48;
-    if (distanceSq >= minimum * minimum) continue;
+  // Multiple passes resolve overlaps when one obstacle pushes the rider
+  // towards a neighbouring footprint.
+  for (let pass = 0; pass < 4; pass++) {
+    let correctedThisPass = false;
+    for (const obstacle of WORLD_OBSTACLES) {
+      const dx = x - obstacle.x;
+      const dz = z - obstacle.z;
+      const minimum = obstacle.radius + .48;
+      const distanceSq = dx * dx + dz * dz;
+      if (distanceSq >= minimum * minimum) continue;
 
-    const distance = Math.sqrt(Math.max(distanceSq, .0001));
-    let nx = dx / distance;
-    let nz = dz / distance;
-    if (distance < .015) {
-      const fallbackX = previousX - obstacle.x;
-      const fallbackZ = previousZ - obstacle.z;
-      const fallbackLength = Math.hypot(fallbackX, fallbackZ) || 1;
-      nx = fallbackX / fallbackLength;
-      nz = fallbackZ / fallbackLength;
+      const distance = Math.sqrt(Math.max(distanceSq, .0001));
+      let nx = dx / distance;
+      let nz = dz / distance;
+      if (distance < .015) {
+        const fallbackX = previousX - obstacle.x;
+        const fallbackZ = previousZ - obstacle.z;
+        const fallbackLength = Math.hypot(fallbackX, fallbackZ) || 1;
+        nx = fallbackX / fallbackLength;
+        nz = fallbackZ / fallbackLength;
+      }
+      x = obstacle.x + nx * minimum;
+      z = obstacle.z + nz * minimum;
+      collided = true;
+      correctedThisPass = true;
     }
-    x = obstacle.x + nx * minimum;
-    z = obstacle.z + nz * minimum;
-    collided = true;
+    if (!correctedThisPass) break;
+  }
+
+  // A final corridor clamp prevents obstacle correction from pushing the
+  // mount back through the inside face of a rampart.
+  if (z < -10.7 && z > -27.4) {
+    const boundedX = THREE.MathUtils.clamp(x, -4.45, 4.45);
+    if (boundedX !== x) {
+      x = boundedX;
+      collided = true;
+    }
   }
 
   return { x, z, collided };
 }
-
 function Ridge({ position, scale, color }: { position: [number, number, number]; scale: [number, number, number]; color: string }) {
   return <mesh position={position} scale={scale} castShadow receiveShadow>
     <coneGeometry args={[1, 1.8, 6]} />
@@ -227,9 +243,16 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
   const tail = useRef<THREE.Group>(null);
   const speed = useRef(0);
   const heading = useRef(0);
+  const lastSafe = useRef({ x: 0, z: 2, heading: 0 });
   const [near, setNear] = useState<string | null>(null);
   useEffect(() => {
-    const reset = () => { if (root.current) { root.current.position.set(0, -1.02, 2); root.current.rotation.set(0, 0, 0); speed.current = 0; heading.current = 0; } };
+    const reset = () => {
+      if (!root.current) return;
+      root.current.position.set(lastSafe.current.x, terrainHeight(lastSafe.current.x, lastSafe.current.z) + .18, lastSafe.current.z);
+      root.current.rotation.set(0, 0, 0);
+      heading.current = lastSafe.current.heading;
+      speed.current = 0;
+    };
     window.addEventListener("horse-reset", reset);
     return () => window.removeEventListener("horse-reset", reset);
   }, [root]);
@@ -272,7 +295,12 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
     }
     root.current.position.x = resolved.x;
     root.current.position.z = resolved.z;
-    if (resolved.collided || boundedX !== nextX || boundedZ !== nextZ) speed.current = 0;
+    if (resolved.collided || boundedX !== nextX || boundedZ !== nextZ) {
+      speed.current = 0;
+    } else {
+      // Only commit checkpoints after a clean, collision-free movement step.
+      lastSafe.current = { x: resolved.x, z: resolved.z, heading: heading.current };
+    }
 
     const travelDistance = Math.hypot(root.current.position.x - previousX, root.current.position.z - previousZ);
     const gaitFrequency = controls.gallop ? 8.2 : 5.1;
