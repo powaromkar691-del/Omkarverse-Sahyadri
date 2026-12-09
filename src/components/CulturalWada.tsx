@@ -76,7 +76,7 @@ function WadaWing({ position, rotation = 0 }: { position: [number, number, numbe
 
 function CourtyardRangoli() {
   const petals = Array.from({ length: 8 }, (_, index) => index * Math.PI / 4);
-  return <group position={[2.45, .095, 2.25]} rotation={[-Math.PI / 2, 0, 0]}>
+  return <group position={[1.55, -.015, 1.55]} rotation={[-Math.PI / 2, 0, 0]}>
     <mesh><ringGeometry args={[.92, .98, 48]} /><meshBasicMaterial color="#d9c7a5" side={2} /></mesh>
     <mesh><ringGeometry args={[.62, .66, 48]} /><meshBasicMaterial color="#b97845" side={2} /></mesh>
     <mesh><circleGeometry args={[.13, 24]} /><meshBasicMaterial color="#d7b56f" side={2} /></mesh>
