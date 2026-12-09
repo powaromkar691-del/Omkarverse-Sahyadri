@@ -99,6 +99,46 @@ function WadaLantern({ position }: { position: [number, number, number] }) {
   </Float>;
 }
 
+function CourtyardWell() {
+  return <group position={[-2.65, .08, -2.15]}>
+    <mesh position={[0, .12, 0]}><cylinderGeometry args={[.91, .98, .22, 16]} /><meshStandardMaterial color="#78664f" roughness={1} /></mesh>
+    {Array.from({ length: 12 }, (_, index) => {
+      const angle = index * Math.PI / 6;
+      return <group key={index} rotation={[0, angle, 0]}>
+        <mesh position={[0, .43, .77]} castShadow receiveShadow>
+          <boxGeometry args={[.43, .52, .34]} />
+          <meshStandardMaterial color={index % 3 === 0 ? "#9b8769" : "#82715a"} roughness={1} />
+        </mesh>
+        <mesh position={[0, .72, .77]}>
+          <boxGeometry args={[.44, .055, .35]} />
+          <meshStandardMaterial color="#b09a78" roughness={.94} />
+        </mesh>
+      </group>;
+    })}
+    <mesh position={[0, .48, 0]}>
+      <cylinderGeometry args={[.65, .65, .025, 32]} />
+      <meshStandardMaterial color="#334e4a" roughness={.24} metalness={.12} />
+    </mesh>
+    <mesh position={[0, .78, 0]}><torusGeometry args={[.68, .045, 8, 32]} /><meshStandardMaterial color="#c0a37a" roughness={.9} /></mesh>
+    <mesh position={[0, 1.52, -.8]}><boxGeometry args={[.16, 1.65, .16]} /><meshStandardMaterial color="#553b2b" roughness={.9} /></mesh>
+    <mesh position={[0, 2.35, -.8]}><boxGeometry args={[1.5, .14, .18]} /><meshStandardMaterial color="#553b2b" roughness={.9} /></mesh>
+    <mesh position={[.55, 1.8, -.8]} rotation={[0, 0, -.38]}><cylinderGeometry args={[.025, .025, 1.25, 8]} /><meshStandardMaterial color="#a58a63" metalness={.3} roughness={.65} /></mesh>
+  </group>;
+}
+
+function CourtyardPlant({ position, scale = 1 }: { position: [number, number, number]; scale?: number }) {
+  return <group position={position} scale={scale}>
+    <mesh position={[0, .16, 0]} castShadow><cylinderGeometry args={[.28, .22, .32, 10]} /><meshStandardMaterial color="#9b6040" roughness={.96} /></mesh>
+    <mesh position={[0, .34, 0]}><torusGeometry args={[.24, .035, 6, 12]} /><meshStandardMaterial color="#c18a5c" roughness={.9} /></mesh>
+    {Array.from({ length: 7 }, (_, index) => {
+      const angle = index * Math.PI * 2 / 7;
+      return <group key={index} position={[Math.cos(angle) * .13, .48 + (index % 3) * .07, Math.sin(angle) * .13]} rotation={[0, -angle, -.28]}>
+        <mesh scale={[.12, .32, .055]}><sphereGeometry args={[1, 8, 6]} /><meshStandardMaterial color={index % 2 ? "#47613d" : "#60784b"} roughness={1} /></mesh>
+      </group>;
+    })}
+  </group>;
+}
+
 function CourtyardPaving() {
   const stones = Array.from({ length: 49 }, (_, index) => {
     const row = Math.floor(index / 7);
@@ -130,6 +170,10 @@ export function CulturalWada({ position = [14, -1.15, -35] }: { position?: [numb
     <WadaWing position={[-4.45, 0, 0]} rotation={-Math.PI / 2} />
     <WadaWing position={[4.45, 0, 0]} rotation={Math.PI / 2} />
     <CourtyardPaving />
+    <CourtyardWell />
+    <CourtyardPlant position={[-6.15, .04, 2.1]} scale={1.05} />
+    <CourtyardPlant position={[6.15, .04, -2.05]} scale={.9} />
+    <CourtyardPlant position={[-5.95, .04, -2.35]} scale={.82} />
     <CourtyardRangoli />
     <WadaLantern position={[-3.6, 2.2, 4.95]} />
     <WadaLantern position={[3.6, 2.2, 4.95]} />
