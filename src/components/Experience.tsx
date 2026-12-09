@@ -337,6 +337,32 @@ function Gate({ position }: { position: [number, number, number] }) {
       })}
       <mesh position={[0, 0, .035]}><sphereGeometry args={[.085, 12, 10]} /><meshStandardMaterial color="#c2a77a" roughness={.92} /></mesh>
     </group>)}
+    {/* Flanking cheek piers carry the gateway mass into the paired bastions. Their stepped courses are interpretive scene geometry. */}
+    {[-1, 1].map((side) => <group key={"cheek-pier-" + side} position={[side * 2.12, 0, -.02]}>
+      <mesh position={[0, 1.27, 0]} castShadow receiveShadow>
+        <boxGeometry args={[.72, 2.62, 1.22]} />
+        <meshStandardMaterial color="#665440" roughness={.99} />
+      </mesh>
+      {Array.from({ length: 5 }, (_, row) => <group key={row} position={[0, .25 + row * .5, .635]}>
+        {[-1, 1].map((half, index) => <mesh key={half} position={[half * (row % 2 ? .17 : .0), 0, 0]} castShadow receiveShadow>
+          <boxGeometry args={[row % 2 ? .32 : .68, .46, .09]} />
+          <meshStandardMaterial color={["#806b52", "#927858", "#a08766", "#78634d"][(row * 3 + index) % 4]} roughness={.98} />
+        </mesh>)}
+      </group>)}
+      <mesh position={[0, .16, .68]} castShadow receiveShadow>
+        <boxGeometry args={[.9, .24, 1.42]} />
+        <meshStandardMaterial color="#927858" roughness={.99} />
+      </mesh>
+      <mesh position={[0, 2.62, .04]} castShadow receiveShadow>
+        <boxGeometry args={[.9, .22, 1.42]} />
+        <meshStandardMaterial color="#a08766" roughness={.98} />
+      </mesh>
+      {/* Narrow recessed defensive aperture; no claim is made about its surveyed placement. */}
+      <mesh position={[side * .08, 1.55, .69]}>
+        <boxGeometry args={[.11, .48, .025]} />
+        <meshStandardMaterial color="#342c22" roughness={1} />
+      </mesh>
+    </group>)}
     {/* Slightly proud keystone makes the crown of the arch legible */}
     <mesh position={[0, 4.24, .12]} castShadow receiveShadow>
       <boxGeometry args={[.34, .42, 1.02]} />
