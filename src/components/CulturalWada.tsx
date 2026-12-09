@@ -13,6 +13,15 @@ function WadaWing({ position, rotation = 0 }: { position: [number, number, numbe
     {Array.from({ length: 7 }, (_, index) => {
       const x = -3.6 + index * 1.2;
       return <group key={index} position={[x, 1.55, .52]}>
+        {/* Raised basalt footings protect timber posts from ground contact. */}
+        <mesh position={[0, -.99, 0]} castShadow receiveShadow>
+          <boxGeometry args={[.42, .5, .42]} />
+          <meshStandardMaterial color="#756b5b" roughness={1} />
+        </mesh>
+        <mesh position={[0, -.72, 0]} castShadow>
+          <boxGeometry args={[.29, .08, .29]} />
+          <meshStandardMaterial color="#9a866a" roughness={.98} />
+        </mesh>
         <mesh castShadow receiveShadow>
           <boxGeometry args={[.19, 2.65, .2]} />
           <meshStandardMaterial color="#553b2b" roughness={.88} />
@@ -660,7 +669,20 @@ export function CulturalWada({ position = [14, -1.15, -35] }: { position?: [numb
         <mesh position={[side * -.31, 0, .105]}><boxGeometry args={[.07, .12, .025]} /><meshStandardMaterial color="#c7a15b" metalness={.58} roughness={.42} /></mesh>
         <mesh position={[side * -.31, -.12, .12]}><sphereGeometry args={[.045, 8, 6]} /><meshStandardMaterial color="#c7a15b" metalness={.68} roughness={.34} /></mesh>
       </group>)}
+      {/* Broad stone sill and paired approach steps create a readable, rideable entry transition. */}
       <mesh position={[0, .09, .2]} receiveShadow><boxGeometry args={[2.8, .16, 1.1]} /><meshStandardMaterial color="#a08a6a" roughness={1} /></mesh>
+      <mesh position={[0, .015, .82]} castShadow receiveShadow>
+        <boxGeometry args={[2.95, .18, .42]} />
+        <meshStandardMaterial color="#756b59" roughness={1} />
+      </mesh>
+      <mesh position={[0, -.065, 1.18]} castShadow receiveShadow>
+        <boxGeometry args={[3.12, .14, .3]} />
+        <meshStandardMaterial color="#88785f" roughness={1} />
+      </mesh>
+      {[-1, 1].map((side) => <group key={side} position={[side * 1.13, .25, .2]}>
+        <mesh castShadow receiveShadow><boxGeometry args={[.42, .5, .48]} /><meshStandardMaterial color="#716756" roughness={1} /></mesh>
+        <mesh position={[0, .27, 0]}><boxGeometry args={[.48, .06, .54]} /><meshStandardMaterial color="#9a866a" roughness={1} /></mesh>
+      </group>)}
     </group>
     {/* Low boundary stones define the courtyard edge without enclosing the open plan. */}
     {Array.from({ length: 18 }, (_, index) => {
