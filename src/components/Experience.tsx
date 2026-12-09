@@ -1007,8 +1007,18 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
   useEffect(() => {
     const down = (event: KeyboardEvent) => { if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(event.key)) event.preventDefault(); setKey(event.key, true); };
     const up = (event: KeyboardEvent) => setKey(event.key, false);
-    window.addEventListener("keydown", down); window.addEventListener("keyup", up);
-    return () => { window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); };
+    const clearControls = () => setKeys({ forward: false, back: false, left: false, right: false, gallop: false, stop: false });
+    const handleVisibility = () => { if (document.visibilityState !== "visible") clearControls(); };
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    window.addEventListener("blur", clearControls);
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => {
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
+      window.removeEventListener("blur", clearControls);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
   }, [setKey]);
   return <div className="absolute inset-0">
     <Canvas fallback={<div className="grid h-full place-items-center bg-[#172d25] p-8 text-center text-sm text-[#e9ddc7]/75">This interactive scene needs WebGL. Use the project and journey pages from the navigation instead.</div>} shadows camera={{ position: [0, 2.5, 10], fov: 48 }} dpr={[1, 1.5]}>
@@ -1021,9 +1031,9 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
     <div className="absolute bottom-5 right-4 z-30 flex flex-col gap-2 md:hidden">
       <div className="grid grid-cols-3 gap-2">
         <span />
-        <button aria-label="Move forward" onPointerDown={() => setKeys((v) => ({ ...v, forward: true }))} onPointerUp={() => setKeys((v) => ({ ...v, forward: false }))} onPointerLeave={() => setKeys((v) => ({ ...v, forward: false }))} className="mobile-control">▲</button>
+        <button aria-label="Move forward" onPointerDown={() => setKeys((v) => ({ ...v, forward: true }))} onPointerUp={() => setKeys((v) => ({ ...v, forward: false }))} onPointerLeave={() => setKeys((v) => ({ ...v, forward: false }))} onPointerCancel={() => setKeys((v) => ({ ...v, forward: false }))} className="mobile-control">▲</button>
         <span />
-        {(["a", "s", "d"] as const).map((key) => <button key={key} aria-label={key === "a" ? "Turn left" : key === "d" ? "Turn right" : "Move back"} onPointerDown={() => setKeys((v) => ({ ...v, left: key === "a" || v.left, right: key === "d" || v.right, back: key === "s" || v.back }))} onPointerUp={() => setKeys((v) => ({ ...v, left: key === "a" ? false : v.left, right: key === "d" ? false : v.right, back: key === "s" ? false : v.back }))} onPointerLeave={() => setKeys((v) => ({ ...v, left: key === "a" ? false : v.left, right: key === "d" ? false : v.right, back: key === "s" ? false : v.back }))} className="mobile-control">{key.toUpperCase()}</button>)}
+        {(["a", "s", "d"] as const).map((key) => <button key={key} aria-label={key === "a" ? "Turn left" : key === "d" ? "Turn right" : "Move back"} onPointerDown={() => setKeys((v) => ({ ...v, left: key === "a" || v.left, right: key === "d" || v.right, back: key === "s" || v.back }))} onPointerUp={() => setKeys((v) => ({ ...v, left: key === "a" ? false : v.left, right: key === "d" ? false : v.right, back: key === "s" ? false : v.back }))} onPointerLeave={() => setKeys((v) => ({ ...v, left: key === "a" ? false : v.left, right: key === "d" ? false : v.right, back: key === "s" ? false : v.back }))} onPointerCancel={() => setKeys((v) => ({ ...v, left: key === "a" ? false : v.left, right: key === "d" ? false : v.right, back: key === "s" ? false : v.back }))} className="mobile-control">{key.toUpperCase()}</button>)}
       </div>
       <div className="grid grid-cols-2 gap-2">
         <button onPointerDown={() => setKeys((v) => ({ ...v, gallop: true }))} onPointerUp={() => setKeys((v) => ({ ...v, gallop: false }))} onPointerLeave={() => setKeys((v) => ({ ...v, gallop: false }))} onPointerCancel={() => setKeys((v) => ({ ...v, gallop: false }))} className="mobile-control mobile-control-wide">Hold to gallop</button>
