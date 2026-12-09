@@ -10,6 +10,37 @@ import AssetDiagnostics from "@/components/AssetDiagnostics";
 
 type Controls = { forward: boolean; back: boolean; left: boolean; right: boolean; gallop: boolean; stop: boolean; moveX: number; moveY: number };
 
+type GraphicsProfile = "high" | "balanced" | "performance";
+
+function AdaptiveQualityMonitor({ onProfile }: { onProfile: (profile: GraphicsProfile) => void }) {
+  const elapsed = useRef(0);
+  const frames = useRef(0);
+  const cooldown = useRef(0);
+  const current = useRef<GraphicsProfile>("balanced");
+  useFrame((_, delta) => {
+    const dt = Math.min(delta, .1);
+    elapsed.current += dt;
+    frames.current += 1;
+    cooldown.current = Math.max(0, cooldown.current - dt);
+    if (elapsed.current < 2.5) return;
+    const fps = frames.current / elapsed.current;
+    elapsed.current = 0;
+    frames.current = 0;
+    if (cooldown.current > 0) return;
+    let next = current.current;
+    if (fps < 38 && current.current !== "performance") next = "performance";
+    else if (fps < 49 && current.current === "high") next = "balanced";
+    else if (fps > 57 && current.current === "performance") next = "balanced";
+    else if (fps > 59 && current.current === "balanced") next = "high";
+    if (next !== current.current) {
+      current.current = next;
+      cooldown.current = 7;
+      onProfile(next);
+    }
+  });
+  return null;
+}
+
 function terrainHeight(x: number, z: number) {
   const edge = Math.min(1, Math.abs(x) / 8);
   const rolling = Math.sin(x * .19) * .22 + Math.cos(z * .13) * .2 + Math.sin((x + z) * .11) * .12;
@@ -1110,13 +1141,13 @@ function CinematicAtmosphere() {
   </group>;
 }
 
-function World({ controls, onNear, cameraOrbit, cameraZoom }: { controls: Controls; onNear: (slug: string | null) => void; cameraOrbit: { x: number; y: number }; cameraZoom: number }) {
+function World({ controls, onNear, cameraOrbit, cameraZoom, profile }: { controls: Controls; onNear: (slug: string | null) => void; cameraOrbit: { x: number; y: number }; cameraZoom: number; profile: GraphicsProfile }) {
   const horseRef = useRef<THREE.Group>(null);
   return <>
     <color attach="background" args={["#182b24"]} />
     <fog attach="fog" args={["#182b24", 12, 42]} />
     <ambientLight intensity={.85} />
-    <directionalLight position={[-17, 12, -25]} color="#f0c18d" intensity={2.25} castShadow shadow-mapSize={[1024, 1024]} />
+    <directionalLight position={[-17, 12, -25]} color="#f0c18d" intensity={2.25} castShadow={profile !== "performance"} shadow-mapSize={profile === "high" ? [1024, 1024] : [512, 512]} />
     <hemisphereLight args={["#e6c9a6", "#24382d", 1.15]} />
     <CinematicAtmosphere />
     {/* The rendered heightfield is also the physical ground surface for the horse controller. */}
@@ -1153,11 +1184,14 @@ function World({ controls, onNear, cameraOrbit, cameraZoom }: { controls: Contro
     <Horse root={horseRef} controls={controls} onNear={onNear} />
     <FollowCamera target={horseRef} galloping={controls.gallop} orbit={cameraOrbit} zoom={cameraZoom} />
     <Float speed={.35} rotationIntensity={.04} floatIntensity={.1}><mesh position={[-6, 3.5, -12]}><sphereGeometry args={[.8, 20, 16]} /><meshBasicMaterial color="#d6a46a" transparent opacity={.1} /></mesh></Float>
-    <Sparkles count={70} scale={[22, 7, 32]} size={1.1} speed={.16} color="#e8c38a" opacity={.42} />
+    {profile !== "performance" && <Sparkles count={profile === "high" ? 70 : 28} scale={[22, 7, 32]} size={1.1} speed={profile === "high" ? .16 : .1} color="#e8c38a" opacity={.42} />}
   </>;
 }
 
 export default function Experience({ onProject }: { onProject: (slug: string) => void }) {
+  const [qualityMode, setQualityMode] = useState<"auto" | GraphicsProfile>("auto");
+  const [autoProfile, setAutoProfile] = useState<GraphicsProfile>("balanced");
+  const profile: GraphicsProfile = qualityMode === "auto" ? autoProfile : qualityMode;
   const [cameraOrbit, setCameraOrbit] = useState({ x: 0, y: .12 });
   const [cameraZoom, setCameraZoom] = useState(1);
   const cameraPointer = useRef<number | null>(null);
@@ -1168,6 +1202,12 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
   const joystickRef = useRef<HTMLDivElement>(null);
   const joystickPointer = useRef<number | null>(null);
   const [gamepadConnected, setGamepadConnected] = useState(false);
+  useEffect(() => {
+    const mobile = window.matchMedia("(max-width: 767px)").matches;
+    const cores = navigator.hardwareConcurrency || 4;
+    const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory || 4;
+    setAutoProfile(cores <= 4 || memory <= 4 ? (mobile ? "performance" : "balanced") : mobile ? "balanced" : "high");
+  }, []);
   const gamepadButtons = useRef({ interact: false, reset: false });
   const updateJoystick = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
     const bounds = event.currentTarget.getBoundingClientRect();
@@ -1251,14 +1291,22 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
     };
   }, [setKey, releaseJoystick]);
   return <div className="absolute inset-0">
-    <Canvas fallback={<div className="grid h-full place-items-center bg-[#172d25] p-8 text-center text-sm text-[#e9ddc7]/75">This interactive scene needs WebGL. Use the project and journey pages from the navigation instead.</div>} shadows camera={{ position: [0, 2.5, 10], fov: 48 }} dpr={[1, 1.5]}>
+    <Canvas fallback={<div className="grid h-full place-items-center bg-[#172d25] p-8 text-center text-sm text-[#e9ddc7]/75">This interactive scene needs WebGL. Use the project and journey pages from the navigation instead.</div>} shadows={profile !== "performance"} camera={{ position: [0, 2.5, 10], fov: 48 }} dpr={profile === "high" ? [1, 1.5] : profile === "balanced" ? [0.85, 1.15] : [0.65, 0.9]}>
       <Suspense fallback={null}>
         <Physics gravity={[0, -9.81, 0]} colliders={false}>
-          <World controls={keys} onNear={setNear} cameraOrbit={cameraOrbit} cameraZoom={cameraZoom} />
+          {qualityMode === "auto" && <AdaptiveQualityMonitor onProfile={setAutoProfile} />}
+          <World controls={keys} onNear={setNear} cameraOrbit={cameraOrbit} cameraZoom={cameraZoom} profile={profile} />
         </Physics>
       </Suspense>
     </Canvas>
     <AssetDiagnostics />
+    <button
+      type="button"
+      aria-label={`Graphics quality: ${qualityMode === "auto" ? `Auto, currently ${profile}` : qualityMode}. Change graphics quality`}
+      title="Change graphics quality"
+      onClick={() => setQualityMode((mode) => mode === "auto" ? "high" : mode === "high" ? "balanced" : mode === "balanced" ? "performance" : "auto")}
+      className="pointer-events-auto absolute left-4 top-4 z-40 rounded-full border border-[#e9ddc7]/25 bg-[#101915]/75 px-3 py-2 text-[9px] uppercase tracking-[.14em] text-[#e9ddc7]/85 backdrop-blur-xl transition hover:border-[#e87522]/70"
+    >Graphics · {qualityMode === "auto" ? `Auto / ${profile}` : qualityMode}</button>
     <div
       className="pointer-events-auto absolute right-0 top-0 z-20 h-[58%] w-[42%] touch-none md:hidden"
       aria-label="Drag to orbit camera"
