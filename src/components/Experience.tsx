@@ -1882,7 +1882,7 @@ function SahyadriTree({ position, scale = 1 }: { position: [number, number, numb
 
 function MountainMass({ position, width, height, depth, color, peaks }: {
   position: [number, number, number]; width: number; height: number; depth: number;
-  color: string; peaks: number[];
+  color: string; peaks: readonly number[];
 }) {
   const geometry = useMemo(() => {
     const shape = new THREE.Shape();
@@ -1905,22 +1905,187 @@ function MountainMass({ position, width, height, depth, color, peaks }: {
   </mesh>;
 }
 
+const MOUNTAIN_RANGES = [
+  // Near ridges: darker, sharper profiles frame the playable valley.
+  { x: -20, z: -30, width: 24, height: 10.8, depth: 4.1, color: "#1d342a", peaks: [.06,.2,.14,.63,.35,.91,.42,.68,.18,.48,.05] },
+  { x: 1, z: -33, width: 29, height: 12.2, depth: 4.4, color: "#1b3028", peaks: [.04,.18,.1,.52,.3,.82,.28,.97,.44,.72,.2,.48,.04] },
+  { x: 22, z: -30, width: 25, height: 10.1, depth: 3.8, color: "#223b2e", peaks: [.05,.38,.18,.7,.3,.88,.36,.65,.14,.47,.04] },
+  { x: -31, z: -25, width: 19, height: 8.1, depth: 3.2, color: "#2b4536", peaks: [.04,.27,.13,.59,.25,.78,.3,.56,.06] },
+  { x: 31, z: -25, width: 20, height: 8.4, depth: 3.2, color: "#2b4536", peaks: [.05,.34,.14,.69,.28,.67,.2,.55,.04] },
+  // Middle ranges have softer contrast and wider shoulders.
+  { x: -18, z: -44, width: 38, height: 9.2, depth: 3.1, color: "#354b40", peaks: [.1,.28,.18,.55,.35,.76,.43,.85,.3,.63,.16,.4,.07] },
+  { x: 19, z: -45, width: 40, height: 8.8, depth: 3, color: "#3a5146", peaks: [.08,.22,.13,.5,.29,.7,.37,.78,.27,.57,.18,.36,.05] },
+  { x: -43, z: -42, width: 24, height: 7.3, depth: 2.8, color: "#40564a", peaks: [.06,.31,.18,.61,.28,.72,.24,.49,.04] },
+  { x: 43, z: -43, width: 25, height: 7.5, depth: 2.8, color: "#43594c", peaks: [.05,.27,.14,.58,.3,.76,.32,.52,.05] },
+  // Distant blue-green ridgelines flatten toward the atmospheric horizon.
+  { x: -18, z: -58, width: 52, height: 7.4, depth: 2.4, color: "#52675b", peaks: [.12,.27,.19,.45,.31,.62,.39,.73,.3,.54,.2,.4,.08] },
+  { x: 19, z: -60, width: 54, height: 7.1, depth: 2.3, color: "#586b60", peaks: [.09,.22,.14,.43,.28,.58,.35,.69,.27,.5,.17,.35,.06] },
+  { x: -48, z: -62, width: 34, height: 6.1, depth: 2.1, color: "#607369", peaks: [.08,.26,.17,.48,.3,.59,.34,.51,.07] },
+  { x: 48, z: -64, width: 35, height: 6.2, depth: 2.1, color: "#62756b", peaks: [.07,.24,.15,.45,.28,.61,.32,.5,.06] },
+  { x: 0, z: -70, width: 68, height: 5.8, depth: 1.9, color: "#6b7b70", peaks: [.1,.24,.16,.39,.27,.54,.34,.62,.28,.48,.18,.34,.07] }
+] as const;
+
+function MountainErosion() {
+  const rockRef = useRef<THREE.InstancedMesh>(null);
+  const ledgeRef = useRef<THREE.InstancedMesh>(null);
+  const details = useMemo(() => MOUNTAIN_RANGES.flatMap((ridge, ridgeIndex) =>
+    Array.from({ length: 9 }, (_, index) => {
+      const t = .08 + index * .105 + ((ridgeIndex % 3) * .009);
+      const sample = t * (ridge.peaks.length - 1);
+      const lower = Math.floor(sample);
+      const upper = Math.min(ridge.peaks.length - 1, lower + 1);
+      const peak = THREE.MathUtils.lerp(ridge.peaks[lower], ridge.peaks[upper], sample - lower);
+      const x = ridge.x - ridge.width / 2 + t * ridge.width;
+      const y = -1.25 + peak * ridge.height * (.22 + ((index + ridgeIndex) % 4) * .115);
+      const z = ridge.z + ridge.depth + .16;
+      const scale = .22 + ((ridgeIndex * 7 + index * 3) % 6) * .075;
+      return { x, y, z, scale, tone: (ridgeIndex + index) % 5, angle: (index * 1.71 + ridgeIndex) % Math.PI };
+    })
+  ), []);
+  const ledges = useMemo(() => details.filter((_, index) => index % 2 === 0).map((item, index) => ({
+    ...item, length: .7 + (index % 4) * .22, lift: .12 + (index % 3) * .045
+  })), [details]);
+
+  useEffect(() => {
+    const rocks = rockRef.current;
+    const strata = ledgeRef.current;
+    if (!rocks || !strata) return;
+    const dummy = new THREE.Object3D();
+    const tones = ["#514b3e", "#655a48", "#76664f", "#8b785c", "#a08a68"];
+    details.forEach((item, index) => {
+      dummy.position.set(item.x, item.y, item.z);
+      dummy.rotation.set(.12 + index % 3 * .06, item.angle, .08 * Math.sin(index));
+      dummy.scale.set(item.scale * 1.45, item.scale * .68, item.scale);
+      dummy.updateMatrix();
+      rocks.setMatrixAt(index, dummy.matrix);
+      rocks.setColorAt(index, new THREE.Color(tones[item.tone]));
+    });
+    ledges.forEach((item, index) => {
+      dummy.position.set(item.x, item.y - item.lift, item.z + .025);
+      dummy.rotation.set(.025, item.angle, .04);
+      dummy.scale.set(item.length, .09 + (index % 3) * .025, .12 + (index % 2) * .04);
+      dummy.updateMatrix();
+      strata.setMatrixAt(index, dummy.matrix);
+      strata.setColorAt(index, new THREE.Color(tones[(item.tone + 2) % tones.length]));
+    });
+    [rocks, strata].forEach((mesh) => {
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    });
+  }, [details, ledges]);
+
+  return <>
+    <instancedMesh ref={rockRef} args={[undefined, undefined, details.length]} castShadow receiveShadow>
+      <dodecahedronGeometry args={[1, 0]} />
+      <meshStandardMaterial roughness={1} flatShading />
+    </instancedMesh>
+    <instancedMesh ref={ledgeRef} args={[undefined, undefined, ledges.length]} castShadow receiveShadow>
+      <boxGeometry args={[1, 1, 1]} />
+      <meshStandardMaterial roughness={1} flatShading />
+    </instancedMesh>
+  </>;
+}
+
 function MountainBackdrop() {
-  const ranges = [
-    // Near ridges carry the strongest value contrast and frame the fort approach.
-    { x: -20, z: -34, width: 22, height: 10, depth: 3.6, color: "#20382e", peaks: [.08,.26,.18,.72,.43,.94,.38,.61,.2,.48,.06] },
-    { x: 0, z: -39, width: 26, height: 11, depth: 4, color: "#1d342b", peaks: [.04,.22,.12,.54,.34,.78,.3,.96,.46,.7,.22,.52,.05] },
-    { x: 21, z: -35, width: 23, height: 9.5, depth: 3.4, color: "#263f32", peaks: [.05,.42,.2,.68,.34,.84,.4,.62,.16,.5,.04] },
-    { x: -27, z: -27, width: 17, height: 7.2, depth: 3, color: "#304a39", peaks: [.04,.3,.16,.62,.28,.76,.32,.55,.08] },
-    { x: 27, z: -26, width: 18, height: 7.4, depth: 3, color: "#304a39", peaks: [.05,.38,.17,.72,.3,.63,.22,.52,.04] },
-    // Cooler, lower-contrast silhouettes establish a second and third valley plane.
-    { x: -18, z: -47, width: 34, height: 8.2, depth: 2.8, color: "#354a40", peaks: [.12,.3,.22,.55,.38,.74,.46,.83,.34,.62,.18,.42,.08] },
-    { x: 18, z: -49, width: 36, height: 7.7, depth: 2.6, color: "#3b5045", peaks: [.08,.24,.15,.48,.31,.68,.4,.76,.3,.58,.2,.39,.06] },
-    { x: 0, z: -56, width: 48, height: 6.4, depth: 2.2, color: "#46584c", peaks: [.1,.28,.2,.43,.3,.61,.38,.7,.32,.52,.22,.4,.09] }
-  ];
-  return <group>{ranges.map((ridge, i) => <MountainMass key={i}
-    position={[ridge.x, -1.25, ridge.z]} width={ridge.width} height={ridge.height}
-    depth={ridge.depth} color={ridge.color} peaks={ridge.peaks} />)}</group>;
+  return <group>
+    {MOUNTAIN_RANGES.map((ridge, index) => <MountainMass key={index}
+      position={[ridge.x, -1.25, ridge.z]} width={ridge.width} height={ridge.height}
+      depth={ridge.depth} color={ridge.color} peaks={ridge.peaks} />)}
+    <MountainErosion />
+  </group>;
+}
+
+function MountainVegetation() {
+  const meshRef = useRef<THREE.InstancedMesh>(null);
+  const placements = useMemo(() => Array.from({ length: 88 }, (_, index) => {
+    const side = index % 2 === 0 ? -1 : 1;
+    const row = Math.floor(index / 2);
+    const x = side * (8.2 + (row % 6) * 1.12 + Math.sin(row * .71) * .34);
+    const z = -5.5 - row * .58;
+    const height = .2 + (row % 4) * .075;
+    const width = .22 + (row % 3) * .075;
+    return { x, z, height, width, angle: row * 1.37, shade: row % 5 };
+  }), []);
+
+  useEffect(() => {
+    const mesh = meshRef.current;
+    if (!mesh) return;
+    const dummy = new THREE.Object3D();
+    const palette = ["#435d3c", "#536b43", "#68784a", "#788253", "#3e583b"];
+    placements.forEach((item, index) => {
+      dummy.position.set(item.x, terrainHeight(item.x, item.z) + item.height * .78, item.z);
+      dummy.rotation.set(.05 * Math.sin(index), item.angle, .035 * Math.cos(index));
+      dummy.scale.set(item.width, item.height, item.width * (index % 2 ? .8 : 1.2));
+      dummy.updateMatrix();
+      mesh.setMatrixAt(index, dummy.matrix);
+      mesh.setColorAt(index, new THREE.Color(palette[item.shade]));
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  }, [placements]);
+
+  return <instancedMesh ref={meshRef} args={[undefined, undefined, placements.length]} castShadow receiveShadow>
+    <icosahedronGeometry args={[1, 1]} />
+    <meshStandardMaterial roughness={1} flatShading />
+  </instancedMesh>;
+}
+
+function TimeOfDayLighting({ profile }: { profile: GraphicsProfile }) {
+  const background = useRef<THREE.Color>(null);
+  const fog = useRef<THREE.Fog>(null);
+  const sun = useRef<THREE.DirectionalLight>(null);
+  const sky = useRef<THREE.HemisphereLight>(null);
+  const ambient = useRef<THREE.AmbientLight>(null);
+  const palette = useMemo(() => [
+    { at: 0, sky: new THREE.Color("#788779"), fog: new THREE.Color("#778274"), sun: new THREE.Color("#e4a56f"), intensity: .95, ambient: .46, hemisphere: .7, far: 72 },
+    { at: .22, sky: new THREE.Color("#a7b29a"), fog: new THREE.Color("#9ca891"), sun: new THREE.Color("#fff0d4"), intensity: 2.05, ambient: .76, hemisphere: 1.12, far: 92 },
+    { at: .48, sky: new THREE.Color("#a0a38a"), fog: new THREE.Color("#969b83"), sun: new THREE.Color("#f7d6a8"), intensity: 1.65, ambient: .68, hemisphere: 1.0, far: 88 },
+    { at: .68, sky: new THREE.Color("#a16f55"), fog: new THREE.Color("#9b745c"), sun: new THREE.Color("#e18b5d"), intensity: 1.15, ambient: .52, hemisphere: .82, far: 76 },
+    { at: .84, sky: new THREE.Color("#35443f"), fog: new THREE.Color("#35443f"), sun: new THREE.Color("#9eafbd"), intensity: .48, ambient: .34, hemisphere: .55, far: 62 },
+    { at: 1, sky: new THREE.Color("#788779"), fog: new THREE.Color("#778274"), sun: new THREE.Color("#e4a56f"), intensity: .95, ambient: .46, hemisphere: .7, far: 72 }
+  ], []);
+  const colorScratch = useMemo(() => new THREE.Color(), []);
+  const skyScratch = useMemo(() => new THREE.Color(), []);
+  const sunScratch = useMemo(() => new THREE.Color(), []);
+  useFrame(({ clock }) => {
+    const phase = (clock.elapsedTime / 240) % 1;
+    let segment = 0;
+    while (segment < palette.length - 2 && phase > palette[segment + 1].at) segment += 1;
+    const a = palette[segment];
+    const b = palette[segment + 1];
+    const t = THREE.MathUtils.smoothstep((phase - a.at) / (b.at - a.at), 0, 1);
+    colorScratch.copy(a.fog).lerp(b.fog, t);
+    skyScratch.copy(a.sky).lerp(b.sky, t);
+    sunScratch.copy(a.sun).lerp(b.sun, t);
+    background.current?.copy(skyScratch);
+    if (fog.current) {
+      fog.current.color.copy(colorScratch);
+      fog.current.near = 12 + t * 2;
+      fog.current.far = THREE.MathUtils.lerp(a.far, b.far, t);
+    }
+    if (sun.current) {
+      sun.current.color.copy(sunScratch);
+      sun.current.intensity = THREE.MathUtils.lerp(a.intensity, b.intensity, t);
+      const daylightProgress = THREE.MathUtils.clamp(phase / .68, 0, 1);
+      const sunHeight = phase <= .68 ? 1 + 15 * Math.sin(Math.PI * daylightProgress) : -3;
+      sun.current.position.set(-18 + daylightProgress * 36, sunHeight, -26);
+    }
+    if (sky.current) {
+      sky.current.color.copy(skyScratch);
+      sky.current.groundColor.set(phase > .78 || phase < .05 ? "#1c2a24" : "#4b4938");
+      sky.current.intensity = THREE.MathUtils.lerp(a.hemisphere, b.hemisphere, t);
+    }
+    if (ambient.current) ambient.current.intensity = THREE.MathUtils.lerp(a.ambient, b.ambient, t);
+  });
+
+  return <>
+    <color ref={background} attach="background" args={["#182b24"]} />
+    <fog ref={fog} attach="fog" args={["#182b24", 13, 72]} />
+    <ambientLight ref={ambient} intensity={.46} />
+    <directionalLight ref={sun} position={[-18, 12, -26]} color="#e4a56f" intensity={.95}
+      castShadow={profile !== "performance"} shadow-mapSize={profile === "high" ? [1024, 1024] : [512, 512]} />
+    <hemisphereLight ref={sky} args={["#788779", "#4b4938", .7]} />
+  </>;
 }
 
 function RockOutcrops() {
@@ -2089,6 +2254,8 @@ function ForestUnderstory() {
 
 function CinematicAtmosphere() {
   const cloudRefs = useRef<Array<THREE.Group | null>>([]);
+  const sunCore = useRef<THREE.Mesh>(null);
+  const sunHalo = useRef<THREE.Mesh>(null);
   useFrame(({ clock }, delta) => {
     cloudRefs.current.forEach((cloud, index) => {
       if (!cloud) return;
@@ -2096,18 +2263,29 @@ function CinematicAtmosphere() {
       if (cloud.position.x > 34) cloud.position.x = -34;
       cloud.position.y += Math.sin(clock.elapsedTime * .12 + index) * delta * .018;
     });
+    const phase = (clock.elapsedTime / 240) % 1;
+    const daylightProgress = THREE.MathUtils.clamp(phase / .68, 0, 1);
+    const sunHeight = phase <= .68 ? 1 + 15 * Math.sin(Math.PI * daylightProgress) : -3;
+    const sunX = -18 + daylightProgress * 36;
+    if (sunCore.current) {
+      sunCore.current.position.set(sunX, sunHeight, -34);
+      sunCore.current.visible = phase < .74;
+    }
+    if (sunHalo.current) {
+      sunHalo.current.position.set(sunX, sunHeight, -34);
+      sunHalo.current.visible = phase < .74;
+    }
   });
   return <group>
-    {/* Warm low sun and restrained horizon glow */}
-    <mesh position={[-17, 12, -34]}>
+    {/* Sun disc and halo follow the same slow arc as the directional key light. */}
+    <mesh ref={sunCore} position={[-18, 1, -34]}>
       <sphereGeometry args={[2.25, 24, 16]} />
       <meshBasicMaterial color="#e8b77c" />
     </mesh>
-    <mesh position={[-17, 12, -34]} scale={[1.9, 1.9, 1.9]}>
+    <mesh ref={sunHalo} position={[-18, 1, -34]} scale={[1.9, 1.9, 1.9]}>
       <sphereGeometry args={[2.25, 20, 14]} />
       <meshBasicMaterial color="#d99a62" transparent opacity={.075} depthWrite={false} />
     </mesh>
-    <pointLight position={[-17, 10, -25]} color="#e7ae76" intensity={1.1} distance={65} />
     {/* High, soft cloud banks; deliberately simple for mobile performance */}
     {[
       { x: -22, y: 10.5, z: -25, scale: 1.0 },
@@ -2119,9 +2297,9 @@ function CinematicAtmosphere() {
       <mesh position={[-1.5, -.15, .18]} scale={[.9, .65, .8]}><sphereGeometry args={[1.65, 12, 8]} /><meshBasicMaterial color="#a99179" transparent opacity={.07} depthWrite={false} /></mesh>
     </group>)}
     {/* Distant valley haze layers soften the ridge silhouettes */}
-    {[-31, -36, -41, -47, -53].map((z, index) => <mesh key={z} position={[0, 2.2 + index * .42, z]} rotation={[0, 0, 0]} scale={[24 + index * 3.2, 2.8 + index * .34, .18]}>
+    {[-31, -36, -41, -47, -53, -59, -65].map((z, index) => <mesh key={z} position={[0, 2.2 + index * .42, z]} rotation={[0, 0, 0]} scale={[24 + index * 3.2, 2.8 + index * .34, .18]}>
       <sphereGeometry args={[1, 20, 10]} />
-      <meshBasicMaterial color={index === 1 ? "#9d9a82" : "#b69b7b"} transparent opacity={.055 - index * .008} depthWrite={false} />
+      <meshBasicMaterial color={index === 1 ? "#9d9a82" : "#b69b7b"} transparent opacity={.055 - index * .006} depthWrite={false} />
     </mesh>)}
   </group>;
 }
@@ -2156,13 +2334,9 @@ function WadaPhysicsBoundary() {
 function World({ controls, onNear, onZone, cameraOrbit, cameraZoom, profile }: { controls: Controls; onNear: (slug: string | null) => void; onZone: (zone: SoundZone) => void; cameraOrbit: { x: number; y: number }; cameraZoom: number; profile: GraphicsProfile }) {
   const horseRef = useRef<THREE.Group>(null);
   return <>
-    <color attach="background" args={["#182b24"]} />
-    <fog attach="fog" args={["#182b24", 13, 62]} />
-    <ambientLight intensity={.85} />
-    <directionalLight position={[-17, 12, -25]} color="#f0c18d" intensity={2.25} castShadow={profile !== "performance"} shadow-mapSize={profile === "high" ? [1024, 1024] : [512, 512]} />
+    <TimeOfDayLighting profile={profile} />
     <pointLight position={[-3.2, 3.4, -8.8]} color="#f0b77d" intensity={5.5} distance={19} decay={2} />
     <pointLight position={[3.8, 2.6, -8.2]} color="#d69a68" intensity={2.1} distance={13} decay={2} />
-    <hemisphereLight args={["#e6c9a6", "#24382d", 1.15]} />
     <CinematicAtmosphere />
     {/* The rendered heightfield is also the physical ground surface for the horse controller. */}
     <RigidBody type="fixed" colliders="trimesh">
@@ -2171,6 +2345,7 @@ function World({ controls, onNear, onZone, cameraOrbit, cameraZoom, profile }: {
     <GroundCover />
     <ForestUnderstory />
     <MountainBackdrop />
+    <MountainVegetation />
     <RockOutcrops />
     <ForestEdge />
     <StoneTrail />
