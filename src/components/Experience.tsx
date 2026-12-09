@@ -379,6 +379,16 @@ function Gate({ position }: { position: [number, number, number] }) {
         <mesh castShadow><boxGeometry args={[.27, 1.82, .08]} /><meshStandardMaterial color={tone} roughness={.91} /></mesh>
         <mesh position={[-.075, 0, .043]}><boxGeometry args={[.012, 1.72, .008]} /><meshStandardMaterial color="#9b7548" roughness={1} /></mesh>
         <mesh position={[.082, .08, .044]}><boxGeometry args={[.008, 1.55, .008]} /><meshStandardMaterial color="#302319" roughness={1} /></mesh>
+        {/* Fine incised grain lines are restrained so the timber remains legible at riding distance. */}
+        {[-.48, -.12, .31, .58].map((grain, grainIndex) => <mesh key={grainIndex}
+          position={[grain * .72, .02 + Math.sin(i * 1.7 + grainIndex) * .12, .047]}>
+          <boxGeometry args={[.012, .48 + (grainIndex % 2) * .22, .009]} />
+          <meshStandardMaterial color={grainIndex % 2 ? "#2f2118" : "#9a7148"} roughness={1} />
+        </mesh>)}
+        {[-.54, .52].map((y) => <mesh key={y} position={[0, y, .049]}>
+          <boxGeometry args={[.19, .012, .008]} />
+          <meshStandardMaterial color="#34251a" roughness={1} />
+        </mesh>)}
       </group>;
     })}
     {/* Forged iron cross-straps, split-leaf reinforcement and hand-worked rivets */}
