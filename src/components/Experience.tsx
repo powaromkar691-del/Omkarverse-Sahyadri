@@ -1574,11 +1574,16 @@ function MountainMass({ position, width, height, depth, color, peaks }: {
 
 function MountainBackdrop() {
   const ranges = [
+    // Near ridges carry the strongest value contrast and frame the fort approach.
     { x: -20, z: -34, width: 22, height: 10, depth: 3.6, color: "#20382e", peaks: [.08,.26,.18,.72,.43,.94,.38,.61,.2,.48,.06] },
     { x: 0, z: -39, width: 26, height: 11, depth: 4, color: "#1d342b", peaks: [.04,.22,.12,.54,.34,.78,.3,.96,.46,.7,.22,.52,.05] },
     { x: 21, z: -35, width: 23, height: 9.5, depth: 3.4, color: "#263f32", peaks: [.05,.42,.2,.68,.34,.84,.4,.62,.16,.5,.04] },
     { x: -27, z: -27, width: 17, height: 7.2, depth: 3, color: "#304a39", peaks: [.04,.3,.16,.62,.28,.76,.32,.55,.08] },
-    { x: 27, z: -26, width: 18, height: 7.4, depth: 3, color: "#304a39", peaks: [.05,.38,.17,.72,.3,.63,.22,.52,.04] }
+    { x: 27, z: -26, width: 18, height: 7.4, depth: 3, color: "#304a39", peaks: [.05,.38,.17,.72,.3,.63,.22,.52,.04] },
+    // Cooler, lower-contrast silhouettes establish a second and third valley plane.
+    { x: -18, z: -47, width: 34, height: 8.2, depth: 2.8, color: "#354a40", peaks: [.12,.3,.22,.55,.38,.74,.46,.83,.34,.62,.18,.42,.08] },
+    { x: 18, z: -49, width: 36, height: 7.7, depth: 2.6, color: "#3b5045", peaks: [.08,.24,.15,.48,.31,.68,.4,.76,.3,.58,.2,.39,.06] },
+    { x: 0, z: -56, width: 48, height: 6.4, depth: 2.2, color: "#46584c", peaks: [.1,.28,.2,.43,.3,.61,.38,.7,.32,.52,.22,.4,.09] }
   ];
   return <group>{ranges.map((ridge, i) => <MountainMass key={i}
     position={[ridge.x, -1.25, ridge.z]} width={ridge.width} height={ridge.height}
@@ -1781,7 +1786,7 @@ function CinematicAtmosphere() {
       <mesh position={[-1.5, -.15, .18]} scale={[.9, .65, .8]}><sphereGeometry args={[1.65, 12, 8]} /><meshBasicMaterial color="#a99179" transparent opacity={.07} depthWrite={false} /></mesh>
     </group>)}
     {/* Distant valley haze layers soften the ridge silhouettes */}
-    {[-31, -36, -41].map((z, index) => <mesh key={z} position={[0, 2.2 + index * .55, z]} rotation={[0, 0, 0]} scale={[24 + index * 3, 2.8 + index * .4, .18]}>
+    {[-31, -36, -41, -47, -53].map((z, index) => <mesh key={z} position={[0, 2.2 + index * .42, z]} rotation={[0, 0, 0]} scale={[24 + index * 3.2, 2.8 + index * .34, .18]}>
       <sphereGeometry args={[1, 20, 10]} />
       <meshBasicMaterial color={index === 1 ? "#9d9a82" : "#b69b7b"} transparent opacity={.055 - index * .008} depthWrite={false} />
     </mesh>)}
@@ -1792,7 +1797,7 @@ function World({ controls, onNear, cameraOrbit, cameraZoom, profile }: { control
   const horseRef = useRef<THREE.Group>(null);
   return <>
     <color attach="background" args={["#182b24"]} />
-    <fog attach="fog" args={["#182b24", 12, 42]} />
+    <fog attach="fog" args={["#182b24", 13, 62]} />
     <ambientLight intensity={.85} />
     <directionalLight position={[-17, 12, -25]} color="#f0c18d" intensity={2.25} castShadow={profile !== "performance"} shadow-mapSize={profile === "high" ? [1024, 1024] : [512, 512]} />
     <hemisphereLight args={["#e6c9a6", "#24382d", 1.15]} />
