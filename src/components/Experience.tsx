@@ -461,12 +461,26 @@ function Gate({ position }: { position: [number, number, number] }) {
 
 function ProjectShrine({ position, title, accent = "#e87522" }: { position: [number, number, number]; title: string; accent?: string }) {
   return <group position={position}>
-    <mesh position={[0, .65, 0]} castShadow><boxGeometry args={[3.2, 1.3, 2.5]} /><meshStandardMaterial color="#806348" roughness={.9} /></mesh>
-    <mesh position={[0, 1.45, 0]}><boxGeometry args={[3.55, .22, 2.8]} /><meshStandardMaterial color="#b58a60" /></mesh>
-    <mesh position={[0, 2.1, -.5]}><boxGeometry args={[1.5, 1.1, 1.25]} /><meshStandardMaterial color="#4a3829" /></mesh>
-    <mesh position={[0, 2.75, -.5]}><coneGeometry args={[1.05, .65, 4]} /><meshStandardMaterial color={accent} /></mesh>
-    <Text position={[0, 3.55, 0]} fontSize={title.length > 10 ? .22 : .29} color="#f4e8ce" anchorX="center" outlineWidth={.018} outlineColor="#172d25">{title}</Text>
-    <pointLight position={[0, 2.2, 2]} color={accent} intensity={2} distance={7} />
+    {/* Contemporary project pavilion: a portfolio installation, not historic Raigad architecture. */}
+    <mesh position={[0, .12, 0]} castShadow receiveShadow><boxGeometry args={[3.85, .24, 3.05]} /><meshStandardMaterial color="#4b463b" roughness={1} flatShading /></mesh>
+    <mesh position={[0, .29, 0]} castShadow receiveShadow><boxGeometry args={[3.62, .12, 2.82]} /><meshStandardMaterial color="#8b795f" roughness={.96} /></mesh>
+    <mesh position={[0, .78, 0]} castShadow receiveShadow><boxGeometry args={[3.28, .82, 2.52]} /><meshStandardMaterial color="#66523d" roughness={.94} /></mesh>
+    <mesh position={[0, 1.23, 0]} castShadow><boxGeometry args={[3.58, .13, 2.82]} /><meshStandardMaterial color="#b18d60" roughness={.86} /></mesh>
+    {[-1.38,1.38].map((x)=><group key={x} position={[x,1.15,.1]}>
+      <mesh position={[0,.65,0]} castShadow><boxGeometry args={[.24,1.32,.34]}/><meshStandardMaterial color="#9a8668" roughness={.92}/></mesh>
+      <mesh position={[0,1.34,0]} castShadow><boxGeometry args={[.38,.12,.46]}/><meshStandardMaterial color="#c1a47b" roughness={.82}/></mesh>
+      <mesh position={[0,.22,.18]}><boxGeometry args={[.12,.035,.018]}/><meshStandardMaterial color={accent} emissive={accent} emissiveIntensity={.24}/></mesh>
+    </group>)}
+    <mesh position={[0,1.95,-.52]} castShadow><boxGeometry args={[1.55,.16,1.42]}/><meshStandardMaterial color="#b18d60" roughness={.88}/></mesh>
+    <mesh position={[0,2.34,-.52]} castShadow><boxGeometry args={[1.18,.72,1.08]}/><meshStandardMaterial color="#40372b" roughness={.9}/></mesh>
+    <mesh position={[0,2.34,.035]}><boxGeometry args={[.92,.48,.025]}/><meshStandardMaterial color="#17251e" roughness={.94}/></mesh>
+    <mesh position={[0,2.34,.055]}><boxGeometry args={[.78,.035,.035]}/><meshStandardMaterial color={accent} emissive={accent} emissiveIntensity={.34} metalness={.25}/></mesh>
+    <mesh position={[0,2.86,-.52]} castShadow><coneGeometry args={[.92,.54,4]}/><meshStandardMaterial color={accent} roughness={.74} metalness={.12}/></mesh>
+    <mesh position={[0,3.18,-.52]}><sphereGeometry args={[.1,10,8]}/><meshStandardMaterial color="#d6a46a" metalness={.55} roughness={.38}/></mesh>
+    <mesh position={[0,3.02,.05]}><boxGeometry args={[2.85,.055,.12]}/><meshStandardMaterial color="#b18d60" roughness={.85}/></mesh>
+    <Text position={[0,3.58,.08]} fontSize={title.length > 12 ? .19 : .26} color="#f4e8ce" anchorX="center" outlineWidth={.018} outlineColor="#172d25">{title}</Text>
+    <Text position={[0,.56,1.275]} fontSize={.085} color="#e9ddc7" anchorX="center" outlineWidth={.006} outlineColor="#172d25">ENTER THE CASE STUDY</Text>
+    {[-1,1].map((side)=><group key={side}>{[0,1,2].map((index)=><mesh key={index} position={[side*1.48,.48+index*.22,1.43]}><sphereGeometry args={[.035,8,6]}/><meshStandardMaterial color="#d6a46a" metalness={.6} roughness={.35}/></mesh>)}</group>)}
   </group>;
 }
 
