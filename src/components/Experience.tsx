@@ -128,7 +128,7 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
     </group>
     {Array.from({ length: 5 }, (_, i) => <mesh key={i} position={[0, 1.91 - i * .105, -.48 + i * .075]} rotation={[0, 0, .12]} castShadow>
       <sphereGeometry args={[.105 - i * .008, 10, 8]} /><meshStandardMaterial color="#211712" roughness={1} />
-    </mesh>)}}
+    </mesh>)}
     <mesh position={[0, 1.26, .08]}><boxGeometry args={[.72, .12, .58]} /><meshStandardMaterial color="#9b7548" roughness={.75} /></mesh>
     <mesh position={[0, 1.19, .08]}><boxGeometry args={[.86, .09, .68]} /><meshStandardMaterial color="#7b3828" roughness={.88} /></mesh>
     <mesh position={[0, 1.18, .37]}><boxGeometry args={[.12, .22, .08]} /><meshStandardMaterial color="#c7a15b" metalness={.5} /></mesh>
