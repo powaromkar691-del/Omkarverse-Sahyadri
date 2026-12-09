@@ -516,6 +516,37 @@ function FinalHorizonViewpoint() {
       <mesh position={[.38, 2.55, 0]} rotation={[0, 0, -.08]} castShadow><boxGeometry args={[.76, .42, .025]} /><meshStandardMaterial color="#d97725" roughness={.9} side={THREE.DoubleSide} /></mesh>
       <mesh position={[.38, 2.55, .02]}><boxGeometry args={[.52, .035, .012]} /><meshStandardMaterial color="#e8b66f" roughness={.9} /></mesh>
     </group>
+    {/* A brass-and-basalt compass rose makes the lookout a deliberate destination. */}
+    <group position={[0, .34, -.12]} rotation={[-Math.PI / 2, 0, 0]}>
+      <mesh position={[0, 0, -.012]}><ringGeometry args={[.56, .72, 48]} /><meshStandardMaterial color="#a98a5b" metalness={.58} roughness={.48} side={THREE.DoubleSide} /></mesh>
+      <mesh position={[0, 0, -.008]}><circleGeometry args={[.54, 48]} /><meshStandardMaterial color="#514a3b" roughness={1} /></mesh>
+      {Array.from({ length: 16 }, (_, index) => {
+        const angle = index / 16 * Math.PI * 2;
+        const major = index % 4 === 0;
+        return <mesh key={index} position={[Math.sin(angle) * .42, Math.cos(angle) * .42, .006]} rotation={[0, 0, -angle]}>
+          <boxGeometry args={[major ? .035 : .018, major ? .17 : .09, .012]} />
+          <meshStandardMaterial color={major ? "#d2ad70" : "#9d8968"} metalness={.42} roughness={.58} />
+        </mesh>;
+      })}
+      <mesh position={[0, 0, .018]}><coneGeometry args={[.105, .34, 4]} /><meshStandardMaterial color="#d97725" metalness={.25} roughness={.55} /></mesh>
+      <mesh position={[0, 0, .035]}><sphereGeometry args={[.045, 12, 8]} /><meshStandardMaterial color="#e8c78f" metalness={.72} roughness={.3} /></mesh>
+    </group>
+    {/* Irregular basalt slabs create a natural transition from trail to lookout. */}
+    {Array.from({ length: 10 }, (_, index) => {
+      const angle = -.95 + index / 9 * 1.9;
+      const radius = 3.12 + (index % 3) * .16;
+      return <mesh key={index} position={[Math.sin(angle) * radius, .045, Math.cos(angle) * radius - .1]}
+        rotation={[-Math.PI / 2, 0, angle * .18]} receiveShadow>
+        <boxGeometry args={[.72 + (index % 2) * .18, .42 + (index % 3) * .08, .09]} />
+        <meshStandardMaterial color={["#746b58", "#8a7b63", "#665d4d"][index % 3]} roughness={1} flatShading />
+      </mesh>;
+    })}
+    {/* Two cut-stone view markers frame the ridgeline; they are contemporary wayfinding, not historic fabric. */}
+    {[-1, 1].map((side) => <group key={side} position={[side * 1.88, .28, -1.92]} rotation={[0, side * -.12, side * -.035]}>
+      <mesh position={[0, .76, 0]} castShadow receiveShadow><boxGeometry args={[.28, 1.52, .34]} /><meshStandardMaterial color="#756a55" roughness={1} flatShading /></mesh>
+      <mesh position={[0, 1.56, 0]} castShadow><boxGeometry args={[.42, .12, .46]} /><meshStandardMaterial color="#9a8668" roughness={1} /></mesh>
+      <mesh position={[0, .22, .18]}><boxGeometry args={[.16, .035, .018]} /><meshStandardMaterial color="#c7a15b" metalness={.45} roughness={.55} /></mesh>
+    </group>)}
     {/* Layered rock shoulders frame the lookout while leaving its approach open. */}
     {[-1, 1].map((side) => <group key={side} position={[side * 2.55, .12, -.25]}>
       {[0, 1, 2].map((level) => <mesh key={level} position={[side * .12, .12 + level * .2, level * -.24]} rotation={[0, side * .18, side * .04]} castShadow receiveShadow>
