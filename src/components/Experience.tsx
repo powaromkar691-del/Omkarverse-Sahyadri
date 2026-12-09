@@ -52,9 +52,11 @@ type WorldLandmark = { id: string; x: number; z: number; radius: number; title: 
 
 // One placement contract drives the entrance props and their gameplay footprints.
 // Keep render transforms and collision geometry derived from these records.
+// Heights preserve the documented 75:65 proportion as scene units.
+ // They are not literal feet-to-meter conversions or surveyed dimensions.
 const ENTRANCE_BASTIONS = [
-  { id: "west-bastion", x: -3.55, z: -7.1, radius: 1.48 },
-  { id: "east-bastion", x: 3.55, z: -7.1, radius: 1.48 }
+  { id: "west-bastion", x: -3.55, z: -7.1, radius: 1.48, height: 7.5 },
+  { id: "east-bastion", x: 3.55, z: -7.1, radius: 1.48, height: 6.5 }
 ] as const;
 
 const APPROACH_TREES = [
@@ -263,6 +265,18 @@ function Gate() {
     {archStones.map((geometry, index) => <mesh key={index} geometry={geometry} position={[0, 2.55, .12]} castShadow receiveShadow>
       <meshStandardMaterial color={archTones[(index * 5 + 2) % archTones.length]} roughness={.97} metalness={0} />
     </mesh>)}
+    {/* Paired lotus reliefs follow the published description; their exact carving is interpretive, not a measured replica. */}
+    {[-1, 1].map((side) => <group key={"lotus-" + side} position={[side * 1.34, 2.22, .61]}>
+      <mesh position={[0, 0, -.018]}><cylinderGeometry args={[.23, .23, .035, 20]} rotation={[Math.PI / 2, 0, 0]} /><meshStandardMaterial color="#594632" roughness={1} /></mesh>
+      {Array.from({ length: 8 }, (_, index) => {
+        const angle = (index / 8) * Math.PI * 2;
+        return <mesh key={index} position={[Math.cos(angle) * .145, Math.sin(angle) * .145, .018]} rotation={[0, 0, angle]} scale={[.16, .09, .035]}>
+          <sphereGeometry args={[1, 10, 8]} />
+          <meshStandardMaterial color="#b49a73" roughness={.96} />
+        </mesh>;
+      })}
+      <mesh position={[0, 0, .035]}><sphereGeometry args={[.085, 12, 10]} /><meshStandardMaterial color="#c2a77a" roughness={.92} /></mesh>
+    </group>)}
     {/* Slightly proud keystone makes the crown of the arch legible */}
     <mesh position={[0, 4.24, .12]} castShadow receiveShadow>
       <boxGeometry args={[.34, .42, 1.02]} />
@@ -1086,54 +1100,58 @@ function StoneTrail() {
 function EntranceBastions() {
   const courseTones = ["#806348", "#927858", "#78634d", "#9a8060", "#887253"];
   return <group>
-    {ENTRANCE_BASTIONS.map((bastion) => <group key={bastion.id} position={[bastion.x, -1.2, bastion.z]}>
-      {/* Battered tower core: broader at the foot, tightening toward the parapet. */}
-      <mesh position={[0, 2.2, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[1.02, 1.25, 4.4, 16]} />
-        <meshStandardMaterial color="#665440" roughness={.99} />
-      </mesh>
-      {/* Three offset stone courses wrap the tower and articulate its mass. */}
-      {[.62, 1.78, 2.94].map((height, course) => Array.from({ length: 12 }, (_, index) => {
-        const angle = (index / 12) * Math.PI * 2 + (course % 2) * Math.PI / 12;
-        const radius = 1.115 - height * .045;
-        return <mesh key={course + ":" + index}
-          position={[Math.cos(angle) * radius, height, Math.sin(angle) * radius]}
-          rotation={[0, -angle, 0]} castShadow receiveShadow>
-          <boxGeometry args={[.57, .39, .24]} />
-          <meshStandardMaterial color={courseTones[(index * 3 + course) % courseTones.length]} roughness={.98} />
-        </mesh>;
-      }))}
-      {/* Foot plinth, string courses and the projecting parapet coping. */}
-      <mesh position={[0, .2, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[1.2, 1.3, .34, 16]} />
-        <meshStandardMaterial color="#8a7358" roughness={.98} />
-      </mesh>
-      {[1.25, 3.38].map((height, index) => <mesh key={height} position={[0, height, 0]} castShadow>
-        <cylinderGeometry args={[1.12 - height * .045, 1.16 - height * .045, .13, 16]} />
-        <meshStandardMaterial color={index ? "#a58b69" : "#78634d"} roughness={.96} />
-      </mesh>)}
-      <mesh position={[0, 4.42, 0]} castShadow>
-        <cylinderGeometry args={[1.16, 1.16, .28, 16]} />
-        <meshStandardMaterial color="#b58a60" roughness={.94} />
-      </mesh>
-      {/* Merlons follow the tower's circumference instead of reading as a flat fence. */}
-      {Array.from({ length: 10 }, (_, i) => {
-        const angle = (i / 10) * Math.PI * 2;
-        return <mesh key={i} position={[Math.cos(angle) * 1.04, 4.72, Math.sin(angle) * 1.04]} rotation={[0, -angle, 0]} castShadow>
-          <boxGeometry args={[.32, .4, .36]} />
-          <meshStandardMaterial color={i % 2 ? "#927958" : "#9b7955"} roughness={.97} />
-        </mesh>;
-      })}
-      {/* Narrow recessed observation slit on the approach-facing side. */}
-      <mesh position={[0, 1.5, 1.015]}>
-        <boxGeometry args={[.34, .54, .045]} />
-        <meshStandardMaterial color="#342b21" roughness={1} />
-      </mesh>
-      <mesh position={[0, 1.5, 1.043]}>
-        <boxGeometry args={[.045, .48, .012]} />
-        <meshStandardMaterial color="#493a2a" roughness={1} />
-      </mesh>
-    </group>)}
+    {ENTRANCE_BASTIONS.map((bastion) => {
+      const height = bastion.height;
+      const topRadius = 1.02;
+      const baseRadius = 1.25;
+      const parapetY = height - .18;
+      const courseHeights = [height * .16, height * .43, height * .7];
+      return <group key={bastion.id} position={[bastion.x, -1.2, bastion.z]}>
+        {/* The paired bastions deliberately retain the documented unequal height relationship. */}
+        <mesh position={[0, height / 2, 0]} castShadow receiveShadow>
+          <cylinderGeometry args={[topRadius, baseRadius, height, 16]} />
+          <meshStandardMaterial color="#665440" roughness={.99} />
+        </mesh>
+        {/* Offset masonry courses articulate the battered outer face. */}
+        {courseHeights.map((courseHeight, course) => Array.from({ length: 12 }, (_, index) => {
+          const angle = (index / 12) * Math.PI * 2 + (course % 2) * Math.PI / 12;
+          const radius = baseRadius - (courseHeight / height) * .23;
+          return <mesh key={course + ":" + index}
+            position={[Math.cos(angle) * radius, courseHeight, Math.sin(angle) * radius]}
+            rotation={[0, -angle, 0]} castShadow receiveShadow>
+            <boxGeometry args={[.57, .39, .24]} />
+            <meshStandardMaterial color={courseTones[(index * 3 + course) % courseTones.length]} roughness={.98} />
+          </mesh>;
+        }))}
+        <mesh position={[0, .2, 0]} castShadow receiveShadow>
+          <cylinderGeometry args={[1.2, 1.3, .34, 16]} />
+          <meshStandardMaterial color="#8a7358" roughness={.98} />
+        </mesh>
+        <mesh position={[0, height - .52, 0]} castShadow>
+          <cylinderGeometry args={[1.08, 1.14, .13, 16]} />
+          <meshStandardMaterial color="#78634d" roughness={.96} />
+        </mesh>
+        <mesh position={[0, parapetY, 0]} castShadow>
+          <cylinderGeometry args={[1.16, 1.16, .28, 16]} />
+          <meshStandardMaterial color="#b58a60" roughness={.94} />
+        </mesh>
+        {Array.from({ length: 10 }, (_, i) => {
+          const angle = (i / 10) * Math.PI * 2;
+          return <mesh key={i} position={[Math.cos(angle) * 1.04, height + .12, Math.sin(angle) * 1.04]} rotation={[0, -angle, 0]} castShadow>
+            <boxGeometry args={[.32, .4, .36]} />
+            <meshStandardMaterial color={i % 2 ? "#927958" : "#9b7955"} roughness={.97} />
+          </mesh>;
+        })}
+        <mesh position={[0, height * .34, 1.015]}>
+          <boxGeometry args={[.34, .54, .045]} />
+          <meshStandardMaterial color="#342b21" roughness={1} />
+        </mesh>
+        <mesh position={[0, height * .34, 1.043]}>
+          <boxGeometry args={[.045, .48, .012]} />
+          <meshStandardMaterial color="#493a2a" roughness={1} />
+        </mesh>
+      </group>;
+    })}
   </group>;
 }
 
