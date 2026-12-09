@@ -308,14 +308,49 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
   </group>;
 }
 
-function FollowCamera({ target }: { target: React.RefObject<THREE.Group | null> }) {
+function FollowCamera({ target, galloping }: { target: React.RefObject<THREE.Group | null>; galloping: boolean }) {
+  const desiredPosition = useMemo(() => new THREE.Vector3(), []);
+  const lookTarget = useMemo(() => new THREE.Vector3(), []);
+  const smoothedLook = useMemo(() => new THREE.Vector3(), []);
+  const cameraDistance = useRef(7.2);
+  const cameraHeight = useRef(3.5);
+  const initialized = useRef(false);
+
   useFrame(({ camera }, delta) => {
-    if (!target.current) return;
-    const p = target.current.position;
-    const yaw = target.current.rotation.y;
-    const desired = new THREE.Vector3(p.x - Math.sin(yaw) * 7.2, p.y + 3.5, p.z + Math.cos(yaw) * 7.2);
-    camera.position.lerp(desired, 1 - Math.exp(-3.2 * delta));
-    camera.lookAt(p.x, p.y + 1.1, p.z - Math.cos(yaw) * 1.2);
+    const mount = target.current;
+    if (!mount) return;
+    const dt = Math.min(delta, .05);
+    const p = mount.position;
+    const yaw = mount.rotation.y;
+
+    // Give the rider more breathing room at speed, then ease back to the
+    // closer exploration framing when the horse slows down.
+    cameraDistance.current = THREE.MathUtils.damp(cameraDistance.current, galloping ? 8.4 : 7.2, 2.4, dt);
+    cameraHeight.current = THREE.MathUtils.damp(cameraHeight.current, galloping ? 3.9 : 3.5, 2.4, dt);
+
+    const behindX = -Math.sin(yaw) * cameraDistance.current;
+    const behindZ = Math.cos(yaw) * cameraDistance.current;
+    const cameraX = p.x + behindX;
+    const cameraZ = p.z + behindZ;
+    const groundAtCamera = terrainHeight(cameraX, cameraZ);
+    const safeHeight = Math.max(p.y + cameraHeight.current, groundAtCamera + 1.9);
+
+    desiredPosition.set(cameraX, safeHeight, cameraZ);
+    lookTarget.set(
+      p.x + Math.sin(yaw) * (galloping ? 1.8 : 1.2),
+      p.y + 1.12,
+      p.z - Math.cos(yaw) * (galloping ? 1.8 : 1.2)
+    );
+
+    if (!initialized.current) {
+      camera.position.copy(desiredPosition);
+      smoothedLook.copy(lookTarget);
+      initialized.current = true;
+    } else {
+      camera.position.lerp(desiredPosition, 1 - Math.exp(-3.6 * dt));
+      smoothedLook.lerp(lookTarget, 1 - Math.exp(-5.2 * dt));
+    }
+    camera.lookAt(smoothedLook);
   });
   return null;
 }
@@ -839,7 +874,7 @@ function World({ controls, onNear }: { controls: Controls; onNear: (slug: string
     <Flag position={[-4, -1.2, -5]} scale={.8} />
     <Flag position={[4, -1.2, -5]} scale={.8} />
     <Horse root={horseRef} controls={controls} onNear={onNear} />
-    <FollowCamera target={horseRef} />
+    <FollowCamera target={horseRef} galloping={controls.gallop} />
     <Float speed={.35} rotationIntensity={.04} floatIntensity={.1}><mesh position={[-6, 3.5, -12]}><sphereGeometry args={[.8, 20, 16]} /><meshBasicMaterial color="#d6a46a" transparent opacity={.1} /></mesh></Float>
     <Sparkles count={70} scale={[22, 7, 32]} size={1.1} speed={.16} color="#e8c38a" opacity={.42} />
   </>;
