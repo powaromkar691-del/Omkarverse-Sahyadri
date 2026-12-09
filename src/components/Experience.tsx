@@ -463,7 +463,6 @@ function Horse({ controls, onNear, onZone, root }: { controls: Controls; onNear:
   const { world } = useRapier();
   const characterController = useRef<ReturnType<typeof world.createCharacterController> | null>(null);
   const [near, setNear] = useState<string | null>(null);
-  const [soundZone, setSoundZone] = useState<SoundZone>("forest");
   const soundZone = useRef<SoundZone>("forest");
   const [horseAnimation, setHorseAnimation] = useState("Idle");
 
@@ -2035,6 +2034,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
   const cameraLast = useRef({ x: 0, y: 0 });
   const [keys, setKeys] = useState<Controls>({ forward: false, back: false, left: false, right: false, gallop: false, stop: false, moveX: 0, moveY: 0 });
   const [near, setNear] = useState<string | null>(null);
+  const [soundZone, setSoundZone] = useState<SoundZone>("forest");
   const [joystickPoint, setJoystickPoint] = useState({ x: 0, y: 0 });
   const joystickRef = useRef<HTMLDivElement>(null);
   const joystickPointer = useRef<number | null>(null);
