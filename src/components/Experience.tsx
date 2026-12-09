@@ -55,6 +55,8 @@ function ProjectShrine({ position, title, accent = "#e87522" }: { position: [num
 
 function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: string | null) => void; root: React.RefObject<THREE.Group | null> }) {
   const legs = useRef<THREE.Group[]>([]);
+  const head = useRef<THREE.Group>(null);
+  const tail = useRef<THREE.Group>(null);
   const speed = useRef(0);
   const heading = useRef(0);
   const [near, setNear] = useState<string | null>(null);
@@ -81,9 +83,15 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
       : Math.sin(state.clock.elapsedTime * 2) * .018;
     const groundTarget = terrainHeight(root.current.position.x, root.current.position.z) + .18 + gaitBounce;
     root.current.position.y = THREE.MathUtils.damp(root.current.position.y, groundTarget, 12, dt);
+    const gaitPhase = state.clock.elapsedTime * (controls.gallop ? 13 : 8);
     legs.current.forEach((leg, i) => {
-      if (leg) leg.rotation.x = moving ? Math.sin(state.clock.elapsedTime * (controls.gallop ? 13 : 8) + (i % 2) * Math.PI) * (controls.gallop ? .62 : .32) : Math.sin(state.clock.elapsedTime * 1.8 + i) * .025;
+      if (leg) leg.rotation.x = moving ? Math.sin(gaitPhase + (i % 2) * Math.PI) * (controls.gallop ? .62 : .32) : Math.sin(state.clock.elapsedTime * 1.8 + i) * .025;
     });
+    if (head.current) head.current.rotation.x = Math.sin(state.clock.elapsedTime * (moving ? 5 : 1.3)) * (moving ? .045 : .025);
+    if (tail.current) {
+      tail.current.rotation.x = .18 + Math.sin(state.clock.elapsedTime * (moving ? 5.5 : 1.8)) * .16;
+      tail.current.rotation.z = Math.sin(state.clock.elapsedTime * 1.2) * .08;
+    }
     const landmarks = [
       { slug: "proxyai", x: 0, z: -17 },
       { slug: "smart-village-management", x: -8, z: -26 },
@@ -98,16 +106,37 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
   return <group ref={root} position={[0, -1.02, 2]} rotation={[0, 0, 0]} scale={.9}>
     <mesh position={[0, .92, 0]} castShadow><capsuleGeometry args={[.34, 1.05, 6, 12]} /><meshStandardMaterial color="#493326" roughness={.82} /></mesh>
     <mesh position={[0, 1.5, -.48]} rotation={[-.35, 0, 0]} castShadow><capsuleGeometry args={[.19, .72, 5, 10]} /><meshStandardMaterial color="#523a2a" roughness={.82} /></mesh>
-    <mesh position={[0, 1.95, -.78]} rotation={[-.3, 0, 0]} castShadow><sphereGeometry args={[.23, 14, 12]} /><meshStandardMaterial color="#523a2a" roughness={.82} /></mesh>
-    <mesh position={[0, 2.04, -.98]} rotation={[-.25, 0, 0]}><coneGeometry args={[.12, .3, 8]} /><meshStandardMaterial color="#3c2920" /></mesh>
-    {[-.14, .14].map((x) => <mesh key={x} position={[x, 2.16, -.78]} rotation={[0, 0, x < 0 ? -.2 : .2]}><coneGeometry args={[.055, .22, 6]} /><meshStandardMaterial color="#3c2920" /></mesh>)}
-    <mesh position={[0, 1.26, .08]} rotation={[0, 0, 0]}><boxGeometry args={[.72, .12, .58]} /><meshStandardMaterial color="#9b7548" roughness={.75} /></mesh>
+    <group ref={head} position={[0, 1.82, -.72]}>
+      <mesh position={[0, .13, -.05]} rotation={[-.28, 0, 0]} castShadow><sphereGeometry args={[.235, 18, 14]} /><meshStandardMaterial color="#523a2a" roughness={.82} /></mesh>
+      <mesh position={[0, -.02, -.27]} rotation={[-.18, 0, 0]} castShadow><capsuleGeometry args={[.13, .22, 5, 10]} /><meshStandardMaterial color="#493326" roughness={.85} /></mesh>
+      {[-1, 1].map((side) => <group key={side}>
+        <mesh position={[side * .14, .36, -.04]} rotation={[0, 0, -side * .22]} castShadow><coneGeometry args={[.065, .25, 7]} /><meshStandardMaterial color="#3c2920" roughness={.9} /></mesh>
+        <mesh position={[side * .205, .15, -.12]}><sphereGeometry args={[.035, 10, 8]} /><meshStandardMaterial color="#17120f" roughness={.35} /></mesh>
+        <mesh position={[side * .13, -.035, -.37]}><sphereGeometry args={[.022, 8, 6]} /><meshStandardMaterial color="#211612" /></mesh>
+      </group>)}
+      <mesh position={[0, .31, .04]} rotation={[0, 0, Math.PI]}><coneGeometry args={[.12, .3, 7]} /><meshStandardMaterial color="#2b1d17" /></mesh>
+      <mesh position={[0, .02, -.1]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[.2, .018, 6, 20]} /><meshStandardMaterial color="#c7a15b" metalness={.55} /></mesh>
+    </group>
+    {Array.from({ length: 5 }, (_, i) => <mesh key={i} position={[0, 1.91 - i * .105, -.48 + i * .075]} rotation={[0, 0, .12]} castShadow>
+      <sphereGeometry args={[.105 - i * .008, 10, 8]} /><meshStandardMaterial color="#211712" roughness={1} />
+    </mesh>)}}
+    <mesh position={[0, 1.26, .08]}><boxGeometry args={[.72, .12, .58]} /><meshStandardMaterial color="#9b7548" roughness={.75} /></mesh>
+    <mesh position={[0, 1.19, .08]}><boxGeometry args={[.86, .09, .68]} /><meshStandardMaterial color="#7b3828" roughness={.88} /></mesh>
     <mesh position={[0, 1.18, .37]}><boxGeometry args={[.12, .22, .08]} /><meshStandardMaterial color="#c7a15b" metalness={.5} /></mesh>
+    <mesh position={[0, 1.36, .04]}><boxGeometry args={[.48, .12, .38]} /><meshStandardMaterial color="#493326" roughness={.8} /></mesh>
+    {[-1, 1].map((side) => <group key={side}>
+      <mesh position={[side * .37, .88, .06]}><boxGeometry args={[.045, .42, .045]} /><meshStandardMaterial color="#30231b" /></mesh>
+      <mesh position={[side * .42, .67, .06]} rotation={[0, 0, Math.PI / 2]}><torusGeometry args={[.13, .025, 7, 16]} /><meshStandardMaterial color="#c7a15b" metalness={.55} /></mesh>
+      <mesh position={[side * .35, 1.63, -.43]} rotation={[0, 0, side * .18]}><cylinderGeometry args={[.018, .018, .72, 6]} /><meshStandardMaterial color="#b58a60" /></mesh>
+    </group>)}
     {[-.28, .28].map((x) => [-.38, .4].map((z, i) => <group key={x + ":" + z} ref={(node) => { if (node) legs.current[(x > 0 ? 2 : 0) + i] = node; }} position={[x, .65, z]}>
       <mesh position={[0, -.28, 0]} castShadow><capsuleGeometry args={[.085, .55, 4, 8]} /><meshStandardMaterial color="#3b291f" roughness={.9} /></mesh>
       <mesh position={[0, -.58, -.02]}><boxGeometry args={[.17, .1, .24]} /><meshStandardMaterial color="#211a16" /></mesh>
     </group>))}
-    <mesh position={[0, .93, .68]} rotation={[.3, 0, 0]}><capsuleGeometry args={[.07, .65, 4, 8]} /><meshStandardMaterial color="#2c201a" /></mesh>
+    <group ref={tail} position={[0, 1.02, .62]}>
+      <mesh position={[0, .28, .16]} rotation={[.42, 0, 0]}><capsuleGeometry args={[.075, .58, 5, 8]} /><meshStandardMaterial color="#211712" roughness={1} /></mesh>
+      {[-.045, 0, .045].map((x) => <mesh key={x} position={[x, -.04, .35]} rotation={[.3, 0, x * 2]}><capsuleGeometry args={[.025, .42, 4, 6]} /><meshStandardMaterial color="#211712" roughness={1} /></mesh>)}
+    </group>
     <mesh position={[0, 2.03, -.83]}><torusGeometry args={[.21, .025, 6, 20]} /><meshStandardMaterial color="#c7a15b" metalness={.5} /></mesh>
   </group>;
 }
