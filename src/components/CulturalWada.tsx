@@ -1,0 +1,116 @@
+import * as THREE from "three";
+
+function WadaWing({ position, rotation = 0 }: { position: [number, number, number]; rotation?: number }) {
+  return <group position={position} rotation={[0, rotation, 0]}>
+    <mesh position={[0, .88, -.48]} castShadow receiveShadow>
+      <boxGeometry args={[8.15, 1.72, .34]} />
+      <meshStandardMaterial color="#765b43" roughness={.96} />
+    </mesh>
+    <mesh position={[0, .16, -.45]} castShadow receiveShadow>
+      <boxGeometry args={[8.55, .32, 3.05]} />
+      <meshStandardMaterial color="#66513e" roughness={1} />
+    </mesh>
+    {Array.from({ length: 7 }, (_, index) => {
+      const x = -3.6 + index * 1.2;
+      return <group key={index} position={[x, 1.55, .52]}>
+        <mesh castShadow receiveShadow>
+          <boxGeometry args={[.19, 2.65, .2]} />
+          <meshStandardMaterial color="#553b2b" roughness={.88} />
+        </mesh>
+        <mesh position={[0, 1.29, 0]} castShadow>
+          <boxGeometry args={[.34, .14, .34]} />
+          <meshStandardMaterial color="#a17a50" roughness={.82} />
+        </mesh>
+        <mesh position={[0, -.48, .025]}>
+          <boxGeometry args={[.23, .018, .22]} />
+          <meshStandardMaterial color="#bd9867" roughness={.85} />
+        </mesh>
+      </group>;
+    })}
+    <mesh position={[0, 2.94, -.28]} rotation={[.34, 0, 0]} castShadow receiveShadow>
+      <boxGeometry args={[8.8, .2, 1.95]} />
+      <meshStandardMaterial color="#7b3f2b" roughness={.92} />
+    </mesh>
+    <mesh position={[0, 2.94, -1.65]} rotation={[-.34, 0, 0]} castShadow receiveShadow>
+      <boxGeometry args={[8.8, .2, 1.95]} />
+      <meshStandardMaterial color="#713a29" roughness={.94} />
+    </mesh>
+    <mesh position={[0, 2.62, .56]} castShadow>
+      <boxGeometry args={[8.95, .18, .24]} />
+      <meshStandardMaterial color="#493326" roughness={.92} />
+    </mesh>
+    {[-3.6, -1.8, 0, 1.8, 3.6].map((x) => <mesh key={x} position={[x, 2.72, .66]}>
+      <boxGeometry args={[.035, .16, .045]} />
+      <meshStandardMaterial color="#c39a62" roughness={.8} />
+    </mesh>)}
+  </group>;
+}
+
+function CourtyardPaving() {
+  const stones = Array.from({ length: 49 }, (_, index) => {
+    const row = Math.floor(index / 7);
+    const column = index % 7;
+    return { x: (column - 3) * .78, z: (row - 3) * .78, tone: (row * 3 + column * 5) % 4 };
+  });
+  const tones = ["#88765e", "#9b8669", "#75654f", "#a08c6f"];
+  return <group>
+    {stones.map((stone, index) => <mesh key={index} position={[stone.x, -.025, stone.z]} rotation={[-Math.PI / 2, 0, (index % 3) * .025]} receiveShadow>
+      <boxGeometry args={[.72, .7, .07]} />
+      <meshStandardMaterial color={tones[stone.tone]} roughness={1} />
+    </mesh>)}
+  </group>;
+}
+
+export function CulturalWada({ position = [14, -1.15, -35] }: { position?: [number, number, number] }) {
+  return <group position={position}>
+    {/* The compound is a contemporary interpretive wada, not a measured historic reconstruction. */}
+    <mesh position={[0, -.12, 0]} receiveShadow>
+      <boxGeometry args={[17.8, .24, 17.8]} />
+      <meshStandardMaterial color="#514536" roughness={1} />
+    </mesh>
+    <mesh position={[0, .025, 0]} receiveShadow>
+      <boxGeometry args={[16.9, .08, 16.9]} />
+      <meshStandardMaterial color="#75644f" roughness={1} />
+    </mesh>
+    <WadaWing position={[0, 0, 4.45]} />
+    <WadaWing position={[0, 0, -4.45]} rotation={Math.PI} />
+    <WadaWing position={[-4.45, 0, 0]} rotation={-Math.PI / 2} />
+    <WadaWing position={[4.45, 0, 0]} rotation={Math.PI / 2} />
+    <CourtyardPaving />
+    {/* Tulsi Vrindavan is placed as a courtyard focal point, with restrained stone detailing. */}
+    <group position={[0, .08, 0]}>
+      <mesh position={[0, .18, 0]} castShadow receiveShadow><boxGeometry args={[1.35, .28, 1.35]} /><meshStandardMaterial color="#a58b68" roughness={.94} /></mesh>
+      <mesh position={[0, .65, 0]} castShadow receiveShadow><boxGeometry args={[.92, .72, .92]} /><meshStandardMaterial color="#c0a27a" roughness={.92} /></mesh>
+      <mesh position={[0, 1.06, 0]} castShadow><boxGeometry args={[1.08, .12, 1.08]} /><meshStandardMaterial color="#8b7255" roughness={.94} /></mesh>
+      <mesh position={[0, 1.23, 0]} castShadow><cylinderGeometry args={[.13, .16, .22, 8]} /><meshStandardMaterial color="#5c4937" roughness={.95} /></mesh>
+      <mesh position={[0, 1.56, 0]}><sphereGeometry args={[.18, 12, 10]} /><meshStandardMaterial color="#47613d" roughness={1} /></mesh>
+      {Array.from({ length: 8 }, (_, index) => {
+        const angle = index * Math.PI / 4;
+        return <mesh key={index} position={[Math.cos(angle) * .18, 1.42, Math.sin(angle) * .18]} rotation={[0, -angle, 0]}>
+          <sphereGeometry args={[.085, 8, 6]} /><meshStandardMaterial color="#557449" roughness={1} />
+        </mesh>;
+      })}
+    </group>
+    {/* Front threshold and carved timber entrance frame. */}
+    <group position={[0, 0, 8.12]}>
+      <mesh position={[-1.05, 1.48, 0]} castShadow><boxGeometry args={[.24, 2.95, .28]} /><meshStandardMaterial color="#553a29" roughness={.9} /></mesh>
+      <mesh position={[1.05, 1.48, 0]} castShadow><boxGeometry args={[.24, 2.95, .28]} /><meshStandardMaterial color="#553a29" roughness={.9} /></mesh>
+      <mesh position={[0, 2.98, 0]} castShadow><boxGeometry args={[2.38, .28, .42]} /><meshStandardMaterial color="#9b754b" roughness={.88} /></mesh>
+      <mesh position={[0, .09, .2]} receiveShadow><boxGeometry args={[2.8, .16, 1.1]} /><meshStandardMaterial color="#a08a6a" roughness={1} /></mesh>
+    </group>
+    {/* Low boundary stones define the courtyard edge without enclosing the open plan. */}
+    {Array.from({ length: 18 }, (_, index) => {
+      const side = index < 9 ? -1 : 1;
+      const slot = index % 9;
+      return <mesh key={index} position={[side * 8.25, .28, -6.4 + slot * 1.6]} castShadow receiveShadow>
+        <boxGeometry args={[.38, .56, 1.42]} />
+        <meshStandardMaterial color={["#75624c", "#8a765a", "#665540"][index % 3]} roughness={1} />
+      </mesh>;
+    })}
+    <mesh position={[0, .11, 9.25]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+      <planeGeometry args={[3.2, 2.6]} /><meshStandardMaterial color="#8b7558" roughness={1} />
+    </mesh>
+  </group>;
+}
+
+export default CulturalWada;
