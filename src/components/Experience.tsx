@@ -55,6 +55,7 @@ function ProjectShrine({ position, title, accent = "#e87522" }: { position: [num
 
 function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: string | null) => void; root: React.RefObject<THREE.Group | null> }) {
   const legs = useRef<THREE.Group[]>([]);
+  const knees = useRef<THREE.Group[]>([]);
   const head = useRef<THREE.Group>(null);
   const tail = useRef<THREE.Group>(null);
   const speed = useRef(0);
@@ -83,10 +84,18 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
       : Math.sin(state.clock.elapsedTime * 2) * .018;
     const groundTarget = terrainHeight(root.current.position.x, root.current.position.z) + .18 + gaitBounce;
     root.current.position.y = THREE.MathUtils.damp(root.current.position.y, groundTarget, 12, dt);
-    const gaitPhase = state.clock.elapsedTime * (controls.gallop ? 13 : 8);
+    const gaitPhase = state.clock.elapsedTime * (controls.gallop ? 13 : 7.2);
     legs.current.forEach((leg, i) => {
-      if (leg) leg.rotation.x = moving ? Math.sin(gaitPhase + (i % 2) * Math.PI) * (controls.gallop ? .62 : .32) : Math.sin(state.clock.elapsedTime * 1.8 + i) * .025;
+      const phase = gaitPhase + (i === 0 || i === 3 ? 0 : Math.PI);
+      const stride = moving ? Math.sin(phase) : Math.sin(state.clock.elapsedTime * 1.5 + i) * .025;
+      if (leg) leg.rotation.x = moving ? stride * (controls.gallop ? .72 : .38) : stride;
+      if (knees.current[i]) {
+        const flex = moving ? Math.max(0, Math.sin(phase + .7)) : 0;
+        knees.current[i].rotation.x = moving ? flex * (controls.gallop ? .9 : .48) : 0;
+      }
     });
+    root.current.rotation.z = THREE.MathUtils.damp(root.current.rotation.z, controls.left ? .055 : controls.right ? -.055 : 0, 4, dt);
+    root.current.rotation.x = THREE.MathUtils.damp(root.current.rotation.x, moving ? (controls.gallop ? -.035 : -.012) : 0, 3, dt);
     if (head.current) head.current.rotation.x = Math.sin(state.clock.elapsedTime * (moving ? 5 : 1.3)) * (moving ? .045 : .025);
     if (tail.current) {
       tail.current.rotation.x = .18 + Math.sin(state.clock.elapsedTime * (moving ? 5.5 : 1.8)) * .16;
@@ -129,10 +138,18 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
       <mesh position={[side * .42, .67, .06]} rotation={[0, 0, Math.PI / 2]}><torusGeometry args={[.13, .025, 7, 16]} /><meshStandardMaterial color="#c7a15b" metalness={.55} /></mesh>
       <mesh position={[side * .35, 1.63, -.43]} rotation={[0, 0, side * .18]}><cylinderGeometry args={[.018, .018, .72, 6]} /><meshStandardMaterial color="#b58a60" /></mesh>
     </group>)}
-    {[-.28, .28].map((x) => [-.38, .4].map((z, i) => <group key={x + ":" + z} ref={(node) => { if (node) legs.current[(x > 0 ? 2 : 0) + i] = node; }} position={[x, .65, z]}>
-      <mesh position={[0, -.28, 0]} castShadow><capsuleGeometry args={[.085, .55, 4, 8]} /><meshStandardMaterial color="#3b291f" roughness={.9} /></mesh>
-      <mesh position={[0, -.58, -.02]}><boxGeometry args={[.17, .1, .24]} /><meshStandardMaterial color="#211a16" /></mesh>
-    </group>))}
+    {[
+      { x: -.28, z: -.38, index: 0 },
+      { x: .28, z: -.38, index: 1 },
+      { x: -.28, z: .4, index: 2 },
+      { x: .28, z: .4, index: 3 }
+    ].map(({ x, z, index }) => <group key={index} ref={(node) => { if (node) legs.current[index] = node; }} position={[x, .65, z]}>
+      <mesh position={[0, -.22, 0]} castShadow><capsuleGeometry args={[.085, .42, 5, 8]} /><meshStandardMaterial color="#3b291f" roughness={.9} /></mesh>
+      <group ref={(node) => { if (node) knees.current[index] = node; }} position={[0, -.43, 0]}>
+        <mesh position={[0, -.16, 0]} castShadow><capsuleGeometry args={[.061, .32, 5, 8]} /><meshStandardMaterial color="#30231d" roughness={.92} /></mesh>
+        <mesh position={[0, -.34, -.035]} castShadow><boxGeometry args={[.17, .1, .24]} /><meshStandardMaterial color="#211a16" roughness={1} /></mesh>
+      </group>
+    </group>)}
     <group ref={tail} position={[0, 1.02, .62]}>
       <mesh position={[0, .28, .16]} rotation={[.42, 0, 0]}><capsuleGeometry args={[.075, .58, 5, 8]} /><meshStandardMaterial color="#211712" roughness={1} /></mesh>
       {[-.045, 0, .045].map((x) => <mesh key={x} position={[x, -.04, .35]} rotation={[.3, 0, x * 2]}><capsuleGeometry args={[.025, .42, 4, 6]} /><meshStandardMaterial color="#211712" roughness={1} /></mesh>)}
