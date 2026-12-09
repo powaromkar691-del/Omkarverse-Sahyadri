@@ -562,6 +562,21 @@ function FollowCamera({ target, galloping }: { target: React.RefObject<THREE.Gro
     const boomZ = desiredPosition.z - p.z;
     const boomLengthSq = boomX * boomX + boomZ * boomZ;
     let allowedBoomFraction = 1;
+
+    // The long rampart faces are not circular props, so test their actual
+    // corridor boundaries separately. This prevents the follow camera from
+    // slipping through a wall when the horse rides close to either side.
+    if (Math.abs(boomX) > .0001) {
+      for (const wallX of [-4.45, 4.45]) {
+        const fraction = (wallX - p.x) / boomX;
+        if (fraction < .12 || fraction >= allowedBoomFraction || fraction > 1) continue;
+        const crossingZ = p.z + boomZ * fraction;
+        if (crossingZ > -27.4 && crossingZ < -10.7) {
+          allowedBoomFraction = Math.max(.18, fraction - .075);
+        }
+      }
+    }
+
     for (const obstacle of WORLD_OBSTACLES) {
       const toObstacleX = obstacle.x - p.x;
       const toObstacleZ = obstacle.z - p.z;
