@@ -21,11 +21,24 @@ function Ridge({ position, scale, color }: { position: [number, number, number];
 }
 
 function Flag({ position, scale = 1 }: { position: [number, number, number]; scale?: number }) {
-  const cloth = useRef<THREE.Mesh>(null);
-  useFrame(({ clock }) => { if (cloth.current) cloth.current.rotation.y = Math.sin(clock.elapsedTime * 1.7 + position[0]) * .12; });
+  const geometry = useMemo(() => new THREE.PlaneGeometry(.9, .48, 18, 10), []);
+  const base = useMemo(() => Float32Array.from(geometry.attributes.position.array as ArrayLike<number>), [geometry]);
+  useFrame(({ clock }) => {
+    const attribute = geometry.attributes.position as THREE.BufferAttribute;
+    const t = clock.elapsedTime * 2.1 + position[0] * .37 + position[2] * .11;
+    for (let i = 0; i < attribute.count; i++) {
+      const x = base[i * 3];
+      const y = base[i * 3 + 1];
+      const anchored = THREE.MathUtils.clamp((x + .45) / .9, 0, 1);
+      const wave = Math.sin(t - x * 5.2 + y * 1.8) * .095 * anchored;
+      attribute.setZ(i, wave + Math.sin(t * .63 - x * 2.4) * .035 * anchored);
+    }
+    attribute.needsUpdate = true;
+    geometry.computeVertexNormals();
+  });
   return <group position={position} scale={scale}>
-    <mesh position={[0, 1.35, 0]}><cylinderGeometry args={[.025, .035, 2.7, 8]} /><meshStandardMaterial color="#6d5034" /></mesh>
-    <mesh ref={cloth} position={[.38, 2.25, 0]}><planeGeometry args={[.78, .42, 8, 4]} /><meshStandardMaterial color="#e87522" side={THREE.DoubleSide} roughness={1} /></mesh>
+    <mesh position={[0, 1.35, 0]}><cylinderGeometry args={[.025, .035, 2.7, 8]} /><meshStandardMaterial color="#6d5034" roughness={.9} /></mesh>
+    <mesh geometry={geometry} position={[.45, 2.25, 0]}><meshStandardMaterial color="#e87522" side={THREE.DoubleSide} roughness={1} /></mesh>
   </group>;
 }
 
@@ -300,11 +313,21 @@ function StoneSteps() {
 }
 
 function SahyadriTree({ position, scale = 1 }: { position: [number, number, number]; scale?: number }) {
+  const crown = useRef<THREE.Group>(null);
+  const phase = position[0] * .31 + position[2] * .17;
+  useFrame(({ clock }) => {
+    if (!crown.current) return;
+    const breeze = Math.sin(clock.elapsedTime * .72 + phase) * .018;
+    crown.current.rotation.z = breeze;
+    crown.current.rotation.x = Math.cos(clock.elapsedTime * .54 + phase) * .012;
+  });
   return <group position={position} scale={scale}>
     <mesh position={[0, .85, 0]} castShadow><cylinderGeometry args={[.12, .2, 1.7, 7]} /><meshStandardMaterial color="#59432f" roughness={1} /></mesh>
-    <mesh position={[0, 1.9, 0]} castShadow><icosahedronGeometry args={[.95, 1]} /><meshStandardMaterial color="#294737" roughness={1} flatShading /></mesh>
-    <mesh position={[-.45, 1.55, .15]} castShadow><icosahedronGeometry args={[.58, 1]} /><meshStandardMaterial color="#35563e" roughness={1} flatShading /></mesh>
-    <mesh position={[.42, 1.62, -.1]} castShadow><icosahedronGeometry args={[.62, 1]} /><meshStandardMaterial color="#213d30" roughness={1} flatShading /></mesh>
+    <group ref={crown} position={[0, 1.1, 0]}>
+      <mesh position={[0, .8, 0]} castShadow><icosahedronGeometry args={[.95, 1]} /><meshStandardMaterial color="#294737" roughness={1} flatShading /></mesh>
+      <mesh position={[-.45, .45, .15]} castShadow><icosahedronGeometry args={[.58, 1]} /><meshStandardMaterial color="#35563e" roughness={1} flatShading /></mesh>
+      <mesh position={[.42, .52, -.1]} castShadow><icosahedronGeometry args={[.62, 1]} /><meshStandardMaterial color="#213d30" roughness={1} flatShading /></mesh>
+    </group>
   </group>;
 }
 
