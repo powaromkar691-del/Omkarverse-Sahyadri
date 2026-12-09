@@ -2,7 +2,7 @@
 
 Status: production brief — assets are not yet authored or approved.
 
-This document defines the interchange contract for replacing the procedural horse and mounted explorer in the Sahyadri scene. A model is not considered production-ready because it merely opens in Blender or renders in isolation: it must satisfy the runtime, animation, scale, material, performance and licensing checks below.
+This document defines the interchange contract for replacing the procedural horse and mounted explorer in the Raigad Fort scene. A model is not considered production-ready because it merely opens in Blender or renders in isolation: it must satisfy the runtime, animation, scale, material, performance and licensing checks below.
 
 ## 1. Coordinate system and scale
 
@@ -53,7 +53,7 @@ All clips must loop cleanly where applicable. Hooves must not visibly skate on a
 
 ## 3. Mounted explorer
 
-Create a distinct, historically respectful fictional Deccan/Sahyadri trail rider. Do not portray a named historical figure or add fabricated insignia, medals or claims of historical uniform accuracy.
+Create a distinct, historically respectful fictional Deccan/Raigad Fort explorer. Do not portray a named historical figure or add fabricated insignia, medals or claims of historical uniform accuracy.
 
 ### Clothing and silhouette
 
