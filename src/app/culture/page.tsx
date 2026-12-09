@@ -15,6 +15,15 @@ const principles = [
   ["Living heritage, not a stage set", "A wada is a lived residential typology. The environment should feel inhabited through thresholds, shade, craft and everyday objects—not random ornament."],
 ];
 
+const sceneDetails = [
+  ["Chowk & Tulsi Vrindavan", "An open central court with a raised Tulsi platform, rangoli inlay, stone paving and a clear circulation zone."],
+  ["Osari & timber frame", "Four veranda wings use raised stone post footings, timber uprights, capitals, brackets, tie members and exposed eaves."],
+  ["Roof & rainwater", "Layered terracotta roof planes, repeated tile battens, ridge caps, verge boards and drip outlets establish a coherent roof silhouette."],
+  ["Facade & thresholds", "Shuttered window surrounds, timber door leaves, brass-toned hardware, stone sills, a defined entry passage and a toran mark transitions."],
+  ["Household life", "A well, water jars, storage vessels, woven-look baskets, seating, oil lamps, a cooking hearth and a firewood shelter give the compound everyday functions."],
+  ["Village edge", "Cultivation beds, a water trough, gathering pavilion, dwelling veranda, trees, ground cover and foot-worn paths connect the wider settlement."],
+];
+
 export default function CulturePage() {
   return <main className="min-h-screen overflow-hidden bg-[#101915] text-[#f4f0e8]">
     <header className="flex items-center justify-between px-6 py-7 md:px-14">
@@ -72,9 +81,28 @@ export default function CulturePage() {
     </section>
 
     <section className="border-y border-white/10 bg-[#17251e] px-6 py-20 md:px-14 md:py-24">
+      <div className="mx-auto max-w-6xl">
+        <p className="eyebrow">03 · The interactive wada environment</p>
+        <h2 className="display-title mt-5 max-w-4xl text-4xl md:text-6xl">A compound built around <span className="text-[#d6a46a]">daily life.</span></h2>
+        <p className="mt-6 max-w-3xl text-sm leading-7 text-[#e9ddc7]/65">The current world contains a detailed procedural interpretation of a courtyard-centred rural compound. These elements are designed as one connected place—not as a collection of unrelated decorative props.</p>
+        <div className="mt-10 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {sceneDetails.map(([title, copy], index) => <article key={title} className="rounded-2xl border border-white/10 bg-[#101915] p-6">
+            <span className="font-display text-sm text-[#e87522]">0{index + 1}</span>
+            <h3 className="mt-5 text-base font-semibold">{title}</h3>
+            <p className="mt-3 text-sm leading-6 text-[#e9ddc7]/60">{copy}</p>
+          </article>)}
+        </div>
+        <div className="mt-8 rounded-2xl border border-[#d6a46a]/20 bg-[#101915]/70 p-6 md:p-8">
+          <p className="eyebrow">Current fidelity boundary</p>
+          <p className="mt-3 max-w-4xl text-sm leading-7 text-[#e9ddc7]/65">The scene is an interpretive, procedural prototype, not a measured reconstruction of a named historic wada. Regional material references guide the design, but final architectural fidelity still requires a selected reference building, measured drawings, conservation documentation and rights-cleared photography.</p>
+        </div>
+      </div>
+    </section>
+
+    <section className="border-y border-white/10 bg-[#17251e] px-6 py-20 md:px-14 md:py-24">
       <div className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-[1fr_1fr]">
         <div>
-          <div className="flex items-center gap-3 text-[#d6a46a]"><Footprints size={18}/><p className="eyebrow">03 · Community traditions</p></div>
+          <div className="flex items-center gap-3 text-[#d6a46a]"><Footprints size={18}/><p className="eyebrow">04 · Community traditions</p></div>
           <h2 className="display-title mt-6 text-4xl md:text-5xl">Culture is not one <span className="text-[#d6a46a]">pattern.</span></h2>
           <p className="mt-6 text-sm leading-7 text-[#e9ddc7]/65">Warli art belongs to the Warli Adivasi community, with a distinct visual language and relationship to everyday life, ritual and nature. It is not a generic decoration for all Maharashtrian homes or Maratha fort architecture.</p>
           <a href="https://icharchive.intach.org/Detail/collections/199" target="_blank" rel="noreferrer" className="mt-6 inline-flex items-center gap-2 text-xs text-[#d6a46a]">INTACH Warli documentation <ArrowUpRight size={14}/></a>
@@ -93,7 +121,7 @@ export default function CulturePage() {
 
     <section className="px-6 py-20 md:px-14 md:py-24">
       <div className="mx-auto flex max-w-6xl flex-col justify-between gap-8 md:flex-row md:items-end">
-        <div><p className="eyebrow">A world still being built</p><h2 className="display-title mt-5 max-w-3xl text-4xl md:text-6xl">Grounded in memory. <span className="text-[#d6a46a]">Open to tomorrow.</span></h2><p className="mt-5 max-w-xl text-sm leading-7 text-[#e9ddc7]/60">This page establishes the cultural design language. Detailed 3D assets will follow only when their reference, regional context and rights are clear.</p></div>
+        <div><p className="eyebrow">A world still being built</p><h2 className="display-title mt-5 max-w-3xl text-4xl md:text-6xl">Grounded in memory. <span className="text-[#d6a46a]">Open to tomorrow.</span></h2><p className="mt-5 max-w-xl text-sm leading-7 text-[#e9ddc7]/60">The interactive village compound is now populated with a connected set of architectural, household and landscape elements. Further high-fidelity replacement assets will be introduced only when their reference, regional context and rights are clear.</p></div>
         <Link href="/journey" className="enter-link self-start text-xs">Continue the journey <ArrowUpRight size={14}/></Link>
       </div>
     </section>
