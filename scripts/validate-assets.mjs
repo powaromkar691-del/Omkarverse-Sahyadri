@@ -12,7 +12,37 @@ if (assets.length === 0) {
 }
 
 let failed = false;
+const ids = new Set();
+const paths = new Set();
+
 for (const [, id, src, status, category, textureSize] of assets) {
+  if (ids.has(id)) {
+    console.error(`[DUPLICATE] asset id appears more than once: ${id}`);
+    failed = true;
+  }
+  ids.add(id);
+
+  if (paths.has(src)) {
+    console.error(`[DUPLICATE] asset path is assigned more than once: ${src}`);
+    failed = true;
+  }
+  paths.add(src);
+
+  if (!["planned", "ready"].includes(status)) {
+    console.error(`[INVALID] ${id}: unsupported lifecycle status ${status}`);
+    failed = true;
+    continue;
+  }
+  if (!["character", "architecture", "environment", "prop"].includes(category)) {
+    console.error(`[INVALID] ${id}: unsupported category ${category}`);
+    failed = true;
+    continue;
+  }
+  if (![1024, 2048, 4096].includes(Number(textureSize))) {
+    console.error(`[INVALID] ${id}: unsupported texture budget ${textureSize}`);
+    failed = true;
+    continue;
+  }
   if (!src.startsWith("/models/") || !src.endsWith(".glb")) {
     console.error(`[INVALID] ${id}: expected a /models/*.glb path, received ${src}`);
     failed = true;
