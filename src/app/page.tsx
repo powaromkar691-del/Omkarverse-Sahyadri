@@ -12,7 +12,7 @@ const Experience = dynamic(() => import("@/components/Experience"), {
 export default function Home() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const openProject = useCallback((slug: string) => {
-    window.location.href = slug === "maha-darwaja" ? "/journey" : slug === "culture" ? "/culture" : `/projects/${slug}`;
+    window.location.href = slug === "maha-darwaja" || slug === "journey" ? "/journey" : slug === "culture" ? "/culture" : `/projects/${slug}`;
   }, []);
 
   return <main className="site-shell relative min-h-screen">
