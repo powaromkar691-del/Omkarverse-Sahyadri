@@ -556,15 +556,39 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
     {Array.from({ length: 5 }, (_, i) => <mesh key={i} position={[0, 1.91 - i * .105, -.48 + i * .075]} rotation={[0, 0, .12]} castShadow>
       <sphereGeometry args={[.105 - i * .008, 10, 8]} /><meshStandardMaterial color="#211712" roughness={1} />
     </mesh>)}
-    <mesh position={[0, 1.26, .08]}><boxGeometry args={[.72, .12, .58]} /><meshStandardMaterial color="#9b7548" roughness={.75} /></mesh>
-    <mesh position={[0, 1.19, .08]}><boxGeometry args={[.86, .09, .68]} /><meshStandardMaterial color="#7b3828" roughness={.88} /></mesh>
-    <mesh position={[0, 1.18, .37]}><boxGeometry args={[.12, .22, .08]} /><meshStandardMaterial color="#c7a15b" metalness={.5} /></mesh>
-    <mesh position={[0, 1.36, .04]}><boxGeometry args={[.48, .12, .38]} /><meshStandardMaterial color="#493326" roughness={.8} /></mesh>
-    {[-1, 1].map((side) => <group key={side}>
-      <mesh position={[side * .37, .88, .06]}><boxGeometry args={[.045, .42, .045]} /><meshStandardMaterial color="#30231b" /></mesh>
-      <mesh position={[side * .42, .67, .06]} rotation={[0, 0, Math.PI / 2]}><torusGeometry args={[.13, .025, 7, 16]} /><meshStandardMaterial color="#c7a15b" metalness={.55} /></mesh>
-      <mesh position={[side * .35, 1.63, -.43]} rotation={[0, 0, side * .18]}><cylinderGeometry args={[.018, .018, .72, 6]} /><meshStandardMaterial color="#b58a60" /></mesh>
-    </group>)}
+    {/* Layered Deccan-inspired riding tack: quilted saddle cloth, leather seat,
+        reinforced girth, stirrup leathers and restrained antique-brass hardware. */}
+    <group>
+      <mesh position={[0, 1.245, .055]} castShadow><boxGeometry args={[.82, .105, .72]} /><meshStandardMaterial color="#8f3929" roughness={.9} /></mesh>
+      <mesh position={[0, 1.302, .055]}><boxGeometry args={[.72, .018, .62]} /><meshStandardMaterial color="#c7a15b" roughness={.72} metalness={.18} /></mesh>
+      {[-1, 1].map((side) => <group key={side}>
+        <mesh position={[side * .365, 1.31, .055]}><boxGeometry args={[.018, .022, .61]} /><meshStandardMaterial color="#e0bd78" metalness={.25} roughness={.65} /></mesh>
+        {[-.19, -.06, .07, .2].map((z) => <mesh key={z} position={[side * .37, 1.32, z]}><sphereGeometry args={[.018, 8, 6]} /><meshStandardMaterial color="#d8b66f" metalness={.55} roughness={.45} /></mesh>)}
+      </group>)}
+      <mesh position={[0, 1.385, .045]} castShadow><capsuleGeometry args={[.245, .34, 5, 12]} /><meshStandardMaterial color="#38251c" roughness={.72} /></mesh>
+      <mesh position={[0, 1.405, -.205]} rotation={[.18, 0, 0]}><boxGeometry args={[.43, .12, .11]} /><meshStandardMaterial color="#493326" roughness={.78} /></mesh>
+      <mesh position={[0, 1.4, .29]} rotation={[-.16, 0, 0]}><boxGeometry args={[.48, .15, .12]} /><meshStandardMaterial color="#493326" roughness={.78} /></mesh>
+      <mesh position={[0, 1.19, .08]}><boxGeometry args={[.86, .09, .68]} /><meshStandardMaterial color="#7b3828" roughness={.88} /></mesh>
+      <mesh position={[0, 1.18, .37]}><boxGeometry args={[.12, .22, .08]} /><meshStandardMaterial color="#c7a15b" metalness={.5} /></mesh>
+      {[-1, 1].map((side) => <group key={side}>
+        <mesh position={[side * .34, 1.03, .12]} rotation={[0, 0, side * -.12]}><boxGeometry args={[.055, .38, .045]} /><meshStandardMaterial color="#30231b" roughness={.8} /></mesh>
+        <mesh position={[side * .39, .72, .1]} rotation={[0, 0, Math.PI / 2]}><torusGeometry args={[.13, .027, 8, 20]} /><meshStandardMaterial color="#b58a60" metalness={.72} roughness={.3} /></mesh>
+        <mesh position={[side * .37, .91, .1]}><boxGeometry args={[.018, .045, .07]} /><meshStandardMaterial color="#c7a15b" metalness={.7} /></mesh>
+      </group>)}
+    </group>
+    {/* Bridle cheekpieces, browband, noseband and reins. */}
+    <group>
+      {[-1, 1].map((side) => <group key={side}>
+        <mesh position={[side * .205, 1.91, -.79]} rotation={[.2, 0, side * .08]}><boxGeometry args={[.035, .36, .045]} /><meshStandardMaterial color="#302018" roughness={.7} /></mesh>
+        <mesh position={[side * .16, 1.79, -.99]} rotation={[.25, 0, side * .12]}><boxGeometry args={[.035, .045, .34]} /><meshStandardMaterial color="#493326" roughness={.72} /></mesh>
+        <mesh position={[side * .17, 1.84, -.88]}><sphereGeometry args={[.028, 8, 6]} /><meshStandardMaterial color="#c7a15b" metalness={.7} roughness={.3} /></mesh>
+        <mesh position={[side * .13, 1.96, -.7]} rotation={[0, 0, side * .16]}><boxGeometry args={[.035, .045, .27]} /><meshStandardMaterial color="#493326" roughness={.72} /></mesh>
+        <mesh position={[side * .17, 1.79, -1.13]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[.055, .012, 6, 12]} /><meshStandardMaterial color="#c7a15b" metalness={.72} roughness={.28} /></mesh>
+        <mesh position={[side * .13, 1.32, -.35]} rotation={[.22, 0, side * .12]}><cylinderGeometry args={[.012, .012, .82, 6]} /><meshStandardMaterial color="#302018" roughness={.72} /></mesh>
+      </group>)}
+      <mesh position={[0, 1.98, -.73]}><boxGeometry args={[.34, .045, .045]} /><meshStandardMaterial color="#b58a60" metalness={.42} roughness={.48} /></mesh>
+      <mesh position={[0, 1.78, -1.12]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[.16, .018, 6, 20]} /><meshStandardMaterial color="#c7a15b" metalness={.68} roughness={.32} /></mesh>
+    </group>
     {[
       { x: -.28, z: -.38, index: 0 },
       { x: .28, z: -.38, index: 1 },
