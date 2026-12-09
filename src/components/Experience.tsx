@@ -6,6 +6,7 @@ import { Float, Sparkles, Text } from "@react-three/drei";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import * as THREE from "three";
 import { AssetModel } from "@/components/AssetModel";
+import { CulturalWada } from "@/components/CulturalWada";
 import AssetDiagnostics, { RendererTelemetry, type RendererStats } from "@/components/AssetDiagnostics";
 
 type Controls = { forward: boolean; back: boolean; left: boolean; right: boolean; gallop: boolean; stop: boolean; moveX: number; moveY: number };
@@ -729,7 +730,8 @@ function Horse({ controls, onNear, root }: { controls: Controls; onNear: (slug: 
       { slug: "maha-darwaja", x: MAHA_DARWAJA_APPROACH.gatePosition[0], z: MAHA_DARWAJA_APPROACH.gatePosition[2], range: 3.9 },
       { slug: "proxyai", x: 0, z: -17, range: 4.8 },
       { slug: "smart-village-management", x: -8, z: -26, range: 4.8 },
-      { slug: "interview-coach", x: 8, z: -26, range: 4.8 }
+      { slug: "interview-coach", x: 8, z: -26, range: 4.8 },
+      { slug: "culture", x: 14, z: -35, range: 6.2 }
     ];
     const closest = landmarks
       .map((landmark) => ({ slug: landmark.slug, range: landmark.range, distance: Math.hypot(x - landmark.x, z - landmark.z) }))
@@ -2054,7 +2056,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
       </div>
     </div>
     {near && <button onClick={() => onProject(near)} className="absolute bottom-24 left-1/2 z-30 -translate-x-1/2 rounded-full border border-[#e87522]/60 bg-[#172d25]/90 px-5 py-3 text-xs uppercase tracking-[.15em] text-[#f4f0e8] shadow-xl backdrop-blur-xl">
-      {near === "maha-darwaja" ? "Press E · Enter through Maha Darwaja" : `Press E · Explore ${near === "proxyai" ? "ProxyAI" : near === "smart-village-management" ? "Digital Gram" : "Interview Coach"}`}
+      {near === "maha-darwaja" ? "Press E · Enter through Maha Darwaja" : `Press E · Explore ${near === "proxyai" ? "ProxyAI" : near === "smart-village-management" ? "Digital Gram" : near === "culture" ? "Cultural Village" : "Interview Coach"}`}
     </button>}
   </div>;
 }
