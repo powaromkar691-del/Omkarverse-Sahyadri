@@ -2776,19 +2776,6 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
   const [autoProfile, setAutoProfile] = useState<GraphicsProfile>("balanced");
   const profile: GraphicsProfile = qualityMode === "auto" ? autoProfile : qualityMode;
   const handleRendererSample = useCallback((stats: RendererStats) => setRendererStats(stats), []);
-  const handleCollect = useCallback((id: string) => {
-    setCollectedSigils((current) => current.includes(id) ? current : [...current, id]);
-    setDiscoveryToast("Saffron seal recovered");
-  }, []);
-  const toggleTrial = useCallback(() => {
-    if (trialStartedAt !== null) {
-      setTrialStartedAt(null);
-    } else {
-      setTrialElapsed(0);
-      setTrialComplete(false);
-      setTrialStartedAt(Date.now());
-    }
-  }, [trialStartedAt]);
   useEffect(() => { setDiagnosticsEnabled(new URLSearchParams(window.location.search).get("diagnostics") === "1"); }, []);
   const [cameraOrbit, setCameraOrbit] = useState({ x: 0, y: .12 });
   const [cameraZoom, setCameraZoom] = useState(1);
@@ -2810,6 +2797,19 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
   const joystickPointer = useRef<number | null>(null);
   const joystickAxes = useRef({ x: 0, y: 0 });
   const [gamepadConnected, setGamepadConnected] = useState(false);
+  const handleCollect = useCallback((id: string) => {
+    setCollectedSigils((current) => current.includes(id) ? current : [...current, id]);
+    setDiscoveryToast("Saffron seal recovered");
+  }, []);
+  const toggleTrial = useCallback(() => {
+    if (trialStartedAt !== null) {
+      setTrialStartedAt(null);
+    } else {
+      setTrialElapsed(0);
+      setTrialComplete(false);
+      setTrialStartedAt(Date.now());
+    }
+  }, [trialStartedAt]);
   useEffect(() => {
     if (!near || visited.includes(near)) return;
     setVisited((current) => current.includes(near) ? current : [...current, near]);
