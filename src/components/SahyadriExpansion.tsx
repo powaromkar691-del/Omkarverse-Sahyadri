@@ -1,6 +1,6 @@
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 
 function BasaltPillar({ position, height = 3.8 }: { position: [number, number, number]; height?: number }) {
   return <group position={position}>
@@ -45,6 +45,13 @@ export function JyotibaTempleExterior({ position = [58,-1, -80] }: { position?: 
   </group>;
 }
 
+
+export function JyotibaInteriorCamera() {
+  const { camera } = useThree();
+  useFrame(() => { camera.position.set(58, 4.2, -67.2); camera.lookAt(58, 1.6, -80); });
+  return null;
+}
+
 export function JyotibaTempleInterior() {
   return <group position={[58,-1,-80]}>
     <mesh rotation={[-Math.PI/2,0,0]} position={[0,.02,0]} receiveShadow><planeGeometry args={[17,17]}/><meshStandardMaterial color="#514b43" roughness={.96}/></mesh>
@@ -65,17 +72,25 @@ type Animal = { x:number; z:number; phase:number; speed:number; species:number }
 export function SahyadriForestFauna({ center = [-92,76], size = 56 }: { center?: [number,number]; size?: number }) {
   const refs = useRef<Array<THREE.Group|null>>([]);
   const animals = useMemo<Animal[]>(()=>Array.from({length:10},(_,i)=>({x:center[0]+Math.sin(i*7.7)*size*.38,z:center[1]+Math.cos(i*4.1)*size*.38,phase:i*2.31,speed:.12+(i%4)*.035,species:i%3})),[center[0],center[1],size]);
-  const trees = useMemo(()=>Array.from({length:2100},(_,i)=>({x:center[0]+Math.sin(i*12.9898)*size*.49,z:center[1]+Math.cos(i*78.233)*size*.49,s:i%7===0?1.9:1.05})),[center[0],center[1],size]);
+  const trees = useMemo(()=>Array.from({length:900},(_,i)=>({x:center[0]+Math.sin(i*12.9898)*size*.49,z:center[1]+Math.cos(i*78.233)*size*.49,s:i%7===0?1.9:1.05})),[center[0],center[1],size]);
+  const trunks = useRef<THREE.InstancedMesh>(null);
+  const crowns = useRef<THREE.InstancedMesh>(null);
+  useEffect(()=>{
+    const trunk=trunks.current, crown=crowns.current; if(!trunk||!crown)return;
+    const dummy=new THREE.Object3D();
+    trees.forEach((tree,i)=>{
+      dummy.position.set(tree.x,-.6+1.5*tree.s,tree.z); dummy.scale.set(tree.s,tree.s,tree.s); dummy.rotation.y=(i*2.399)%Math.PI; dummy.updateMatrix(); trunk.setMatrixAt(i,dummy.matrix);
+      dummy.position.set(tree.x,-.6+3.7*tree.s,tree.z); dummy.scale.set(tree.s,tree.s,tree.s); dummy.updateMatrix(); crown.setMatrixAt(i,dummy.matrix);
+    });
+    trunk.instanceMatrix.needsUpdate=true; crown.instanceMatrix.needsUpdate=true;
+  },[trees]);
   useFrame(({clock})=>{
     const t=clock.elapsedTime;
     refs.current.forEach((ref,i)=>{if(!ref)return;const a=animals[i];const x=a.x+Math.sin(t*a.speed+a.phase)*3.8;const z=a.z+Math.cos(t*a.speed*.83+a.phase)*3.8;ref.position.set(x,-.55,z);ref.rotation.y=Math.atan2(Math.cos(t*a.speed+a.phase),-Math.sin(t*a.speed*.83+a.phase));ref.position.y=-.55+Math.abs(Math.sin(t*2+a.phase))*.05;});
   });
   return <group>
-    {trees.map((tree,i)=><group key={i} position={[tree.x,-.6,tree.z]} scale={tree.s}>
-      <mesh position={[0,1.5,0]} castShadow><cylinderGeometry args={[.16,.27,3,6]}/><meshStandardMaterial color="#514333" roughness={1}/></mesh>
-      <mesh position={[0,3.7,0]} castShadow><sphereGeometry args={[1.5,7,6]}/><meshStandardMaterial color={i%3===0?"#31543b":"#3e6041"} roughness={1}/></mesh>
-      <mesh position={[.7,3.4,.2]} castShadow><sphereGeometry args={[1.05,7,6]}/><meshStandardMaterial color="#426747" roughness={1}/></mesh>
-    </group>)}
+    <instancedMesh ref={trunks} args={[undefined,undefined,trees.length]} castShadow><cylinderGeometry args={[.16,.27,3,6]}/><meshStandardMaterial color="#514333" roughness={1}/></instancedMesh>
+    <instancedMesh ref={crowns} args={[undefined,undefined,trees.length]} castShadow><sphereGeometry args={[1.5,7,6]}/><meshStandardMaterial color="#3e6041" roughness={1}/></instancedMesh>
     {animals.map((a,i)=><group key={i} ref={el=>{refs.current[i]=el;}} position={[a.x,-.55,a.z]}>
       <mesh position={[0,.62,0]} castShadow><boxGeometry args={a.species===0?[.7,.55,1.25]:[.55,.42,.9]}/><meshStandardMaterial color={a.species===0?"#8c7657":a.species===1?"#5e5040":"#b49a70"} roughness={.95}/></mesh>
       <mesh position={[0,.9,-.47]} castShadow><sphereGeometry args={[.25,10,8]}/><meshStandardMaterial color="#927d60" roughness={.9}/></mesh>
