@@ -92,7 +92,7 @@ Every hero asset must include:
 
 ## Current code changes
 
-The entrance now uses an original circular gate-aperture reveal with a horizon flash and reduced-motion fallback. The horse hero now loads the locally bundled CC0 Quaternius GLB, maps available clips to the existing Rapier-driven gait states, and layers a runtime rider/saddle treatment over it. This is a first asset integration, not a claim that the final 3D art direction or fort reconstruction is complete.
+The entrance now uses an original circular gate-aperture reveal with a horizon flash and reduced-motion fallback. The horse hero now loads the locally bundled CC0 Quaternius GLB, maps available clips to the existing Rapier-driven gait states, and layers a runtime rider/saddle/bridle treatment over it. The gateway, bastions, ramparts and steps receive Poly Haven CC0 rock PBR maps, while a separate Poly Haven sky HDRI supplies image-based lighting without replacing the time-of-day background. This is a first asset integration, not a claim that the final 3D art direction or fort reconstruction is complete.
 
 ## Honest status
 
