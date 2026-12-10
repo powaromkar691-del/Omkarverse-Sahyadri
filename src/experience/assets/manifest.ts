@@ -29,10 +29,10 @@ export const EXPERIENCE_ASSETS: readonly ExperienceAsset[] = [
     id: "raigad-gateway",
     label: "Raigad Maha Darwaja gateway kit",
     src: "/models/forts/raigad-gateway-kit.glb",
-    status: "planned",
+    status: "ready",
     category: "architecture",
     maxTextureSize: 2048,
-    notes: "Maha Darwaja reference kit: paired unequal bastions (published 75 ft / 65 ft relationship), gateway and paired lotus relief motif based on Maharashtra government publication. Runtime dimensions and relief geometry are interpretive scene units, not surveyed measurements; retain a fictionalized reconstruction label until measured plans and rights-cleared references are obtained."
+    notes: "Original procedural GLB authored by scripts/build-raigad-gateway-glb.py. Includes a recessed double-leaf timber gate, individually segmented voussoir arch, ashlar pier courses, paired lotus reliefs, parapet merlons and brass/iron details. Generic CC0 rock PBR maps are applied at runtime. Geometry is interpretive scene scale, not a measured historic reconstruction; keep the fictionalized reconstruction label until measured plans are obtained."
   },
   {
     id: "wada-architectural-shell",
