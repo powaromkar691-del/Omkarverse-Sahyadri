@@ -2684,7 +2684,7 @@ function findRidingPath(startX: number, startZ: number, endX: number, endZ: numb
   return path;
 }
 
-function World({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCancelAuto, onNavigate, cameraOrbit, cameraZoom, profile }: { controls: Controls; onNear: (slug: string | null) => void; onZone: (zone: SoundZone) => void; onCollect: (id: string) => void; autoTarget: NavigationTarget | null; onArrive: (id: string) => void; onCancelAuto: () => void; onNavigate: (target: NavigationTarget) => void; cameraOrbit: { x: number; y: number }; cameraZoom: number; profile: GraphicsProfile }) {
+function World({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCancelAuto, cameraOrbit, cameraZoom, profile }: { controls: Controls; onNear: (slug: string | null) => void; onZone: (zone: SoundZone) => void; onCollect: (id: string) => void; autoTarget: NavigationTarget | null; onArrive: (id: string) => void; onCancelAuto: () => void; cameraOrbit: { x: number; y: number }; cameraZoom: number; profile: GraphicsProfile }) {
   const horseRef = useRef<THREE.Group>(null);
   return <>
     <TimeOfDayLighting profile={profile} />
@@ -3059,7 +3059,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
         {diagnosticsEnabled && <RendererTelemetry enabled={diagnosticsEnabled} onSample={handleRendererSample} />}
         <Physics gravity={[0, -9.81, 0]} colliders={false}>
           {qualityMode === "auto" && <AdaptiveQualityMonitor onProfile={setAutoProfile} />}
-          <World controls={keys} onNear={setNear} onZone={setSoundZone} onCollect={handleCollect} autoTarget={autoTarget} onArrive={handleArrive} onCancelAuto={handleCancelAuto} onNavigate={handleNavigate} cameraOrbit={cameraOrbit} cameraZoom={cameraZoom} profile={profile} />
+          <World controls={keys} onNear={setNear} onZone={setSoundZone} onCollect={handleCollect} autoTarget={autoTarget} onArrive={handleArrive} onCancelAuto={handleCancelAuto} cameraOrbit={cameraOrbit} cameraZoom={cameraZoom} profile={profile} />
         </Physics>
       </Suspense>
     </Canvas>
@@ -3107,7 +3107,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
       <div className="mt-4 rounded-xl border border-[#d6a46a]/20 bg-[radial-gradient(ellipse_at_50%_45%,rgba(80,111,79,.38),rgba(16,25,21,.2)_70%)] p-3">
         <div className="relative mx-auto h-48 max-w-[15rem]">
           <div className="absolute left-1/2 top-3 h-[88%] w-px -translate-x-1/2 rotate-[12deg] bg-gradient-to-b from-[#d6a46a]/10 via-[#d6a46a]/70 to-[#e87522]/20" />
-          {MAP_DESTINATIONS.map((point) => <button key={point.id} type="button" title={`Ride to ${point.label}`} aria-label={`Ride horse to ${point.label}`} onClick={() => onNavigate({ id: point.id, label: point.label, x: point.worldX, z: point.worldZ })} className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full p-2 outline-none transition hover:scale-125 focus-visible:ring-2 focus-visible:ring-[#f4f0e8]" style={{ left: point.x + "%", top: point.y + "%" }}>
+          {MAP_DESTINATIONS.map((point) => <button key={point.id} type="button" title={`Ride to ${point.label}`} aria-label={`Ride horse to ${point.label}`} onClick={() => handleNavigate({ id: point.id, label: point.label, x: point.worldX, z: point.worldZ })} className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full p-2 outline-none transition hover:scale-125 focus-visible:ring-2 focus-visible:ring-[#f4f0e8]" style={{ left: point.x + "%", top: point.y + "%" }}>
             <span className={"block h-3.5 w-3.5 rounded-full border shadow-lg " + (autoTarget?.id === point.id ? "border-white bg-[#e87522] shadow-[0_0_16px_#e87522]" : visited.includes(point.id) ? "border-[#f4f0e8] bg-[#e87522] shadow-[0_0_12px_#e87522]" : "border-[#d6a46a] bg-[#294737]")} />
             <span className="absolute left-1/2 top-7 -translate-x-1/2 whitespace-nowrap rounded bg-[#101915]/90 px-1.5 py-1 text-[8px] text-[#e9ddc7]/85">{point.label}</span>
           </button>)}
