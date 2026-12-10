@@ -3695,7 +3695,8 @@ export default function Experience() {
     if (key.toLowerCase() === "e" && down && near) setSelectedLandmark(near);
     if (down && key.toLowerCase() === "m") setMapOpen((open) => !open);
     if (down && key.toLowerCase() === "t") toggleTrial();
-    if (down && key === "?") setHelpOpen((open) => !open);\n    if (down && key.toLowerCase() === "h") setAboutOpen((open) => !open);
+    if (down && key === "?") setHelpOpen((open) => !open);
+    if (down && key.toLowerCase() === "h") setAboutOpen((open) => !open);
     if (down && key === "Escape") { setMapOpen(false); setHelpOpen(false); setAboutOpen(false); setSelectedLandmark(null); }
   }, [near, toggleTrial]);
   useEffect(() => {
