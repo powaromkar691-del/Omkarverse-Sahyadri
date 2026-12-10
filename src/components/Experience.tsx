@@ -3645,7 +3645,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
         const interact = Boolean(pad.buttons[0]?.pressed);
         const reset = Boolean(pad.buttons[3]?.pressed);
         const trial = Boolean(pad.buttons[9]?.pressed);
-        if (interact && !gamepadButtons.current.interact && near) onProject(near);
+        if (interact && !gamepadButtons.current.interact && near) { if (near === "jyotiba-temple") setTempleInside(true); else if (near !== "forest-sanctuary") onProject(near); }
         if (reset && !gamepadButtons.current.reset) window.dispatchEvent(new CustomEvent("horse-reset"));
         if (trial && !gamepadButtons.current.trial) toggleTrial();
         gamepadButtons.current = { interact, reset, trial };
