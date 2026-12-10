@@ -989,6 +989,50 @@ function SahyadriJourneyTrail() {
   </group>;
 }
 
+function MountedExplorer({ visible }: { visible: boolean }) {
+  const mount = useRef<THREE.Group>(null);
+  useFrame(({ clock }, delta) => {
+    if (!mount.current || !visible) return;
+    const t = clock.elapsedTime;
+    mount.current.position.y = 1.34 + Math.sin(t * 4.2) * .012;
+    mount.current.rotation.z = Math.sin(t * 2.1) * .008;
+  });
+  return <group ref={mount} visible={visible} position={[0, 0, .02]} scale={.82}>
+    {/* Layered Deccan riding coat and seated silhouette */}
+    <mesh position={[0, 1.54, .015]} castShadow><capsuleGeometry args={[.19, .22, 7, 12]} /><meshStandardMaterial color="#244436" roughness={.88} /></mesh>
+    <mesh position={[0, 1.9, -.035]} rotation={[.12, 0, 0]} castShadow><capsuleGeometry args={[.205, .37, 8, 14]} /><meshStandardMaterial color="#1c3b30" roughness={.9} /></mesh>
+    <mesh position={[0, 1.96, -.224]}><boxGeometry args={[.19, .12, .025]} /><meshStandardMaterial color="#9a7046" roughness={.78} /></mesh>
+    <mesh position={[0, 1.99, -.235]}><boxGeometry args={[.025, .2, .012]} /><meshStandardMaterial color="#d0ad70" metalness={.25} roughness={.58} /></mesh>
+    <mesh position={[0, 2.22, -.04]} castShadow><sphereGeometry args={[.145, 18, 14]} /><meshStandardMaterial color="#9b6e50" roughness={.9} /></mesh>
+    {/* Pheta / turban: layered wrapped bands and a small front fold */}
+    <mesh position={[0, 2.34, -.035]} rotation={[.04, 0, 0]} castShadow><sphereGeometry args={[.17, 16, 10]} /><meshStandardMaterial color="#a54c2f" roughness={.86} /></mesh>
+    <mesh position={[0, 2.31, -.18]} rotation={[.08, 0, 0]}><boxGeometry args={[.22, .055, .07]} /><meshStandardMaterial color="#bd6740" roughness={.82} /></mesh>
+    <mesh position={[.11, 2.38, -.02]} rotation={[0, 0, -.5]}><boxGeometry args={[.06, .18, .055]} /><meshStandardMaterial color="#8e3e2b" roughness={.86} /></mesh>
+    {/* Seated legs and dark riding boots */}
+    {[-1, 1].map((side) => <group key={side}>
+      <mesh position={[side * .19, 1.38, .08]} rotation={[0, 0, side * -.46]} castShadow><capsuleGeometry args={[.085, .35, 6, 10]} /><meshStandardMaterial color="#3b3028" roughness={.94} /></mesh>
+      <mesh position={[side * .32, 1.13, -.12]} rotation={[.18, 0, side * -.12]} castShadow><capsuleGeometry args={[.065, .28, 6, 10]} /><meshStandardMaterial color="#241e1a" roughness={.9} /></mesh>
+      <mesh position={[side * .32, 1.02, -.22]} castShadow><boxGeometry args={[.12, .08, .25]} /><meshStandardMaterial color="#211b18" roughness={.9} /></mesh>
+      <mesh position={[side * .22, 1.96, -.18]} rotation={[.38, 0, side * -.2]} castShadow><capsuleGeometry args={[.065, .24, 6, 10]} /><meshStandardMaterial color="#244436" roughness={.9} /></mesh>
+      <mesh position={[side * .15, 1.81, -.37]} rotation={[.5, 0, side * -.08]} castShadow><capsuleGeometry args={[.045, .2, 6, 10]} /><meshStandardMaterial color="#9b6e50" roughness={.9} /></mesh>
+      <mesh position={[side * .14, 1.72, -.46]}><sphereGeometry args={[.055, 10, 8]} /><meshStandardMaterial color="#80563e" roughness={.9} /></mesh>
+    </group>)}
+    {/* Leather saddle, blanket, brass stirrups and reins */}
+    <group position={[0, 0, .12]}>
+      <mesh position={[0, 1.28, 0]} castShadow><boxGeometry args={[.56, .12, .62]} /><meshStandardMaterial color="#5a3022" roughness={.82} /></mesh>
+      <mesh position={[0, 1.2, -.01]}><boxGeometry args={[.68, .07, .74]} /><meshStandardMaterial color="#8a3f2d" roughness={.92} /></mesh>
+      <mesh position={[0, 1.24, -.02]}><boxGeometry args={[.7, .025, .76]} /><meshStandardMaterial color="#c29a61" roughness={.72} /></mesh>
+      {[-1, 1].map((side) => <group key={side}>
+        <mesh position={[side * .35, .98, .04]} rotation={[0, 0, side * -.12]}><boxGeometry args={[.035, .42, .045]} /><meshStandardMaterial color="#3a261e" roughness={.8} /></mesh>
+        <mesh position={[side * .37, .77, .02]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[.105, .018, 6, 16]} /><meshStandardMaterial color="#bd955c" metalness={.62} roughness={.35} /></mesh>
+      </group>)}
+    </group>
+    {/* Scabbard at the rider's left hip */}
+    <mesh position={[-.27, 1.57, .13]} rotation={[.18, 0, -.18]} castShadow><cylinderGeometry args={[.035, .045, .7, 8]} /><meshStandardMaterial color="#3b2119" roughness={.72} /></mesh>
+    <mesh position={[-.28, 1.94, .13]} rotation={[0, 0, -.18]}><boxGeometry args={[.12, .07, .07]} /><meshStandardMaterial color="#b9935a" metalness={.62} roughness={.34} /></mesh>
+  </group>;
+}
+
 function Horse({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCancelAuto, root }: { controls: Controls; onNear: (slug: string | null) => void; onZone: (zone: SoundZone) => void; onCollect: (id: string) => void; autoTarget: NavigationTarget | null; onArrive: (id: string) => void; onCancelAuto: () => void; root: React.RefObject<THREE.Group | null> }) {
   const legs = useRef<THREE.Group[]>([]);
   const knees = useRef<THREE.Group[]>([]);
@@ -1017,6 +1061,7 @@ function Horse({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCa
   const [near, setNear] = useState<string | null>(null);
   const soundZone = useRef<SoundZone>("forest");
   const [horseAnimation, setHorseAnimation] = useState("Idle");
+  const [horseModelLoaded, setHorseModelLoaded] = useState(false);
   
   useEffect(() => {
     const controller = world.createCharacterController(.04);
@@ -1371,7 +1416,7 @@ function Horse({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCa
       <CapsuleCollider ref={physicsCollider} args={[.58, .42]} position={[0, .83, 0]} />
     </RigidBody>
     <group ref={root} position={[0, -1.02, 2]} rotation={[0, 0, 0]} scale={.9}>
-    <AssetModel assetId="horse-companion" animation={horseAnimation} animationFadeDuration={.24}>
+    <AssetModel assetId="horse-companion" animation={horseAnimation} animationFadeDuration={.24} onLoaded={() => setHorseModelLoaded(true)}>
     {/* A horizontal barrel and distinct shoulder/haunch masses give the
         silhouette an equine profile instead of a vertical capsule shape. */}
     <group ref={barrel} position={[0, .99, 0]} scale={[.36, .34, .72]}>
@@ -1627,6 +1672,7 @@ function Horse({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCa
     </group>
     <mesh position={[0, 2.03, -.83]}><torusGeometry args={[.21, .025, 6, 20]} /><meshStandardMaterial color="#c7a15b" metalness={.5} /></mesh>
     </AssetModel>
+    <MountedExplorer visible={horseModelLoaded} />
     </group>
   </>;
 }
