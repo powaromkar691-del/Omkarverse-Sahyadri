@@ -15,7 +15,7 @@ export default function Home() {
 
   return (
     <main className="fixed inset-0 h-[100svh] w-full overflow-hidden bg-[#101915] text-[#f4f0e8]">
-      {entered && <div className="absolute inset-0"><Experience onProject={() => undefined} /></div>}
+      {entered && <div className="absolute inset-0"><Experience /></div>}
       {!entered && <section className={"absolute inset-0 z-40 flex items-center justify-center overflow-hidden bg-[#101915] transition-all duration-1000 " + (opening ? "scale-[1.035] opacity-0" : "scale-100 opacity-100")}>
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_58%,rgba(105,151,173,.24),transparent_58%),linear-gradient(180deg,#111b2b_0%,#253a4c_56%,#101915_100%)]" />
         <div className="absolute inset-x-0 bottom-0 h-[58%] opacity-80" aria-hidden="true">
