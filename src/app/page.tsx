@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
-import { ArrowRight, Github, Linkedin, Volume2 } from "lucide-react";
+import { ArrowRight, Github, Linkedin } from "lucide-react";
 import { projects } from "@/data/projects";
 
 const Experience = dynamic(() => import("@/components/Experience"), {
