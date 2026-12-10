@@ -2,7 +2,7 @@
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { CapsuleCollider, CylinderCollider, CuboidCollider, Physics, RigidBody, useRapier, type RapierCollider, type RapierRigidBody } from "@react-three/rapier";
-import { Float, Sparkles, Text } from "@react-three/drei";
+import { Environment, Float, Sparkles, Text } from "@react-three/drei";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import * as THREE from "three";
 import { AssetModel } from "@/components/AssetModel";
@@ -1074,6 +1074,7 @@ function Horse({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCa
   const soundZone = useRef<SoundZone>("forest");
   const [horseAnimation, setHorseAnimation] = useState("Idle");
   const [horseModelLoaded, setHorseModelLoaded] = useState(false);
+  const markHorseModelLoaded = useCallback(() => setHorseModelLoaded(true), []);
   
   useEffect(() => {
     const controller = world.createCharacterController(.04);
@@ -1428,7 +1429,7 @@ function Horse({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCa
       <CapsuleCollider ref={physicsCollider} args={[.58, .42]} position={[0, .83, 0]} />
     </RigidBody>
     <group ref={root} position={[0, -1.02, 2]} rotation={[0, 0, 0]} scale={.9}>
-    <AssetModel assetId="horse-companion" animation={horseAnimation} animationFadeDuration={.24} onLoaded={() => setHorseModelLoaded(true)}>
+    <AssetModel assetId="horse-companion" animation={horseAnimation} animationFadeDuration={.24} onLoaded={markHorseModelLoaded}>
     {/* A horizontal barrel and distinct shoulder/haunch masses give the
         silhouette an equine profile instead of a vertical capsule shape. */}
     <group ref={barrel} position={[0, .99, 0]} scale={[.36, .34, .72]}>
@@ -3043,6 +3044,7 @@ function World({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCa
   }, []);
   return <>
     <RendererLookDevelopment profile={profile} />
+    <Suspense fallback={null}><Environment files="/hdri/kloppenheim_06_puresky_1k.hdr" background={false} environmentIntensity={0.42} /></Suspense>
     <TimeOfDayLighting profile={profile} />
     <MeadowHorizon />
     <pointLight position={[-3.2, 3.4, -8.8]} color="#f0b77d" intensity={5.5} distance={19} decay={2} />
