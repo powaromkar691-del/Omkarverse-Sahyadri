@@ -2631,13 +2631,13 @@ function WadaPhysicsBoundary() {
 
 type NavigationTarget = { id: string; label: string; x: number; z: number };
 const MAP_DESTINATIONS = [
-  { id: "maha-darwaja", label: "Maha Darwaja", x: 50, y: 10, worldX: 0, worldZ: -4.2 },
-  { id: "proxyai", label: "ProxyAI", x: 50, y: 31, worldX: 0, worldZ: -12.5 },
-  { id: "smart-village-management", label: "Digital Gram", x: 20, y: 43, worldX: -4.5, worldZ: -29 },
-  { id: "interview-coach", label: "Interview Coach", x: 80, y: 43, worldX: 4.5, worldZ: -29 },
-  { id: "culture", label: "Cultural Village", x: 84, y: 67, worldX: 14, worldZ: -30 },
-  { id: "journey", label: "Journey Ridge", x: 67, y: 83, worldX: 4.1, worldZ: 22 },
-  { id: "final-horizon", label: "Final Horizon", x: 35, y: 94, worldX: -5.1, worldZ: 45 }
+  { id: "maha-darwaja", label: "Maha Darwaja", x: 50, y: 9, worldX: 0, worldZ: -4.2 },
+  { id: "proxyai", label: "ProxyAI", x: 50, y: 27, worldX: 0, worldZ: -13.8 },
+  { id: "smart-village-management", label: "Digital Gram", x: 25, y: 43, worldX: -3.4, worldZ: -30 },
+  { id: "interview-coach", label: "Interview Coach", x: 75, y: 43, worldX: 3.4, worldZ: -30 },
+  { id: "culture", label: "Cultural Village", x: 84, y: 66, worldX: 10, worldZ: -33 },
+  { id: "journey", label: "Journey Ridge", x: 62, y: 82, worldX: 0, worldZ: 22 },
+  { id: "final-horizon", label: "Final Horizon", x: 38, y: 94, worldX: 0, worldZ: 49 }
 ] as const;
 
 function findRidingPath(startX: number, startZ: number, endX: number, endZ: number): Array<{ x: number; z: number }> {
@@ -3099,26 +3099,46 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
       <button type="button" onClick={() => { setMapOpen((open) => !open); setHelpOpen(false); }} aria-expanded={mapOpen} className="rounded-full border border-[#e9ddc7]/25 bg-[#101915]/80 px-4 py-2 text-[9px] uppercase tracking-[.14em] text-[#e9ddc7] backdrop-blur-xl transition hover:border-[#e87522]/70">Map · M</button>
       <button type="button" onClick={() => { setHelpOpen((open) => !open); setMapOpen(false); }} aria-expanded={helpOpen} className="rounded-full border border-[#e9ddc7]/25 bg-[#101915]/80 px-4 py-2 text-[9px] uppercase tracking-[.14em] text-[#e9ddc7] backdrop-blur-xl transition hover:border-[#e87522]/70">Controls · ?</button>
     </div>
-    {mapOpen && <aside aria-label="World map and exploration progress" className="pointer-events-auto absolute right-4 top-16 z-50 w-[min(23rem,calc(100vw-2rem))] rounded-2xl border border-[#d6a46a]/35 bg-[#101915]/95 p-5 text-[#e9ddc7] shadow-2xl backdrop-blur-2xl md:right-5 md:top-28">
-      <div className="flex items-start justify-between gap-4">
-        <div><p className="text-[9px] uppercase tracking-[.22em] text-[#d6a46a]">Sahyadri field map</p><h2 className="mt-1 font-display text-xl text-[#f4f0e8]">Explore the world</h2></div>
-        <button type="button" aria-label="Close map" onClick={() => setMapOpen(false)} className="rounded-full border border-white/15 px-3 py-1 text-xs hover:border-[#e87522]">×</button>
-      </div>
-      <div className="mt-4 rounded-xl border border-[#d6a46a]/20 bg-[radial-gradient(ellipse_at_50%_45%,rgba(80,111,79,.38),rgba(16,25,21,.2)_70%)] p-3">
-        <div className="relative mx-auto h-48 max-w-[15rem]">
-          <div className="absolute left-1/2 top-3 h-[88%] w-px -translate-x-1/2 rotate-[12deg] bg-gradient-to-b from-[#d6a46a]/10 via-[#d6a46a]/70 to-[#e87522]/20" />
-          {MAP_DESTINATIONS.map((point) => <button key={point.id} type="button" title={`Ride to ${point.label}`} aria-label={`Ride horse to ${point.label}`} onClick={() => handleNavigate({ id: point.id, label: point.label, x: point.worldX, z: point.worldZ })} className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full p-2 outline-none transition hover:scale-125 focus-visible:ring-2 focus-visible:ring-[#f4f0e8]" style={{ left: point.x + "%", top: point.y + "%" }}>
-            <span className={"block h-3.5 w-3.5 rounded-full border shadow-lg " + (autoTarget?.id === point.id ? "border-white bg-[#e87522] shadow-[0_0_16px_#e87522]" : visited.includes(point.id) ? "border-[#f4f0e8] bg-[#e87522] shadow-[0_0_12px_#e87522]" : "border-[#d6a46a] bg-[#294737]")} />
-            <span className="absolute left-1/2 top-7 -translate-x-1/2 whitespace-nowrap rounded bg-[#101915]/90 px-1.5 py-1 text-[8px] text-[#e9ddc7]/85">{point.label}</span>
-          </button>)}
+    {mapOpen && <div className="pointer-events-auto fixed inset-2 z-[100] flex items-center justify-center bg-[#080e0b]/75 p-2 backdrop-blur-md md:inset-4 md:p-4">
+      <aside aria-label="World map and exploration progress" className="flex h-full max-h-[940px] w-full max-w-[1500px] flex-col overflow-hidden rounded-2xl border border-[#d6a46a]/35 bg-[#101915]/[.98] text-[#e9ddc7] shadow-[0_30px_100px_rgba(0,0,0,.65)] animate-[mapEnter_.35s_ease-out]">
+        <header className="flex shrink-0 items-center justify-between gap-4 border-b border-white/10 px-5 py-4 md:px-7">
+          <div><p className="text-[9px] uppercase tracking-[.28em] text-[#d6a46a]">OMKARVERSE · SAHYADRI</p><h2 className="mt-1 font-display text-xl text-[#f4f0e8] md:text-2xl">World navigation</h2><p className="mt-1 text-[10px] text-[#e9ddc7]/50">Choose a landmark. The journey camera and horse transition to that destination.</p></div>
+          <button type="button" aria-label="Close map" onClick={() => setMapOpen(false)} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/15 text-xl transition hover:border-[#e87522] hover:bg-white/5">×</button>
+        </header>
+        <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-y-auto p-3 md:grid-cols-[minmax(0,1fr)_300px] md:overflow-hidden md:p-5">
+          <section className="flex min-h-[390px] flex-col rounded-xl border border-[#d6a46a]/20 bg-[#17271f] p-3 md:min-h-0 md:p-5">
+            <div className="mb-3 flex items-center justify-between gap-3"><span className="text-[9px] uppercase tracking-[.2em] text-[#d6a46a]">Schematic world map</span><span className="text-[9px] text-[#e9ddc7]/45">North ↑ · Not to scale</span></div>
+            <div className="relative min-h-0 flex-1 overflow-hidden rounded-lg border border-[#d6a46a]/15 bg-[radial-gradient(ellipse_at_50%_45%,rgba(94,125,84,.35),rgba(20,35,27,.92)_72%)]">
+              <div className="absolute inset-0 opacity-25" style={{ backgroundImage: "linear-gradient(rgba(214,164,106,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(214,164,106,.12) 1px,transparent 1px)", backgroundSize: "48px 48px" }} />
+              <div className="absolute inset-[5%] rounded-[45%] border border-[#9db18a]/20" />
+              <div className="absolute inset-[13%] rounded-[42%] border border-[#9db18a]/15" />
+              <div className="absolute left-[49%] top-[4%] h-[92%] w-[2px] -rotate-[8deg] bg-gradient-to-b from-transparent via-[#d6a46a]/65 to-transparent" />
+              <div className="absolute left-[18%] top-[38%] h-[1px] w-[64%] rotate-[18deg] bg-[#9db18a]/20" />
+              <div className="absolute bottom-[7%] left-[7%] rounded border border-white/10 bg-[#101915]/65 px-2 py-1 text-[8px] uppercase tracking-[.15em] text-[#e9ddc7]/45">Sahyadri foothills</div>
+              <div className="absolute right-[7%] top-[7%] rounded border border-white/10 bg-[#101915]/65 px-2 py-1 text-[8px] uppercase tracking-[.15em] text-[#e9ddc7]/45">Raigad plateau</div>
+              <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full pointer-events-none">
+                <polyline points={MAP_DESTINATIONS.map((p) => `${p.x},${p.y}`).join(" ")} fill="none" stroke="#d6a46a" strokeOpacity=".48" strokeWidth="0.65" strokeDasharray="1.8 1.8" vectorEffect="non-scaling-stroke" />
+              </svg>
+              {MAP_DESTINATIONS.map((point, index) => <button key={point.id} type="button" title={`Navigate to ${point.label}`} aria-label={`Navigate to ${point.label}`} onClick={() => handleNavigate({ id: point.id, label: point.label, x: point.worldX, z: point.worldZ })} className="group absolute z-10 -translate-x-1/2 -translate-y-1/2 outline-none" style={{ left: point.x + "%", top: point.y + "%" }}>
+                <span className={"relative mx-auto grid h-8 w-8 place-items-center rounded-full border text-[10px] font-semibold shadow-lg transition duration-300 group-hover:scale-125 group-focus-visible:ring-2 group-focus-visible:ring-white md:h-10 md:w-10 " + (autoTarget?.id === point.id ? "border-white bg-[#e87522] text-white shadow-[0_0_24px_#e87522]" : visited.includes(point.id) ? "border-[#f4f0e8] bg-[#a45c2b] text-white" : "border-[#d6a46a]/80 bg-[#203b2c] text-[#f4f0e8] group-hover:border-[#e87522] group-hover:bg-[#35563e]")}>{String(index + 1).padStart(2,"0")}</span>
+                <span className="mt-1 block max-w-[120px] -translate-x-1/4 whitespace-nowrap rounded-md border border-white/10 bg-[#101915]/90 px-2 py-1 text-[8px] text-[#f4f0e8] shadow-lg md:text-[9px]">{point.label}</span>
+              </button>)}
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[9px] text-[#e9ddc7]/55"><span className="flex items-center gap-2"><i className="h-2 w-2 rounded-full bg-[#294737] ring-1 ring-[#d6a46a]" />Not visited</span><span className="flex items-center gap-2"><i className="h-2 w-2 rounded-full bg-[#a45c2b]" />Discovered</span><span className="flex items-center gap-2"><i className="h-2 w-2 rounded-full bg-[#e87522] shadow-[0_0_10px_#e87522]" />Selected destination</span></div>
+          </section>
+          <section className="flex min-h-0 flex-col gap-3 md:overflow-y-auto md:pr-1">
+            <div className="flex items-center justify-between"><h3 className="text-[10px] uppercase tracking-[.2em] text-[#d6a46a]">Destinations</h3><span className="text-[10px] tabular-nums text-[#e87522]">{visited.length} / 7 discovered</span></div>
+            <div className="h-1 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-gradient-to-r from-[#c7a15b] to-[#e87522] transition-all" style={{ width: (visited.length / 7 * 100) + "%" }} /></div>
+            {MAP_DESTINATIONS.map((point, index) => <button key={point.id} type="button" onClick={() => handleNavigate({ id: point.id, label: point.label, x: point.worldX, z: point.worldZ })} className={"flex w-full items-center gap-3 rounded-lg border p-3 text-left transition duration-200 hover:translate-x-0.5 hover:border-[#e87522]/60 " + (autoTarget?.id === point.id ? "border-[#e87522]/70 bg-[#e87522]/10" : "border-white/10 bg-white/[.025] hover:bg-white/[.05]")}>
+              <span className={"grid h-8 w-8 shrink-0 place-items-center rounded-md border text-[10px] " + (visited.includes(point.id) ? "border-[#d6a46a]/50 bg-[#a45c2b]/20 text-[#e8c38a]" : "border-white/15 bg-white/5 text-[#e9ddc7]/65")}>{String(index + 1).padStart(2,"0")}</span>
+              <span className="min-w-0 flex-1"><span className="block truncate text-[11px] font-medium text-[#f4f0e8]">{point.label}</span><span className="mt-1 block text-[8px] uppercase tracking-[.12em] text-[#e9ddc7]/40">{visited.includes(point.id) ? "Discovered" : "Undiscovered"}</span></span>
+              <span className="text-sm text-[#d6a46a]">↗</span>
+            </button>)}
+            {autoTarget ? <div className="mt-auto rounded-lg border border-[#e87522]/30 bg-[#e87522]/[.07] p-3"><p className="text-[8px] uppercase tracking-[.18em] text-[#d6a46a]">Active journey</p><p className="mt-1 text-sm text-[#f4f0e8]">{autoTarget.label}</p><p className="mt-1 text-[9px] leading-4 text-[#e9ddc7]/55">Horse is travelling to this landmark. Manual movement cancels navigation.</p><button type="button" onClick={handleCancelAuto} className="mt-3 w-full rounded-md border border-[#e87522]/40 px-3 py-2 text-[9px] uppercase tracking-[.15em] hover:bg-[#e87522]/10">Cancel journey</button></div> : <p className="mt-auto rounded-lg border border-white/10 bg-white/[.025] p-3 text-[9px] leading-4 text-[#e9ddc7]/50">Select a destination to begin a guided ride. Explore each location to unlock its discovery.</p>}
+          </section>
         </div>
-        <p className="mt-2 text-center text-[8px] uppercase tracking-[.14em] text-[#e9ddc7]/55">Select any glowing marker to send the horse there</p>
-      </div>
-      <div className="mt-4 flex items-center justify-between text-[10px] uppercase tracking-[.13em]"><span>Discoveries</span><span className="text-[#e87522]">{visited.length} / 7</span></div>
-      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-gradient-to-r from-[#c7a15b] to-[#e87522] transition-all" style={{ width: (visited.length / 7 * 100) + "%" }} /></div>
-      <p className="mt-3 text-xs leading-5 text-[#e9ddc7]/65">{autoTarget ? "Horse navigating to " + autoTarget.label + ". Use WASD or the joystick to take control." : "Choose a destination. The horse will find a route through the world; manual controls always take priority."}</p>
-      {autoTarget && <button type="button" onClick={() => setAutoTarget(null)} className="mt-3 w-full rounded-full border border-[#e87522]/45 px-3 py-2 text-[9px] uppercase tracking-[.15em] text-[#e9ddc7] hover:bg-[#e87522]/10">Cancel navigation</button>}
-    </aside>}
+      </aside>
+    </div>}
     {autoTarget && <div className="pointer-events-auto absolute bottom-24 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-full border border-[#d6a46a]/40 bg-[#101915]/90 px-4 py-2 text-[9px] uppercase tracking-[.13em] text-[#e9ddc7] shadow-xl backdrop-blur-xl"><span className="h-2 w-2 animate-pulse rounded-full bg-[#e87522]"/><span>Riding to {autoTarget.label}</span><button type="button" onClick={handleCancelAuto} className="ml-1 rounded-full border border-white/20 px-2 py-1 text-[8px] hover:border-[#e87522]">Cancel</button></div>}
     {helpOpen && <aside aria-label="Keyboard and controller controls" className="pointer-events-auto absolute right-4 top-16 z-50 w-[min(22rem,calc(100vw-2rem))] rounded-2xl border border-[#d6a46a]/35 bg-[#101915]/95 p-5 text-[#e9ddc7] shadow-2xl backdrop-blur-2xl md:right-5 md:top-28">
       <div className="flex items-start justify-between"><div><p className="text-[9px] uppercase tracking-[.22em] text-[#d6a46a]">Field guide</p><h2 className="mt-1 font-display text-xl text-[#f4f0e8]">How to ride</h2></div><button type="button" aria-label="Close controls" onClick={() => setHelpOpen(false)} className="rounded-full border border-white/15 px-3 py-1 text-xs hover:border-[#e87522]">×</button></div>
