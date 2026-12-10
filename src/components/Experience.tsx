@@ -2886,6 +2886,21 @@ const MAP_DESTINATIONS = [
   { id: "ashtapradhan-wada", label: "Ashtapradhan Wada", x: 62, y: 61, worldX: 9, worldZ: -12 }
 ] as const;
 
+const RAIGAD_GUIDE: Record<string, { era: string; description: string; visitorNote: string }> = {
+"maha-darwaja":{era:"Main fortified entrance",description:"The principal gateway and historic approach into the hilltop fort. Its defensive setting controlled access to the plateau.",visitorNote:"Notice the massive stone gateway and its relationship to the ridge."},
+"raj-sabha":{era:"Royal precinct · 17th century",description:"The royal audience hall contains the place of the throne. The durbar was arranged in relation to the Nagarkhana gateway, with acoustics designed to carry sound toward the throne.",visitorNote:"Observe the alignment between the throne position and Nagarkhana Darwaja."},
+"nagarkhana":{era:"Royal ceremonial gateway",description:"The Nagarkhana Darwaja faces the throne within the royal durbar. Government tourism material describes the acoustic arrangement between doorway and throne.",visitorNote:"Stand in the royal court and notice the visual and acoustic axis."},
+"bazar-peth":{era:"Historic market street",description:"The remains of the fort's market street form part of its excavated and conserved settlement, showing the civic and commercial life of the capital.",visitorNote:"Explore the long street alignment and repeated building plots."},
+"gangasagar":{era:"Water infrastructure",description:"Gangasagar is the artificial lake associated with the fort. Water storage was essential to sustaining a hilltop capital.",visitorNote:"Read the lake alongside the fort's other tanks and water-management features."},
+"jagdishwar":{era:"Sacred precinct",description:"Jagdishwar Temple is one of the major heritage structures on the plateau and part of the fort's religious landscape.",visitorNote:"Approach respectfully. This model is interpretive, not a measured reconstruction."},
+"samadhi":{era:"Memorial precinct",description:"The samadhi of Chhatrapati Shivaji Maharaj is one of Raigad's most significant places of remembrance.",visitorNote:"Treat this as a place of respect and remembrance."},
+"hirkani-buruj":{era:"Cliff-edge bastion",description:"Hirkani Buruj is a celebrated bastion built over a steep cliff and is among the fort's best-known defensive landmarks.",visitorNote:"The real cliff edge is hazardous. Follow site barriers and safety instructions."},
+"takmak-tok":{era:"Cliff-edge viewpoint",description:"Takmak Tok is a dramatic cliff-edge point associated with Raigad's steep natural defenses and expansive views.",visitorNote:"The real viewpoint has serious fall hazards. Follow local safety instructions."},
+"palkhi-darwaja":{era:"Historic royal gateway",description:"Palkhi Darwaja is among the historic structures identified in the ASI conservation programme at Raigad.",visitorNote:"Explore its relationship to the royal precinct and movement routes."},
+"meena-darwaja":{era:"Historic gateway",description:"Meena Darwaja is one of the historic structures identified in the fort's conservation record.",visitorNote:"Its exact dimensions and alignment in this prototype are not survey-verified."},
+"hatti-talav":{era:"Water infrastructure",description:"Hatti Talav is a named water feature in the fort precinct. Tanks and cisterns were vital to the resilience of a hilltop settlement.",visitorNote:"Compare water features with the terrain and settlement areas."},
+"ashtapradhan-wada":{era:"Administrative precinct",description:"ASI excavations at Raigad have revealed residential and administrative structures known as Wadas, including the Ashtapradhan Wada area.",visitorNote:"This marker identifies the precinct; detailed measured reconstruction remains future work."}
+};
 function findRidingPath(startX: number, startZ: number, endX: number, endZ: number): Array<{ x: number; z: number }> {
   const step = 2.0, minX = -138, minZ = -138, width = 139, height = 139;
   const toCell = (x: number, z: number) => ({
@@ -3466,6 +3481,7 @@ export default function Experience() {
   const [keys, setKeys] = useState<Controls>({ forward: false, back: false, left: false, right: false, gallop: false, stop: false, jump: false, moveX: 0, moveY: 0 });
   const [near, setNear] = useState<string | null>(null);
   const [mapOpen, setMapOpen] = useState(false);
+  const [selectedLandmark, setSelectedLandmark] = useState<string | null>(null);
   const [autoTarget, setAutoTarget] = useState<NavigationTarget | null>(null);
   const [transitionTarget, setTransitionTarget] = useState<NavigationTarget | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -3483,6 +3499,7 @@ export default function Experience() {
   const [gamepadConnected, setGamepadConnected] = useState(false);
   const handleNavigate = useCallback((target: NavigationTarget) => {
     setTransitionTarget(target);
+    setSelectedLandmark(target.id);
     setMapOpen(false);
     setHelpOpen(false);
     setDiscoveryToast(null);
@@ -3571,11 +3588,11 @@ export default function Experience() {
     const control = map[key.toLowerCase()];
     if (control) setKeys((current) => ({ ...current, [control]: down }));
     if (key.toLowerCase() === "r" && down) window.dispatchEvent(new CustomEvent("horse-reset"));
-    if (key.toLowerCase() === "e" && down && near) setDiscoveryToast("Explore · " + (MAP_DESTINATIONS.find((point) => point.id === near)?.label ?? "Raigad landmark"));
+    if (key.toLowerCase() === "e" && down && near) setSelectedLandmark(near);
     if (down && key.toLowerCase() === "m") setMapOpen((open) => !open);
     if (down && key.toLowerCase() === "t") toggleTrial();
     if (down && key === "?") setHelpOpen((open) => !open);
-    if (down && key === "Escape") { setMapOpen(false); setHelpOpen(false); }
+    if (down && key === "Escape") { setMapOpen(false); setHelpOpen(false); setSelectedLandmark(null); }
   }, [near, toggleTrial]);
   useEffect(() => {
     let frame = 0;
@@ -3612,7 +3629,7 @@ export default function Experience() {
         const interact = Boolean(pad.buttons[0]?.pressed);
         const reset = Boolean(pad.buttons[3]?.pressed);
         const trial = Boolean(pad.buttons[9]?.pressed);
-        if (interact && !gamepadButtons.current.interact && near) setDiscoveryToast("Explore · " + (MAP_DESTINATIONS.find((point) => point.id === near)?.label ?? "Raigad landmark"));
+        if (interact && !gamepadButtons.current.interact && near) setSelectedLandmark(near);
         if (reset && !gamepadButtons.current.reset) window.dispatchEvent(new CustomEvent("horse-reset"));
         if (trial && !gamepadButtons.current.trial) toggleTrial();
         gamepadButtons.current = { interact, reset, trial };
@@ -3684,6 +3701,14 @@ export default function Experience() {
       <span className="mx-2 text-[#c48d68]">{trialClock}</span>
       <span className="text-[#e9ddc7]/45">T {trialStartedAt !== null ? "stop" : "restart"}</span>
     </div>}
+    {selectedLandmark && RAIGAD_GUIDE[selectedLandmark] && <div className="pointer-events-auto absolute inset-0 z-[110] flex items-end justify-center bg-[#071018]/55 p-3 backdrop-blur-sm md:items-center md:p-6">
+      <section role="dialog" aria-modal="true" aria-labelledby="raigad-landmark-title" className="max-h-[82svh] w-full max-w-xl overflow-y-auto rounded-2xl border border-[#d6a46a]/35 bg-[#15231f]/95 p-6 text-[#f4f0e8] shadow-2xl">
+        <div className="flex items-start justify-between gap-4"><div><p className="text-[9px] uppercase tracking-[.24em] text-[#d6a46a]">Raigad heritage guide</p><h2 id="raigad-landmark-title" className="mt-2 font-display text-2xl md:text-3xl">{MAP_DESTINATIONS.find((point) => point.id === selectedLandmark)?.label}</h2><p className="mt-2 text-[10px] uppercase tracking-[.14em] text-[#9fc5d3]">{RAIGAD_GUIDE[selectedLandmark].era}</p></div><button type="button" onClick={() => setSelectedLandmark(null)} aria-label="Close landmark details" className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-white/20 text-xl">×</button></div>
+        <p className="mt-5 text-sm leading-7 text-[#e9ddc7]/85">{RAIGAD_GUIDE[selectedLandmark].description}</p>
+        <div className="mt-5 border-l-2 border-[#d6a46a]/65 pl-4"><p className="text-[9px] uppercase tracking-[.2em] text-[#d6a46a]">What to notice</p><p className="mt-2 text-xs leading-6 text-[#e9ddc7]/65">{RAIGAD_GUIDE[selectedLandmark].visitorNote}</p></div>
+        <p className="mt-5 text-[9px] leading-5 text-[#e9ddc7]/35">Historical notes draw on government and ASI conservation summaries. The current 3D placement is an interpretive prototype, not a measured archaeological reconstruction.</p>
+      </section>
+    </div>}
     {discoveryToast && <div role="status" aria-live="polite" className="pointer-events-none absolute left-1/2 top-1/2 z-50 -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-white/35 bg-[#dce8ed]/[.16] backdrop-blur-2xl px-6 py-4 text-center text-[#f4f0e8] shadow-2xl backdrop-blur-xl">
       <span className="block text-[8px] uppercase tracking-[.25em] text-[#9fc5d3]">Landmark discovered</span>
       <span className="mt-1 block font-display text-xl">{discoveryToast}</span>
@@ -3696,7 +3721,7 @@ export default function Experience() {
     {mapOpen && <div className="pointer-events-auto fixed inset-2 z-[100] flex items-center justify-center bg-[#101a25]/45 p-2 backdrop-blur-2xl md:inset-4 md:p-4">
       <aside aria-label="World map and exploration progress" className="flex h-full max-h-[940px] w-full max-w-[1500px] flex-col overflow-hidden rounded-2xl border border-white/25 bg-[#dce8ed]/[.13] text-[#eef5f7] shadow-[0_30px_100px_rgba(0,0,0,.48)] backdrop-blur-2xl animate-[mapEnter_.35s_ease-out]">
         <header className="flex shrink-0 items-center justify-between gap-4 border-b border-white/10 px-5 py-4 md:px-7">
-          <div><p className="text-[9px] uppercase tracking-[.28em] text-[#9fc5d3]">OMKARVERSE · SAHYADRI</p><h2 className="mt-1 font-display text-xl text-[#f4f0e8] md:text-2xl">10 × 10 km regional atlas</h2><p className="mt-1 text-[10px] text-white/65">Select a zone to travel. One scene unit represents approximately 35.7 metres.</p></div>
+          <div><p className="text-[9px] uppercase tracking-[.28em] text-[#9fc5d3]">OMKARVERSE · SAHYADRI</p><h2 className="mt-1 font-display text-xl text-[#f4f0e8] md:text-2xl">Raigad Fort · Visitor Map</h2><p className="mt-1 text-[10px] text-white/65">Schematic landmark layout based on the supplied site-plan references; not a georeferenced survey.</p></div>
           <button type="button" aria-label="Close map" onClick={() => setMapOpen(false)} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/15 text-xl transition hover:border-[#c48d68] hover:bg-white/5">×</button>
         </header>
         <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-y-auto p-3 md:grid-cols-[minmax(0,1fr)_300px] md:overflow-hidden md:p-5">
@@ -3745,7 +3770,7 @@ export default function Experience() {
                 </g>
                 <g stroke="#edf5f4" fill="none" strokeWidth=".7"><path d="M92 7V18 M89 11L92 7L95 11"/><circle cx="92" cy="7" r="3.1"/></g>
                 <text x="90.8" y="22" fill="#eef5f7" fontSize="3">N</text>
-                <path d="M5 92H25 M5 90V94 M25 90V94" stroke="#eef5f7" strokeWidth=".6"/><text x="5" y="97" fill="#eef5f7" fontSize="2.5">0 — 10,000 METRES</text>
+                <path d="M5 92H25 M5 90V94 M25 90V94" stroke="#eef5f7" strokeWidth=".6"/><text x="5" y="97" fill="#eef5f7" fontSize="2.5">ILLUSTRATIVE SITE PLAN</text>
               </svg>
               <div className="absolute left-[45%] top-[5%] rounded-sm border border-[#806746]/50 bg-[#d8c49b]/90 px-2 py-1 text-[7px] font-bold uppercase tracking-[.12em] text-[#6e5838]">Citadel</div>
               {MAP_DESTINATIONS.map((point, index) => <button key={point.id} type="button" title={"Teleport to " + point.label} aria-label={"Teleport to " + point.label} onClick={() => handleNavigate({ id: point.id, label: point.label, x: point.worldX, z: point.worldZ })} className="group absolute z-10 -translate-x-1/2 -translate-y-1/2 outline-none" style={{ left: point.x + "%", top: point.y + "%" }}>
@@ -3862,7 +3887,7 @@ export default function Experience() {
         <button aria-label="Reset horse position" onClick={() => window.dispatchEvent(new CustomEvent("horse-reset"))} className="mobile-control mobile-control-wide">Reset</button>
       </div>
     </div>
-    {near && <button onClick={() => setDiscoveryToast("Discover · " + (MAP_DESTINATIONS.find((point) => point.id === near)?.label ?? "Raigad landmark"))} className="absolute bottom-24 left-1/2 z-30 -translate-x-1/2 rounded-full border border-[#c48d68]/60 bg-[#263747]/90 px-5 py-3 text-xs uppercase tracking-[.15em] text-[#f4f0e8] shadow-xl backdrop-blur-xl">
+    {near && <button onClick={() => setSelectedLandmark(near)} className="absolute bottom-24 left-1/2 z-30 -translate-x-1/2 rounded-full border border-[#c48d68]/60 bg-[#263747]/90 px-5 py-3 text-xs uppercase tracking-[.15em] text-[#f4f0e8] shadow-xl backdrop-blur-xl">
       {near === "maha-darwaja" ? "Press E · Discover Maha Darwaja" : `Press E · Discover ${MAP_DESTINATIONS.find((point) => point.id === near)?.label ?? "Raigad landmark"}`}
     </button>}
   </div>;
