@@ -1934,6 +1934,18 @@ function SahyadriTreeField({ trees }: { trees: readonly TreePlacement[] }) {
     crown.instanceMatrix.needsUpdate = true;
     if (crown.instanceColor) crown.instanceColor.needsUpdate = true;
   }, [trees]);
+  useFrame(({clock}) => {
+    const crown=crowns.current;
+    if(!crown || trees.length>120) return;
+    const t=clock.elapsedTime, dummy=new THREE.Object3D();
+    trees.forEach((tree,index)=>{
+      const phase=index*1.73, ground=terrainHeight(tree.x,tree.z);
+      dummy.position.set(tree.x+Math.sin(t*.62+phase)*.025,ground+1.55*tree.scale,tree.z+Math.cos(t*.48+phase)*.018);
+      dummy.rotation.set(Math.sin(t*.72+phase)*.018,(index*2.399)%(Math.PI*2),Math.cos(t*.58+phase)*.026);
+      dummy.scale.set(1.25*tree.scale,1.12*tree.scale,1.25*tree.scale);dummy.updateMatrix();crown.setMatrixAt(index,dummy.matrix);
+    });
+    crown.instanceMatrix.needsUpdate=true;
+  });
   return <group>
     <instancedMesh ref={trunks} args={[undefined, undefined, trees.length]} castShadow receiveShadow>
       <cylinderGeometry args={[.105, .23, 1.76, 6]} />
@@ -2109,6 +2121,32 @@ const MAP_DESTINATIONS = [
   { id: "hatti-talav", label: "Hatti Talav", x: 29, y: 43, worldX: -15, worldZ: -24 },
   { id: "ashtapradhan-wada", label: "Ashtapradhan Wada", x: 62, y: 61, worldX: 9, worldZ: -12 }
 ] as const;
+
+const RAIGAD_HERITAGE_STORY = [
+{period:"Before 1656",date:"Rairi",title:"A naturally commanding hill",body:"Raigad was earlier known as Rairi. Its elevated plateau, steep escarpments and limited practical approaches gave the hill strategic value. Government of India historical material records that Shivaji Maharaj recognised its suitability as a capital site."},
+{period:"1656",date:"Maratha control",title:"The transformation begins",body:"Government historical summaries state that Shivaji Maharaj captured the fort in 1656. The hill was developed into a capital stronghold, adapting the natural terrain for royal, administrative, residential, religious and logistical functions."},
+{period:"Capital works",date:"Hiroji Indulkar",title:"Building a functioning capital",body:"Official historical accounts associate Raigad's reconstruction with Hiroji Indulkar. A capital required more than defensive walls: gateways, ramparts, audience spaces, royal residences, markets, temples, water storage and connected routes."},
+{period:"6 June 1674",date:"Shivrajyabhishek",title:"The coronation of Chhatrapati Shivaji Maharaj",body:"Raigad became the capital of the Maratha state and the site of Shivaji Maharaj's coronation on 6 June 1674. The ceremony marked the formal assertion of sovereign kingship. The throne, Raj Sabha and Nagarkhana axis should be read in this political context."},
+{period:"1674–1680",date:"A working capital",title:"Government, ceremony and daily life",body:"Raigad was a centre of rule, not merely a military outpost. Its royal complex, administrative Wadas, Bazar Peth, sacred precincts and water systems supported political, residential, commercial and ceremonial life."},
+{period:"1680",date:"The passing of Shivaji Maharaj",title:"A place of remembrance",body:"Government of India historical material records that Shivaji Maharaj died at Raigad in 1680. The Samadhi makes the fort a place of remembrance as well as a major architectural and military heritage site."},
+{period:"1909–today",date:"Protection and conservation",title:"Preserving the evidence",body:"Raigad has been a centrally protected monument under ASI jurisdiction since 1909. ASI excavations since 1980 have revealed residential and administrative Wadas. Conservation records include Maha Darwaza, Simhasana, Nagarkhana, Jagdishwar Temple, Bazarpet, Hathi tank walls, Palkhi Darwaja, Meena Darwaja, the Samadhi area and Ashtapradhan Wada."}
+] as const;
+
+const RAIGAD_GUIDE_DETAIL: Record<string,{architecture:string; significance:string; details:string[]}> = {
+"maha-darwaja":{architecture:"A fortified gateway is a sequence of approach, threshold, passage and protected ground beyond. Its position, defensive turns, masonry and relationship to the ridge matter as much as the arch. This 3D asset is interpretive, not a measured reconstruction.",significance:"The Raigad District Administration identifies Maha Darwaja as the main pathway into the fort. It is the starting point for understanding access control and defensive planning.",details:["Read the gateway together with the approach slope, ramparts and bastions.","Notice the massive stonework and controlled passage width.","The mountain terrain is part of the defensive system, not just a backdrop."]},
+"raj-sabha":{architecture:"The royal audience court is organised around the throne position and its alignment toward Nagarkhana Darwaja. The spatial axis is better supported than speculative ornament or lost elevations.",significance:"The coronation at Raigad in 1674 made the royal court a symbol of sovereign authority and state ceremony.",details:["The throne-facing axis links the royal seat with Nagarkhana Darwaja.","The court served public audience, ceremony and state representation.","The district tourism description notes an acoustic arrangement; this experience does not simulate its exact performance."]},
+"nagarkhana":{architecture:"The gateway is interpreted as part of the royal court composition. The original instrument chamber, timber fittings and lost elevations require documentary or measured evidence.",significance:"The Ministry of Culture lists Nagarkhana among the structures conserved by ASI. Its alignment with the throne is a defining feature of the royal court.",details:["Study the direct visual relationship with the throne position.","The name connects the gateway with ceremonial music or announcement.","Read it together with Raj Sabha, not as a detached monument."]},
+"bazar-peth":{architecture:"The current scene uses a schematic linear street and repeated building plots. Archaeological evidence supports the market precinct, but not the exact shopfronts, upper floors or dimensions shown here.",significance:"ASI conservation records specifically include Bazarpet. It demonstrates the commercial and everyday life required to sustain a capital.",details:["A functioning capital required markets, crafts, supplies and storage.","Street organisation connected civic life with royal and residential precincts.","Surviving foundations are stronger evidence than invented facade detail."]},
+"gangasagar":{architecture:"The current model uses a stylised masonry-edged water body. A rigorous reconstruction needs measured tank sections, catchment mapping, drainage paths and archaeological documentation.",significance:"The Raigad District Administration identifies Gangasagar as an artificial lake associated with the fort. Water security was essential to a hilltop settlement.",details:["Water storage was strategic infrastructure, not merely scenery.","Catchment, storage capacity, access and maintenance all mattered.","Read Gangasagar with Hatti Talav and other tanks."]},
+"jagdishwar":{architecture:"A measured reconstruction should separately document plinth, mandapa, sanctum, roof form, carved elements and later repairs. The current model is contextual, not sculpturally complete.",significance:"Jagdishwar Temple, dedicated to Lord Shiva, is one of the major surviving sacred structures and is named in ASI conservation records.",details:["The temple forms part of Raigad's sacred landscape.","Surviving fabric and conservation records should guide detail.","Visitors should respect worship and conservation rules."]},
+"samadhi":{architecture:"The memorial is represented with restraint. This digital marker indicates the precinct; it does not claim a complete measured reconstruction of the memorial landscape.",significance:"Shivaji Maharaj's Samadhi is a major place of remembrance. Raigad was his capital and the place where he died in 1680.",details:["Treat this precinct as a place of remembrance, not a game objective.","The site has deep cultural and devotional importance.","Keep movement respectful and follow local instructions."]},
+"hirkani-buruj":{architecture:"A bastion projects from a defensive wall to extend observation and defence. Here the escarpment itself is part of the fortification. The digital cliff is schematic, not survey-derived.",significance:"The district administration identifies Hirkani Buruj as a famous bastion constructed over a huge steep cliff. The Hirkani account is remembered in local tradition and should be labelled as legend where retold.",details:["Terrain and masonry work together as one defensive system.","Distinguish local legend from archaeological evidence.","The real cliff edge is hazardous; stay behind official barriers."]},
+"takmak-tok":{architecture:"This is primarily a landform and viewpoint. A faithful model requires a surveyed digital elevation model and verified cliff-edge line, not procedural terrain.",significance:"Takmak Tok is listed among Raigad's visitor attractions and illustrates the fort's dramatic escarpments and valley outlook.",details:["The steep escarpments limited practical approaches.","The view reveals the relationship between fort, valleys and Sahyadri ridgelines.","Never cross barriers or approach the real cliff edge."]},
+"palkhi-darwaja":{architecture:"The model is a schematic orientation aid. A full reconstruction needs verified plan geometry, surviving fabric records, elevations and evidence for original gate fittings.",significance:"The Ministry of Culture lists Palkhi Darwaja among ASI-conserved structures and identifies it as one of the entrances to the fortified royal complex.",details:["The royal complex was fortified and had controlled entrances.","Read this gateway in relation to the citadel and its circulation.","Exact dimensions require ASI drawings or measured survey."]},
+"meena-darwaja":{architecture:"The current placement is schematic. A complete model needs verified plans, elevations, surviving masonry records and evidence for gate leaves and fittings.",significance:"Meena Darwaja is named in the Ministry of Culture's conservation summary and description of the royal complex.",details:["The official account identifies it as one of the royal complex entrances.","Multiple entrances enabled controlled movement through the citadel.","Do not infer room functions without archaeological or documentary evidence."]},
+"hatti-talav":{architecture:"A rigorous tank model needs basin dimensions, steps, retaining-wall construction, inlet and overflow details, waterproofing evidence and catchment relationships.",significance:"The Ministry of Culture's 2024 conservation record specifically mentions Hathi tank walls. Water systems underpinned the resilience of the capital.",details:["Water infrastructure sustained people, animals and daily activity.","Compare tank location with buildings, routes and catchment terrain.","The animated ripples are an atmospheric effect, not a hydrological reconstruction."]},
+"ashtapradhan-wada":{architecture:"A wada complex may include courtyards, rooms, service spaces and circulation passages. Model each element only where excavation plans, conservation drawings or measured remains support it.",significance:"ASI excavations have revealed residential and administrative Wadas; Ashtapradhan Wada is named in the conservation record.",details:["The precinct points to the institutions needed to govern a kingdom.","ASI lists Ashtapradhanwada among structures conserved at Raigad.","Avoid assigning specific occupants or room functions without evidence."]}
+};
 
 const RAIGAD_GUIDE: Record<string, { era: string; description: string; visitorNote: string }> = {
 "maha-darwaja":{era:"Main fortified entrance",description:"The principal gateway and historic approach into the hilltop fort. Its defensive setting controlled access to the plateau.",visitorNote:"Notice the massive stone gateway and its relationship to the ridge."},
@@ -3312,6 +3350,27 @@ function RockOutcrops() {
   </group>;
 }
 
+function RaigadSkyLife() {
+  const flock=useRef<Array<THREE.Group|null>>([]);
+  const wings=useRef<Array<[THREE.Mesh|null,THREE.Mesh|null]>>([]);
+  useFrame(({clock})=>{
+    const t=clock.elapsedTime;
+    flock.current.forEach((bird,index)=>{
+      if(!bird)return;const phase=index*1.71;
+      bird.position.set(Math.sin(t*(.045+index*.002)+phase)*(13+index*1.4),8+Math.sin(t*.34+phase)*.42+index*.12,-18-index*3.1+Math.cos(t*.06+phase)*2.2);
+      bird.rotation.y=Math.sin(t*.08+phase)*.28;
+      const flap=Math.sin(t*5.4+phase)*.32;
+      if(wings.current[index]?.[0]) wings.current[index][0]!.rotation.z=flap;
+      if(wings.current[index]?.[1]) wings.current[index][1]!.rotation.z=-flap;
+    });
+  });
+  return <group>{Array.from({length:7},(_,index)=><group key={index} ref={node=>{flock.current[index]=node;}} position={[0,8,-20-index*3]}>
+    <mesh><sphereGeometry args={[.055,6,5]}/><meshBasicMaterial color="#202c2b"/></mesh>
+    <mesh ref={node=>{if(!wings.current[index])wings.current[index]=[null,null];wings.current[index][0]=node;}} position={[-.09,.015,0]}><boxGeometry args={[.22,.018,.055]}/><meshBasicMaterial color="#202c2b"/></mesh>
+    <mesh ref={node=>{if(!wings.current[index])wings.current[index]=[null,null];wings.current[index][1]=node;}} position={[.09,.015,0]}><boxGeometry args={[.22,.018,.055]}/><meshBasicMaterial color="#202c2b"/></mesh>
+  </group>)}</group>;
+}
+
 function World({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCancelAuto, cameraOrbit, cameraZoom, profile }: { controls: Controls; onNear: (slug: string | null) => void; onZone: (zone: SoundZone) => void; onCollect: (id: string) => void; autoTarget: NavigationTarget | null; onArrive: (id: string) => void; onCancelAuto: () => void; cameraOrbit: { x: number; y: number }; cameraZoom: number; profile: GraphicsProfile }) {
   const horseRef = useRef<THREE.Group>(null);
   const [season, setSeason] = useState<"monsoon" | "winter" | "spring" | "summer">("monsoon");
@@ -3335,6 +3394,7 @@ function World({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCa
     <RaigadMashal position={[-8.9, 1.15, -43.8]} />
     <RaigadMashal position={[8.9, 1.15, -43.8]} />
     <CinematicAtmosphere />
+    <RaigadSkyLife />
     <SeasonalWeather season={season} profile={profile} />
     {/* The rendered heightfield is also the physical ground surface for the horse controller. */}
     <RigidBody type="fixed" colliders="trimesh">
@@ -3528,7 +3588,7 @@ export default function Experience() {
   const [selectedLandmark, setSelectedLandmark] = useState<string | null>(null);
   const [autoTarget, setAutoTarget] = useState<NavigationTarget | null>(null);
   const [transitionTarget, setTransitionTarget] = useState<NavigationTarget | null>(null);
-  const [helpOpen, setHelpOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);\n  const [aboutOpen, setAboutOpen] = useState(false);
   const [visited, setVisited] = useState<string[]>([]);
   const [collectedSigils, setCollectedSigils] = useState<string[]>([]);
   const [discoveryToast, setDiscoveryToast] = useState<string | null>(null);
@@ -3635,8 +3695,8 @@ export default function Experience() {
     if (key.toLowerCase() === "e" && down && near) setSelectedLandmark(near);
     if (down && key.toLowerCase() === "m") setMapOpen((open) => !open);
     if (down && key.toLowerCase() === "t") toggleTrial();
-    if (down && key === "?") setHelpOpen((open) => !open);
-    if (down && key === "Escape") { setMapOpen(false); setHelpOpen(false); setSelectedLandmark(null); }
+    if (down && key === "?") setHelpOpen((open) => !open);\n    if (down && key.toLowerCase() === "h") setAboutOpen((open) => !open);
+    if (down && key === "Escape") { setMapOpen(false); setHelpOpen(false); setAboutOpen(false); setSelectedLandmark(null); }
   }, [near, toggleTrial]);
   useEffect(() => {
     let frame = 0;
@@ -3688,7 +3748,7 @@ export default function Experience() {
   useEffect(() => {
     const down = (event: KeyboardEvent) => {
       if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(event.key)) event.preventDefault();
-      if (event.repeat && ["m", "M", "?", "Escape", "e", "E", "t", "T"].includes(event.key)) return;
+      if (event.repeat && ["m", "M", "?", "Escape", "e", "E", "t", "T", "h", "H"].includes(event.key)) return;
       setKey(event.key, true);
     };
     const up = (event: KeyboardEvent) => setKey(event.key, false);
@@ -3749,17 +3809,28 @@ export default function Experience() {
       <section role="dialog" aria-modal="true" aria-labelledby="raigad-landmark-title" className="max-h-[82svh] w-full max-w-xl overflow-y-auto rounded-2xl border border-[#d6a46a]/35 bg-[#15231f]/95 p-6 text-[#f4f0e8] shadow-2xl">
         <div className="flex items-start justify-between gap-4"><div><p className="text-[9px] uppercase tracking-[.24em] text-[#d6a46a]">Raigad heritage guide</p><h2 id="raigad-landmark-title" className="mt-2 font-display text-2xl md:text-3xl">{MAP_DESTINATIONS.find((point) => point.id === selectedLandmark)?.label}</h2><p className="mt-2 text-[10px] uppercase tracking-[.14em] text-[#9fc5d3]">{RAIGAD_GUIDE[selectedLandmark].era}</p></div><button type="button" onClick={() => setSelectedLandmark(null)} aria-label="Close landmark details" className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-white/20 text-xl">×</button></div>
         <p className="mt-5 text-sm leading-7 text-[#e9ddc7]/85">{RAIGAD_GUIDE[selectedLandmark].description}</p>
-        <div className="mt-5 border-l-2 border-[#d6a46a]/65 pl-4"><p className="text-[9px] uppercase tracking-[.2em] text-[#d6a46a]">What to notice</p><p className="mt-2 text-xs leading-6 text-[#e9ddc7]/65">{RAIGAD_GUIDE[selectedLandmark].visitorNote}</p></div>
+        <div className="mt-5 grid gap-3 sm:grid-cols-2"><div className="rounded-xl border border-white/10 bg-white/[.035] p-4"><p className="text-[9px] uppercase tracking-[.2em] text-[#d6a46a]">Architecture & spatial reading</p><p className="mt-2 text-xs leading-6 text-[#e9ddc7]/75">{RAIGAD_GUIDE_DETAIL[selectedLandmark].architecture}</p></div><div className="rounded-xl border border-white/10 bg-white/[.035] p-4"><p className="text-[9px] uppercase tracking-[.2em] text-[#d6a46a]">Historical significance</p><p className="mt-2 text-xs leading-6 text-[#e9ddc7]/75">{RAIGAD_GUIDE_DETAIL[selectedLandmark].significance}</p></div></div>
+        <div className="mt-5"><p className="text-[9px] uppercase tracking-[.2em] text-[#d6a46a]">Field notes</p><ul className="mt-2 space-y-2">{RAIGAD_GUIDE_DETAIL[selectedLandmark].details.map((detail,index)=><li key={index} className="flex gap-3 text-xs leading-6 text-[#e9ddc7]/75"><span className="text-[#d6a46a]">0{index+1}</span><span>{detail}</span></li>)}</ul></div>
+        <div className="mt-5 border-l-2 border-[#d6a46a]/65 pl-4"><p className="text-[9px] uppercase tracking-[.2em] text-[#d6a46a]">Visitor note</p><p className="mt-2 text-xs leading-6 text-[#e9ddc7]/65">{RAIGAD_GUIDE[selectedLandmark].visitorNote}</p></div>
         <p className="mt-5 text-[9px] leading-5 text-[#e9ddc7]/35">Historical notes draw on government and ASI conservation summaries. The current 3D placement is an interpretive prototype, not a measured archaeological reconstruction.</p>
       </section>
     </div>}
+    {aboutOpen && <div className="pointer-events-auto fixed inset-0 z-[120] overflow-y-auto bg-[#08120f]/90 p-3 backdrop-blur-xl md:p-8"><section role="dialog" aria-modal="true" aria-labelledby="raigad-story-title" className="mx-auto max-w-6xl overflow-hidden rounded-2xl border border-[#d6a46a]/30 bg-[#15231f] text-[#f4f0e8] shadow-2xl animate-[mapEnter_.35s_ease-out]">
+<header className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-white/10 bg-[#15231f]/95 px-5 py-4 backdrop-blur-xl md:px-8"><div><p className="text-[9px] uppercase tracking-[.28em] text-[#d6a46a]">Durgaraj Raigad · Heritage dossier</p><h2 id="raigad-story-title" className="mt-1 font-display text-2xl md:text-4xl">The hill capital of Swarajya</h2><p className="mt-1 text-[10px] text-[#e9ddc7]/55">History · architecture · defence · water · living heritage</p></div><button type="button" onClick={() => setAboutOpen(false)} aria-label="Close Raigad guide" className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/20 text-xl">×</button></header>
+<div className="grid gap-6 p-5 md:grid-cols-[minmax(0,1.4fr)_minmax(250px,.6fr)] md:p-8"><div><p className="text-sm leading-7 text-[#e9ddc7]/85">Raigad rises from Maharashtra's Sahyadri landscape. Known earlier as Rairi, the hill was selected and developed by Chhatrapati Shivaji Maharaj as the capital of the Maratha state. Its importance lies in the relationship between topography, fortification, royal ceremony, administration, settlement, sacred places and water security.</p>
+<div className="mt-7"><p className="text-[9px] uppercase tracking-[.24em] text-[#d6a46a]">Historical timeline</p><div className="mt-4 space-y-5 border-l border-[#d6a46a]/35 pl-5">{RAIGAD_HERITAGE_STORY.map((item,index)=><article key={item.period} className="relative"><span className="absolute -left-[25px] top-1.5 h-2 w-2 rounded-full border border-[#f1d5a7] bg-[#b9854e] shadow-[0_0_12px_rgba(214,164,106,.45)]"/><p className="text-[9px] uppercase tracking-[.2em] text-[#d6a46a]">{item.period} · {item.date}</p><h3 className="mt-1 font-display text-lg">{item.title}</h3><p className="mt-2 text-xs leading-6 text-[#e9ddc7]/70">{item.body}</p></article>)}</div></div>
+<div className="mt-8 grid gap-3 sm:grid-cols-2"><article className="rounded-xl border border-white/10 bg-white/[.035] p-4"><p className="text-[9px] uppercase tracking-[.2em] text-[#d6a46a]">Defence & terrain</p><p className="mt-2 text-xs leading-6 text-[#e9ddc7]/75">Escarpments, steep approaches, gateways, ramparts and bastions form one defensive landscape. The mountain is part of the design. The current terrain remains schematic, not a surveyed elevation model.</p></article><article className="rounded-xl border border-white/10 bg-white/[.035] p-4"><p className="text-[9px] uppercase tracking-[.2em] text-[#d6a46a]">Capital & civic life</p><p className="mt-2 text-xs leading-6 text-[#e9ddc7]/75">Raj Sabha, Nagarkhana, Ranivasa, Bazar Peth and administrative Wadas represent political, residential, commercial and ceremonial functions—not simply a garrison.</p></article><article className="rounded-xl border border-white/10 bg-white/[.035] p-4"><p className="text-[9px] uppercase tracking-[.2em] text-[#d6a46a]">Water engineering</p><p className="mt-2 text-xs leading-6 text-[#e9ddc7]/75">Gangasagar, Hatti Talav and other tanks point to the importance of storing and managing water on an elevated plateau. A rigorous digital reconstruction would map catchments, channels, tank sections and seasonal storage.</p></article><article className="rounded-xl border border-white/10 bg-white/[.035] p-4"><p className="text-[9px] uppercase tracking-[.2em] text-[#d6a46a]">Sacred & memorial places</p><p className="mt-2 text-xs leading-6 text-[#e9ddc7]/75">Jagdishwar Temple and Shivaji Maharaj's Samadhi give Raigad a sacred and memorial dimension. These spaces are presented respectfully, never as game challenges.</p></article></div></div>
+<aside className="space-y-3"><div className="rounded-xl border border-[#d6a46a]/25 bg-[#0e1915] p-4"><p className="text-[9px] uppercase tracking-[.2em] text-[#d6a46a]">Landmark field guides</p><p className="mt-2 text-xs leading-6 text-[#e9ddc7]/65">Open any documented landmark for its architecture notes and visitor context.</p><div className="mt-3 space-y-1">{MAP_DESTINATIONS.map(point=><button key={point.id} type="button" onClick={()=>{setAboutOpen(false);setSelectedLandmark(point.id);}} className="flex w-full items-center justify-between rounded-lg px-2 py-2 text-left text-xs text-[#e9ddc7]/80 transition hover:bg-white/[.06]"><span>{point.label}</span><span className="text-[#d6a46a]">↗</span></button>)}</div></div>
+<div className="rounded-xl border border-white/10 bg-white/[.035] p-4"><p className="text-[9px] uppercase tracking-[.2em] text-[#d6a46a]">Primary references</p><a className="mt-3 block text-[10px] text-[#9fc5d3] underline underline-offset-4" href="https://www.pib.gov.in/Pressreleaseshare.aspx?PRID=2086005&lang=2&reg=48" target="_blank" rel="noreferrer">Ministry of Culture · ASI conservation record ↗</a><a className="mt-2 block text-[10px] text-[#9fc5d3] underline underline-offset-4" href="https://raigad.gov.in/en/tourist-place/forts-in-raigad/" target="_blank" rel="noreferrer">Raigad District Administration · Forts ↗</a><a className="mt-2 block text-[10px] text-[#9fc5d3] underline underline-offset-4" href="https://www.pib.gov.in/PressNoteDetails.aspx?ModuleId=2&NoteId=153371&lang=2&reg=3" target="_blank" rel="noreferrer">Government of India · Durgraj Raigad ↗</a></div>
+<p className="px-1 text-[9px] leading-5 text-[#e9ddc7]/35">Documented history is separated from oral tradition; surviving fabric from inferred form; and this schematic world from a survey-accurate digital twin.</p></aside></div></section></div>}
     {discoveryToast && <div role="status" aria-live="polite" className="pointer-events-none absolute left-1/2 top-1/2 z-50 -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-white/35 bg-[#dce8ed]/[.16] backdrop-blur-2xl px-6 py-4 text-center text-[#f4f0e8] shadow-2xl backdrop-blur-xl">
       <span className="block text-[8px] uppercase tracking-[.25em] text-[#9fc5d3]">Landmark discovered</span>
       <span className="mt-1 block font-display text-xl">{discoveryToast}</span>
       <span className="mt-1 block text-[9px] uppercase tracking-[.16em] text-[#e9ddc7]/50">{visited.length} of {MAP_DESTINATIONS.length} discoveries</span>
     </div>}
     <div className="pointer-events-auto absolute right-4 top-4 z-40 flex items-center gap-2 md:right-5 md:top-16">
-      <button type="button" onClick={() => { setMapOpen((open) => !open); setHelpOpen(false); }} aria-expanded={mapOpen} className="rounded-full border border-[#e9ddc7]/25 bg-[#111b2b]/80 px-4 py-2 text-[9px] uppercase tracking-[.14em] text-[#e9ddc7] backdrop-blur-xl transition hover:border-[#c48d68]/70">Map · M</button>
+      <button type="button" onClick={() => { setAboutOpen((open) => !open); setMapOpen(false); setHelpOpen(false); }} aria-expanded={aboutOpen} className="rounded-full border border-[#d6a46a]/45 bg-[#111b2b]/85 px-4 py-2 text-[9px] uppercase tracking-[.14em] text-[#e9ddc7] backdrop-blur-xl transition hover:border-[#d6a46a]">About Raigad · H</button>
+      <button type="button" onClick={() => { setMapOpen((open) => !open); setHelpOpen(false); setAboutOpen(false); }} aria-expanded={mapOpen} className="rounded-full border border-[#e9ddc7]/25 bg-[#111b2b]/80 px-4 py-2 text-[9px] uppercase tracking-[.14em] text-[#e9ddc7] backdrop-blur-xl transition hover:border-[#c48d68]/70">Map · M</button>
       <button type="button" onClick={() => { setHelpOpen((open) => !open); setMapOpen(false); }} aria-expanded={helpOpen} className="rounded-full border border-[#e9ddc7]/25 bg-[#111b2b]/80 px-4 py-2 text-[9px] uppercase tracking-[.14em] text-[#e9ddc7] backdrop-blur-xl transition hover:border-[#c48d68]/70">Controls · ?</button>
     </div>
     {mapOpen && <div className="pointer-events-auto fixed inset-2 z-[100] flex items-center justify-center bg-[#101a25]/45 p-2 backdrop-blur-2xl md:inset-4 md:p-4">
