@@ -64,6 +64,12 @@ export function JyotibaTempleInterior() {
     <mesh position={[0,.5,-1.8]} rotation={[0,0,Math.PI/2]}><capsuleGeometry args={[.36,.95,5,10]}/><meshStandardMaterial color="#39352f" roughness={.9}/></mesh>
     <mesh position={[0,2.1,-4.2]}><pointLight color="#e4a85d" intensity={13} distance={9}/></mesh>
     {[-1,1].map(x=><group key={x} position={[x*5,.1,-4]}><mesh position={[0,1,0]}><cylinderGeometry args={[.07,.11,2,8]}/><meshStandardMaterial color="#a47a3e" metalness={.65}/></mesh><pointLight position={[0,1.7,0]} color="#ffb75f" intensity={2.5} distance={4}/></group>)}
+    <group position={[3.1,0,2.8]}>
+      <mesh position={[0,1.05,0]} castShadow><capsuleGeometry args={[.24,.72,5,10]}/><meshStandardMaterial color="#8a3028" roughness={.85}/></mesh>
+      <mesh position={[0,1.78,0]} castShadow><sphereGeometry args={[.2,12,10]}/><meshStandardMaterial color="#a97853" roughness={.8}/></mesh>
+      <mesh position={[0,1.98,0]} castShadow><cylinderGeometry args={[.23,.25,.13,12]}/><meshStandardMaterial color="#8d3b2c" roughness={.85}/></mesh>
+      <mesh position={[0,.42,0]} castShadow><boxGeometry args={[.48,.2,.34]}/><meshStandardMaterial color="#41372f" roughness={.9}/></mesh>
+    </group>
     <mesh position={[0,2.7,6.8]}><boxGeometry args={[2.5,1.2,.1]}/><meshStandardMaterial color="#8d6a3e" metalness={.25}/></mesh>
   </group>;
 }
@@ -79,8 +85,8 @@ export function SahyadriForestFauna({ center = [-92,76], size = 56 }: { center?:
     const trunk=trunks.current, crown=crowns.current; if(!trunk||!crown)return;
     const dummy=new THREE.Object3D();
     trees.forEach((tree,i)=>{
-      dummy.position.set(tree.x,-.6+1.5*tree.s,tree.z); dummy.scale.set(tree.s,tree.s,tree.s); dummy.rotation.y=(i*2.399)%Math.PI; dummy.updateMatrix(); trunk.setMatrixAt(i,dummy.matrix);
-      dummy.position.set(tree.x,-.6+3.7*tree.s,tree.z); dummy.scale.set(tree.s,tree.s,tree.s); dummy.updateMatrix(); crown.setMatrixAt(i,dummy.matrix);
+      dummy.position.set(tree.x,-1.2+1.5*tree.s,tree.z); dummy.scale.set(tree.s,tree.s,tree.s); dummy.rotation.y=(i*2.399)%Math.PI; dummy.updateMatrix(); trunk.setMatrixAt(i,dummy.matrix);
+      dummy.position.set(tree.x,-1.2+3.7*tree.s,tree.z); dummy.scale.set(tree.s,tree.s,tree.s); dummy.updateMatrix(); crown.setMatrixAt(i,dummy.matrix);
     });
     trunk.instanceMatrix.needsUpdate=true; crown.instanceMatrix.needsUpdate=true;
   },[trees]);
