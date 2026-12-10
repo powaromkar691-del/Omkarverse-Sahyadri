@@ -1019,9 +1019,9 @@ function Horse({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCa
   }, [world]);
 
   useEffect(() => {
-    const reset = () => {
+    const reset = (event?: Event) => {
       if (!root.current) return;
-      const detail = (event as CustomEvent<{ x?: number; z?: number; heading?: number }>).detail;
+      const detail = (event as CustomEvent<{ x?: number; z?: number; heading?: number }> | undefined)?.detail;
       const x = Number.isFinite(detail?.x) ? THREE.MathUtils.clamp(detail!.x!, -67, 67) : lastSafe.current.x;
       const z = Number.isFinite(detail?.z) ? THREE.MathUtils.clamp(detail!.z!, -67, 67) : lastSafe.current.z;
       const safeHeading = Number.isFinite(detail?.heading) ? detail!.heading! : lastSafe.current.heading;
