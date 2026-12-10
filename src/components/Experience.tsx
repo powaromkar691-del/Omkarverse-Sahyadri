@@ -3122,25 +3122,43 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
           <button type="button" aria-label="Close map" onClick={() => setMapOpen(false)} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/15 text-xl transition hover:border-[#e87522] hover:bg-white/5">×</button>
         </header>
         <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-y-auto p-3 md:grid-cols-[minmax(0,1fr)_300px] md:overflow-hidden md:p-5">
-          <section className="flex min-h-[390px] flex-col rounded-xl border border-[#d6a46a]/20 bg-[#17271f] p-3 md:min-h-0 md:p-5">
-            <div className="mb-3 flex items-center justify-between gap-3"><span className="text-[9px] uppercase tracking-[.2em] text-[#d6a46a]">Schematic world map</span><span className="text-[9px] text-[#e9ddc7]/45">North ↑ · Not to scale</span></div>
-            <div className="relative min-h-0 flex-1 overflow-hidden rounded-lg border border-[#d6a46a]/15 bg-[radial-gradient(ellipse_at_50%_45%,rgba(94,125,84,.35),rgba(20,35,27,.92)_72%)]">
-              <div className="absolute inset-0 opacity-25" style={{ backgroundImage: "linear-gradient(rgba(214,164,106,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(214,164,106,.12) 1px,transparent 1px)", backgroundSize: "48px 48px" }} />
-              <div className="absolute inset-[5%] rounded-[45%] border border-[#9db18a]/20" />
-              <div className="absolute inset-[13%] rounded-[42%] border border-[#9db18a]/15" />
-              <div className="absolute left-[49%] top-[4%] h-[92%] w-[2px] -rotate-[8deg] bg-gradient-to-b from-transparent via-[#d6a46a]/65 to-transparent" />
-              <div className="absolute left-[18%] top-[38%] h-[1px] w-[64%] rotate-[18deg] bg-[#9db18a]/20" />
-              <div className="absolute bottom-[7%] left-[7%] rounded border border-white/10 bg-[#101915]/65 px-2 py-1 text-[8px] uppercase tracking-[.15em] text-[#e9ddc7]/45">Sahyadri foothills</div>
-              <div className="absolute right-[7%] top-[7%] rounded border border-white/10 bg-[#101915]/65 px-2 py-1 text-[8px] uppercase tracking-[.15em] text-[#e9ddc7]/45">Raigad plateau</div>
-              <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full pointer-events-none">
-                <polyline points={MAP_DESTINATIONS.map((p) => `${p.x},${p.y}`).join(" ")} fill="none" stroke="#d6a46a" strokeOpacity=".48" strokeWidth="0.65" strokeDasharray="1.8 1.8" vectorEffect="non-scaling-stroke" />
+          <section className="flex min-h-[390px] flex-col rounded-xl border border-[#9c8058]/50 bg-[#d8c49b] p-3 text-[#433522] shadow-inner md:min-h-0 md:p-5">
+            <div className="mb-3 flex items-center justify-between gap-3"><span className="text-[9px] font-semibold uppercase tracking-[.2em] text-[#755b36]">Raigad · Fort survey</span><span className="text-[9px] text-[#755b36]/75">North ↑ · Illustrated plan</span></div>
+            <div className="relative min-h-0 flex-1 overflow-hidden rounded-lg border border-[#806746]/50 bg-[#d9c79f] shadow-[inset_0_0_45px_rgba(88,64,35,.16)]">
+              <div className="absolute inset-0 opacity-35" style={{ backgroundImage: "radial-gradient(#7e6747 0.7px,transparent 0.7px)", backgroundSize: "8px 8px" }} />
+              <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
+                <g fill="none" stroke="#8b7652" strokeOpacity=".34" strokeWidth=".32">
+                  <path d="M-8 18 Q8 4 24 13 T55 10 T104 18"/><path d="M-8 24 Q10 10 26 19 T58 16 T104 24"/>
+                  <path d="M-8 76 Q10 62 26 71 T58 68 T104 76"/><path d="M-8 83 Q10 69 26 78 T58 75 T104 83"/>
+                  <path d="M8 -5 Q22 10 15 28 T20 58 T10 105"/><path d="M15 -5 Q29 10 22 28 T27 58 T17 105"/>
+                  <path d="M86 -5 Q72 10 79 28 T74 58 T91 105"/><path d="M93 -5 Q79 10 86 28 T81 58 T98 105"/>
+                </g>
+                <g fill="none" stroke="#6e5838" strokeWidth="1.2" strokeLinejoin="round">
+                  <path d="M19 20 L33 13 L49 16 L60 10 L77 17 L85 31 L81 47 L88 60 L77 77 L61 83 L47 78 L31 86 L17 72 L21 57 L12 42 Z"/>
+                  <path d="M23 24 L35 19 L49 22 L60 17 L74 23 L80 34 L76 48 L82 59 L72 72 L60 77 L47 72 L33 79 L22 68 L26 56 L17 42 Z" strokeWidth=".65" strokeDasharray="1.4 1.2"/>
+                  <path d="M39 29 L51 25 L65 29 L71 39 L68 52 L74 61 L63 69 L50 65 L39 71 L29 60 L34 48 L28 39 Z" strokeWidth=".55"/>
+                </g>
+                <g fill="#92764c" fillOpacity=".28" stroke="#6e5838" strokeWidth=".45">
+                  <rect x="16" y="38" width="7" height="7"/><rect x="77" y="28" width="7" height="7"/><rect x="72" y="69" width="7" height="7"/><rect x="28" y="76" width="7" height="7"/>
+                </g>
+                <g fill="none" stroke="#7b4e2b" strokeWidth=".8">
+                  <path d="M49 17 L50 27 L45 35 L50 43 L50 52 L57 61 L58 73" strokeDasharray="1.5 1.1"/>
+                  <path d="M49 17 L50 27 L45 35 L50 43 L50 52 L57 61 L58 73" strokeWidth=".35"/>
+                  <path d="M22 48 L35 45 L45 35 M50 52 L66 48 L76 48 M50 52 L41 65 L33 77" strokeDasharray="1 1"/>
+                </g>
+                <g fill="#6e5838" fontSize="2.8" letterSpacing=".5"><text x="6" y="10">WESTERN ESCARPMENT</text><text x="67" y="94">SOUTH RIDGE</text><text x="64" y="8">FORT WALL</text></g>
+                <g stroke="#6e5838" fill="none" strokeWidth=".55"><path d="M91 8 V18 M88 11 L91 8 L94 11"/><circle cx="91" cy="8" r="3.5"/></g>
+                <g fill="#6e5838" fontSize="3"><text x="89.5" y="23">N</text></g>
               </svg>
-              {MAP_DESTINATIONS.map((point, index) => <button key={point.id} type="button" title={`Navigate to ${point.label}`} aria-label={`Navigate to ${point.label}`} onClick={() => handleNavigate({ id: point.id, label: point.label, x: point.worldX, z: point.worldZ })} className="group absolute z-10 -translate-x-1/2 -translate-y-1/2 outline-none" style={{ left: point.x + "%", top: point.y + "%" }}>
-                <span className={"relative mx-auto grid h-8 w-8 place-items-center rounded-full border text-[10px] font-semibold shadow-lg transition duration-300 group-hover:scale-125 group-focus-visible:ring-2 group-focus-visible:ring-white md:h-10 md:w-10 " + (autoTarget?.id === point.id ? "border-white bg-[#e87522] text-white shadow-[0_0_24px_#e87522]" : visited.includes(point.id) ? "border-[#f4f0e8] bg-[#a45c2b] text-white" : "border-[#d6a46a]/80 bg-[#203b2c] text-[#f4f0e8] group-hover:border-[#e87522] group-hover:bg-[#35563e]")}>{String(index + 1).padStart(2,"0")}</span>
-                <span className="mt-1 block max-w-[120px] -translate-x-1/4 whitespace-nowrap rounded-md border border-white/10 bg-[#101915]/90 px-2 py-1 text-[8px] text-[#f4f0e8] shadow-lg md:text-[9px]">{point.label}</span>
+              <div className="absolute left-[45%] top-[5%] rounded-sm border border-[#806746]/50 bg-[#d8c49b]/90 px-2 py-1 text-[7px] font-bold uppercase tracking-[.12em] text-[#6e5838]">Citadel</div>
+              {MAP_DESTINATIONS.map((point, index) => <button key={point.id} type="button" title={"Ride to " + point.label} aria-label={"Ride to " + point.label} onClick={() => handleNavigate({ id: point.id, label: point.label, x: point.worldX, z: point.worldZ })} className="group absolute z-10 -translate-x-1/2 -translate-y-1/2 outline-none" style={{ left: point.x + "%", top: point.y + "%" }}>
+                <span className={"mx-auto grid h-7 w-7 place-items-center rounded-full border-2 text-[9px] font-bold shadow-md transition duration-200 group-hover:scale-125 md:h-9 md:w-9 " + (autoTarget?.id === point.id ? "border-[#fff2d5] bg-[#b64b22] text-white ring-2 ring-[#b64b22]/30" : visited.includes(point.id) ? "border-[#6f4e2e] bg-[#a27b43] text-white" : "border-[#755b36] bg-[#eee0bd] text-[#49351e] group-hover:bg-[#e87522] group-hover:text-white")}>{String(index + 1).padStart(2,"0")}</span>
+                <span className="mt-1 block whitespace-nowrap rounded-sm border border-[#806746]/45 bg-[#eadbb8]/95 px-1.5 py-1 text-[7px] font-semibold text-[#49351e] shadow-sm md:text-[8px]">{point.label}</span>
               </button>)}
+              <div className="absolute bottom-2 left-2 rounded-sm border border-[#806746]/40 bg-[#eadbb8]/90 px-2 py-1 text-[7px] uppercase tracking-[.13em] text-[#755b36]">OMKARVERSE · Field map</div>
+              <div className="absolute bottom-2 right-2 rounded-sm border border-[#806746]/40 bg-[#eadbb8]/90 px-2 py-1 text-[7px] uppercase tracking-[.13em] text-[#755b36]">Scale · Illustrative</div>
             </div>
-            <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[9px] text-[#e9ddc7]/55"><span className="flex items-center gap-2"><i className="h-2 w-2 rounded-full bg-[#294737] ring-1 ring-[#d6a46a]" />Not visited</span><span className="flex items-center gap-2"><i className="h-2 w-2 rounded-full bg-[#a45c2b]" />Discovered</span><span className="flex items-center gap-2"><i className="h-2 w-2 rounded-full bg-[#e87522] shadow-[0_0_10px_#e87522]" />Selected destination</span></div>
+            <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[8px] text-[#755b36]"><span>● Undiscovered</span><span className="text-[#8a6035]">● Discovered</span><span className="text-[#b64b22]">● Current destination</span><span className="ml-auto uppercase tracking-[.14em]">Select a numbered marker to ride</span></div>
           </section>
           <section className="flex min-h-0 flex-col gap-3 md:overflow-y-auto md:pr-1">
             <div className="flex items-center justify-between"><h3 className="text-[10px] uppercase tracking-[.2em] text-[#d6a46a]">Destinations</h3><span className="text-[10px] tabular-nums text-[#e87522]">{visited.length} / 7 discovered</span></div>
