@@ -492,7 +492,7 @@ function Gate({ position }: { position: [number, number, number] }) {
       <boxGeometry args={[.42, .28, 1.05]} /><meshStandardMaterial color={i % 2 ? "#8d7050" : "#a18461"} roughness={.96} />
     </mesh>)}
     {/* The principal fort flag is mounted above the taller west bastion in the world composition. */}
-  </group></PBRStoneSurface>;
+  </group>;
 }
 
 function ProjectShrine({ position, title, accent = "#c48d68" }: { position: [number, number, number]; title: string; accent?: string }) {
