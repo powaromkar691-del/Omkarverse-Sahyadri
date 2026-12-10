@@ -2908,7 +2908,7 @@ function StoneSteps() {
   </group></PBRStoneSurface>;
 }
 
-type TreePlacement = { x: number; z: number; scale: number };
+
 
 function MountainMass({ position, width, height, depth, color, peaks }: {
   position: [number, number, number]; width: number; height: number; depth: number;
