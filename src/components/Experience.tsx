@@ -2780,6 +2780,15 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
     setCollectedSigils((current) => current.includes(id) ? current : [...current, id]);
     setDiscoveryToast("Saffron seal recovered");
   }, []);
+  const toggleTrial = useCallback(() => {
+    if (trialStartedAt !== null) {
+      setTrialStartedAt(null);
+    } else {
+      setTrialElapsed(0);
+      setTrialComplete(false);
+      setTrialStartedAt(Date.now());
+    }
+  }, [trialStartedAt]);
   useEffect(() => { setDiagnosticsEnabled(new URLSearchParams(window.location.search).get("diagnostics") === "1"); }, []);
   const [cameraOrbit, setCameraOrbit] = useState({ x: 0, y: .12 });
   const [cameraZoom, setCameraZoom] = useState(1);
@@ -2837,7 +2846,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
     const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory || 4;
     setAutoProfile(cores <= 4 || memory <= 4 ? (mobile ? "performance" : "balanced") : mobile ? "balanced" : "high");
   }, []);
-  const gamepadButtons = useRef({ interact: false, reset: false });
+  const gamepadButtons = useRef({ interact: false, reset: false, trial: false });
   const updateJoystick = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
     const bounds = event.currentTarget.getBoundingClientRect();
     const radius = Math.min(bounds.width, bounds.height) * .34;
@@ -2864,18 +2873,10 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
     if (key.toLowerCase() === "r" && down) window.dispatchEvent(new CustomEvent("horse-reset"));
     if (key.toLowerCase() === "e" && down && near) onProject(near);
     if (down && key.toLowerCase() === "m") setMapOpen((open) => !open);
-    if (down && key.toLowerCase() === "t") {
-      if (trialStartedAt !== null) {
-        setTrialStartedAt(null);
-      } else {
-        setTrialElapsed(0);
-        setTrialComplete(false);
-        setTrialStartedAt(Date.now());
-      }
-    }
+    if (down && key.toLowerCase() === "t") toggleTrial();
     if (down && key === "?") setHelpOpen((open) => !open);
     if (down && key === "Escape") { setMapOpen(false); setHelpOpen(false); }
-  }, [near, onProject, trialStartedAt]);
+  }, [near, onProject, toggleTrial]);
   useEffect(() => {
     let frame = 0;
     let previousTime = 0;
@@ -2888,7 +2889,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
         setGamepadConnected(wasConnected);
         if (!pad) {
           setKeys((current) => ({ ...current, moveX: joystickAxes.current.x, moveY: joystickAxes.current.y, gallop: false, stop: false, jump: false }));
-          gamepadButtons.current = { interact: false, reset: false };
+          gamepadButtons.current = { interact: false, reset: false, trial: false };
         }
       }
       if (pad && time - previousTime >= 1000 / 30) {
@@ -2910,16 +2911,18 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
         }
         const interact = Boolean(pad.buttons[0]?.pressed);
         const reset = Boolean(pad.buttons[3]?.pressed);
+        const trial = Boolean(pad.buttons[9]?.pressed);
         if (interact && !gamepadButtons.current.interact && near) onProject(near);
         if (reset && !gamepadButtons.current.reset) window.dispatchEvent(new CustomEvent("horse-reset"));
-        gamepadButtons.current = { interact, reset };
+        if (trial && !gamepadButtons.current.trial) toggleTrial();
+        gamepadButtons.current = { interact, reset, trial };
       }
       previousTime = time;
       frame = window.requestAnimationFrame(poll);
     };
     frame = window.requestAnimationFrame(poll);
     return () => window.cancelAnimationFrame(frame);
-  }, [near, onProject]);
+  }, [near, onProject, toggleTrial]);
 
   useEffect(() => {
     const down = (event: KeyboardEvent) => {
@@ -3054,7 +3057,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
       onPointerCancel={() => { cameraPointer.current = null; }}
       onLostPointerCapture={() => { cameraPointer.current = null; }}
     />
-    {gamepadConnected && <div className="pointer-events-none absolute left-1/2 top-16 z-30 -translate-x-1/2 rounded-full border border-[#c7a15b]/40 bg-[#101915]/75 px-4 py-2 text-center text-[9px] uppercase tracking-[.12em] text-[#e9ddc7]/80 backdrop-blur-xl">Controller connected · Left stick ride · Right stick camera · A explore · LB jump · X gallop · B stop · Y reset</div>}
+    {gamepadConnected && <div className="pointer-events-none absolute left-1/2 top-16 z-30 -translate-x-1/2 rounded-full border border-[#c7a15b]/40 bg-[#101915]/75 px-4 py-2 text-center text-[9px] uppercase tracking-[.12em] text-[#e9ddc7]/80 backdrop-blur-xl">Controller connected · Left stick ride · Right stick camera · A explore · LB jump · X gallop · B stop · Y reset · Start trial</div>}
     <div className="pointer-events-none absolute bottom-7 left-1/2 hidden -translate-x-1/2 items-center gap-5 rounded-full border border-[#e9ddc7]/20 bg-[#101915]/65 px-6 py-3 text-[9px] uppercase tracking-[.16em] text-[#e9ddc7]/75 backdrop-blur-xl md:flex">
       <span><b className="text-[#e87522]">W A S D</b> Ride</span><span><b className="text-[#e87522]">SHIFT</b> Gallop</span><span><b className="text-[#e87522]">SPACE</b> Stop</span><span><b className="text-[#e87522]">J</b> Jump</span><span><b className="text-[#e87522]">R</b> Reset</span><span><b className="text-[#e87522]">E</b> Interact</span><span><b className="text-[#e87522]">T</b> Time trial</span>
     </div>
@@ -3094,6 +3097,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
           <button aria-label="Hold to gallop" onPointerDown={() => setKeys((v) => ({ ...v, gallop: true }))} onPointerUp={() => setKeys((v) => ({ ...v, gallop: false }))} onPointerLeave={() => setKeys((v) => ({ ...v, gallop: false }))} onPointerCancel={() => setKeys((v) => ({ ...v, gallop: false }))} className="mobile-control mobile-control-wide">Gallop</button>
           <button aria-label="Hold to stop" onPointerDown={() => setKeys((v) => ({ ...v, stop: true }))} onPointerUp={() => setKeys((v) => ({ ...v, stop: false }))} onPointerLeave={() => setKeys((v) => ({ ...v, stop: false }))} onPointerCancel={() => setKeys((v) => ({ ...v, stop: false }))} className="mobile-control mobile-control-wide">Stop</button>
         </div>
+        <button aria-label="Start or stop horizon time trial" onClick={toggleTrial} className="mobile-control mobile-control-wide">Trial</button>
         <button aria-label="Reset horse position" onClick={() => window.dispatchEvent(new CustomEvent("horse-reset"))} className="mobile-control mobile-control-wide">Reset</button>
       </div>
     </div>
