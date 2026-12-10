@@ -2977,9 +2977,9 @@ function World({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCa
     <Ridge position={[9, .2, -14]} scale={[6, 7.4, 4]} color="#2b4436" />
     <Ridge position={[13, -.2, -7]} scale={[4, 5.5, 3]} color="#3a5140" />
     <Ridge position={[-13, -.2, -5]} scale={[4, 5, 3]} color="#263e31" />
-    <AssetModel assetId="raigad-gateway"><group scale={1.34}><Gate position={MAHA_DARWAJA_APPROACH.gatePosition} /></group></AssetModel>
-    <Flag position={[-3.55, 15.15, MAHA_DARWAJA_APPROACH.bastionCenterZ]} scale={1.05} />
-    <RaigadCitadel />
+    <AssetModel assetId="raigad-gateway"><group scale={2.05}><Gate position={MAHA_DARWAJA_APPROACH.gatePosition} /></group></AssetModel>
+    <Flag position={[-3.55, 18.2, MAHA_DARWAJA_APPROACH.bastionCenterZ]} scale={1.38} />
+    <group scale={1.62}><RaigadCitadel /></group>
     {APPROACH_TREES.map((tree) => <SahyadriTree key={tree.x + ":" + tree.z} position={[tree.x, terrainHeight(tree.x, tree.z), tree.z]} scale={tree.scale} />)}
     {PROJECT_LANDMARKS.map((landmark) => <ProjectShrine key={landmark.id} position={[landmark.x, terrainHeight(landmark.x, landmark.z), landmark.z]} title={landmark.title} accent={landmark.accent} />)}
     <CulturalWada position={[14, terrainHeight(14, -35) - .12, -35]} />
