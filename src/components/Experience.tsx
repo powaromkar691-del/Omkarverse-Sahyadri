@@ -2572,6 +2572,746 @@ function RaigadMashal({ position, rotation = 0 }: { position: [number, number, n
   </group>;
 }
 
+function StoneTrail() {
+  const stones = useMemo(() => {
+    // Interpretive riding line: a pair of blind bends keeps the gate out of
+    // the direct approach sightline before the final reveal. Not a surveyed track.
+    const route = new THREE.CatmullRomCurve3(
+      MAHA_DARWAJA_APPROACH.trailControlPoints.map(([x, y, z]) => new THREE.Vector3(x, y, z)),
+      false,
+      "centripetal",
+      .35
+    );
+    return Array.from({ length: 34 }, (_, row) => {
+      const t = row / 33;
+      const point = route.getPointAt(t);
+      const tangent = route.getTangentAt(t);
+      const heading = Math.atan2(tangent.x, tangent.z);
+      const across = new THREE.Vector3(tangent.z, 0, -tangent.x).normalize();
+      return Array.from({ length: 3 }, (_, col) => {
+        const lateral = (col - 1) * .92 + Math.sin(row * 1.9 + col) * .09;
+        const position = point.clone().addScaledVector(across, lateral);
+        const width = .78 + Math.sin(row * 1.3 + col) * .1;
+        const depth = .64 + Math.cos(row * .8 + col) * .08;
+        return {
+          x: position.x,
+          z: position.z,
+          y: terrainHeight(position.x, position.z) + .055,
+          width,
+          depth,
+          turn: heading + Math.sin(row * 1.7 + col) * .035,
+          tone: (row + col * 2) % 4
+        };
+      });
+    }).flat();
+  }, []);
+  const paving = useMemo(() => {
+    const geometry = new THREE.BoxGeometry(.78, .64, .12);
+    const material = new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 1 });
+    const mesh = new THREE.InstancedMesh(geometry, material, stones.length);
+    const dummy = new THREE.Object3D();
+    const tones = ["#9b8467", "#806f59", "#927b60", "#88765e"];
+    stones.forEach((stone, index) => {
+      dummy.position.set(stone.x, stone.y, stone.z);
+      dummy.rotation.set(-Math.PI / 2, 0, stone.turn);
+      dummy.scale.set(stone.width / .78, stone.depth / .64, 1);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(index, dummy.matrix);
+      mesh.setColorAt(index, new THREE.Color(tones[stone.tone]));
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    return mesh;
+  }, [stones]);
+  return <primitive object={paving} />;
+}
+
+function TrailShoulders() {
+  const shoulderStones = useMemo(() => {
+    const route = new THREE.CatmullRomCurve3(
+      MAHA_DARWAJA_APPROACH.trailControlPoints.map(([x, y, z]) => new THREE.Vector3(x, y, z)),
+      false,
+      "centripetal",
+      .35
+    );
+    const geometry = new THREE.BoxGeometry(1, 1, 1);
+    const material = new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 1 });
+    const count = 168;
+    const mesh = new THREE.InstancedMesh(geometry, material, count);
+    const dummy = new THREE.Object3D();
+    const tones = ["#625744", "#78664e", "#8a785d", "#554c3e", "#9a8567"];
+    for (let index = 0; index < count; index++) {
+      const row = Math.floor(index / 2);
+      const side = index % 2 === 0 ? -1 : 1;
+      const t = .035 + (row / 83) * .93;
+      const point = route.getPointAt(t);
+      const tangent = route.getTangentAt(t);
+      const across = new THREE.Vector3(tangent.z, 0, -tangent.x).normalize();
+      const offset = 1.62 + ((index * 17) % 11) * .075;
+      point.addScaledVector(across, side * offset);
+      const width = .16 + ((index * 7) % 9) * .025;
+      const height = .07 + ((index * 11) % 6) * .018;
+      const depth = .2 + ((index * 13) % 8) * .035;
+      dummy.position.set(point.x, terrainHeight(point.x, point.z) + height * .28, point.z);
+      dummy.rotation.set(((index % 5) - 2) * .035, (index * 2.399) % (Math.PI * 2), ((index % 7) - 3) * .025);
+      dummy.scale.set(width, height, depth);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(index, dummy.matrix);
+      mesh.setColorAt(index, new THREE.Color(tones[(index * 3 + row) % tones.length]));
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    return mesh;
+  }, []);
+  return <primitive object={shoulderStones} />;
+}
+
+function EntranceBastions() {
+  const courseTones = ["#806348", "#927858", "#78634d", "#9a8060", "#887253"];
+  return <PBRStoneSurface><group>
+    {ENTRANCE_BASTIONS.map((bastion) => {
+      const height = bastion.height;
+      const topRadius = 1.66;
+      const baseRadius = 2.12;
+      const parapetY = height - .18;
+      const courseHeights = [height * .16, height * .43, height * .7];
+      return <group key={bastion.id} position={[bastion.x, -1.2, bastion.z]}>
+        {/* The paired bastions deliberately retain the documented unequal height relationship. */}
+        <mesh position={[0, height / 2, 0]} castShadow receiveShadow>
+          <cylinderGeometry args={[topRadius, baseRadius, height, 24]} />
+          <meshStandardMaterial color="#705c45" roughness={.94} metalness={0} />
+        </mesh>
+        {/* Offset masonry courses articulate the battered outer face. */}
+        {courseHeights.map((courseHeight, course) => Array.from({ length: 12 }, (_, index) => {
+          const angle = (index / 12) * Math.PI * 2 + (course % 2) * Math.PI / 12;
+          const radius = baseRadius - (courseHeight / height) * .23;
+          return <mesh key={course + ":" + index}
+            position={[Math.cos(angle) * radius, courseHeight, Math.sin(angle) * radius]}
+            rotation={[0, -angle, 0]} castShadow receiveShadow>
+            <boxGeometry args={[.82, .52, .34]} />
+            <meshStandardMaterial color={courseTones[(index * 3 + course) % courseTones.length]} roughness={.98} />
+          </mesh>;
+        }))}
+        <mesh position={[0, .2, 0]} castShadow receiveShadow>
+          <cylinderGeometry args={[2.04, 2.22, .46, 20]} />
+          <meshStandardMaterial color="#8a7358" roughness={.98} />
+        </mesh>
+        <mesh position={[0, height - .52, 0]} castShadow>
+          <cylinderGeometry args={[1.72, 1.82, .2, 20]} />
+          <meshStandardMaterial color="#78634d" roughness={.96} />
+        </mesh>
+        <mesh position={[0, parapetY, 0]} castShadow>
+          <cylinderGeometry args={[1.9, 1.9, .34, 20]} />
+          <meshStandardMaterial color="#b58a60" roughness={.94} />
+        </mesh>
+        {Array.from({ length: 10 }, (_, i) => {
+          const angle = (i / 10) * Math.PI * 2;
+          return <mesh key={i} position={[Math.cos(angle) * 1.78, height + .2, Math.sin(angle) * 1.78]} rotation={[0, -angle, 0]} castShadow>
+            <boxGeometry args={[.52, .62, .58]} />
+            <meshStandardMaterial color={i % 2 ? "#927958" : "#9b7955"} roughness={.97} />
+          </mesh>;
+        })}
+        <mesh position={[0, height * .34, 1.015]}>
+          <boxGeometry args={[.34, .54, .045]} />
+          <meshStandardMaterial color="#342b21" roughness={1} />
+        </mesh>
+        <mesh position={[0, height * .34, 1.043]}>
+          <boxGeometry args={[.045, .48, .012]} />
+          <meshStandardMaterial color="#493a2a" roughness={1} />
+        </mesh>
+      </group>;
+    })}
+  </group></PBRStoneSurface>;
+}
+
+function BasaltBlockwork({ side, run, face }: { side: number; run: number; face: "outer" | "inner" }) {
+  const blocks = useMemo(() => {
+    const geometry = new THREE.BoxGeometry(.18, .285, .535);
+    const material = new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: .96, metalness: 0 });
+    const rows = 5;
+    const columns = 8;
+    const mesh = new THREE.InstancedMesh(geometry, material, rows * columns);
+    const dummy = new THREE.Object3D();
+    const palette = ["#76634f", "#88735a", "#927b60", "#806b55", "#9a8265", "#6f604f", "#715d49", "#a08a6d", "#85715a", "#695947"];
+    let index = 0;
+    for (let row = 0; row < rows; row++) {
+      for (let column = 0; column < columns; column++) {
+        const seed = row * 17 + column * 13 + run * 7 + side * 11;
+        const stagger = row % 2 ? .27 : 0;
+        const z = -1.91 + column * .54 + stagger + Math.sin(seed * .7) * .025;
+        const y = .17 + row * .305 + Math.cos(seed * .43) * .018;
+        const faceDirection = face === "outer" ? side : -side;
+        const x = faceDirection * (.385 + Math.sin(seed * .31) * .012);
+        dummy.position.set(x, y, z);
+        dummy.rotation.set(0, Math.sin(seed * .21) * .018, Math.cos(seed * .37) * .012);
+        dummy.scale.set(1 + Math.sin(seed) * .035, .94 + Math.cos(seed * .8) * .07, .96 + Math.sin(seed * .4) * .06);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(index, dummy.matrix);
+        mesh.setColorAt(index, new THREE.Color(palette[Math.abs(seed) % palette.length]));
+        index++;
+      }
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+
+    // Small, deterministic spall marks add edge wear without per-block draw calls.
+    const chipGeometry = new THREE.BoxGeometry(.075, .032, .045);
+    const chipMaterial = new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 1 });
+    const chips = new THREE.InstancedMesh(chipGeometry, chipMaterial, 18);
+    for (let chip = 0; chip < 18; chip++) {
+      const seed = chip * 29 + run * 13 + side * 7 + (face === "outer" ? 3 : 19);
+      const column = (chip * 5 + run * 3) % columns;
+      const row = (chip * 3 + side + run) % rows;
+      const faceDirection = face === "outer" ? side : -side;
+      dummy.position.set(
+        faceDirection * (.486 + Math.sin(seed * .41) * .006),
+        .17 + row * .305 + Math.cos(seed * .43) * .018 + Math.sin(seed) * .105,
+        -1.91 + column * .54 + (row % 2 ? .27 : 0) + Math.sin(seed * .7) * .025
+      );
+      dummy.rotation.set(Math.sin(seed) * .18, Math.cos(seed * .23) * .24, Math.sin(seed * .37) * .2);
+      dummy.scale.set(.55 + (chip % 4) * .16, .65 + (chip % 3) * .2, .6 + (chip % 5) * .12);
+      dummy.updateMatrix();
+      chips.setMatrixAt(chip, dummy.matrix);
+      chips.setColorAt(chip, new THREE.Color(chip % 3 === 0 ? "#4f4335" : chip % 3 === 1 ? "#b09a79" : "#5d4d3b"));
+    }
+    chips.instanceMatrix.needsUpdate = true;
+    if (chips.instanceColor) chips.instanceColor.needsUpdate = true;
+    chips.castShadow = true;
+    chips.receiveShadow = true;
+
+    const masonry = new THREE.Group();
+    masonry.add(mesh, chips);
+    return masonry;
+  }, [side, run, face]);
+  return <primitive object={blocks} />;
+}
+
+function RampartWalls() {
+  const wallRuns = RAMPART_CORRIDOR.wallRunCenters;
+  return <PBRStoneSurface><group>
+    {[-1, 1].map((side) => <group key={side}>
+      {wallRuns.map((z, run) => <group key={z} position={[side * RAMPART_CORRIDOR.visualWallOffset, -1.16 + run * .035, z]}>
+        <mesh position={[0, .82, 0]} castShadow receiveShadow>
+          <boxGeometry args={[RAMPART_CORRIDOR.wallBayThickness, RAMPART_CORRIDOR.wallBayHeight, RAMPART_CORRIDOR.wallBayLength]} />
+          <meshStandardMaterial color="#554938" roughness={1} />
+        </mesh>
+        {/* Both faces receive staggered basalt courses; the core remains a solid wall. */}
+        <BasaltBlockwork side={side} run={run} face="outer" />
+        <BasaltBlockwork side={side} run={run} face="inner" />
+        {/* Larger end stones bind adjacent bays and visually soften their joints. */}
+        {[-1, 1].map((end) => <mesh key={end} position={[0, .84, end * 2.01]} castShadow receiveShadow>
+          <boxGeometry args={[.86, 1.7, .34]} />
+          <meshStandardMaterial color={end * side > 0 ? "#806b52" : "#927858"} roughness={.99} />
+        </mesh>)}
+        <mesh position={[0, 1.68, 0]} castShadow>
+          <boxGeometry args={[.98, .17, 4.3]} />
+          <meshStandardMaterial color="#a18a6c" roughness={.98} />
+        </mesh>
+        {[-1.72, -.58, .58, 1.72].map((zOffset, i) => <mesh key={zOffset} position={[0, 1.94, zOffset]} castShadow>
+          <boxGeometry args={[.9, .42, .58]} />
+          <meshStandardMaterial color={i % 2 ? "#927958" : "#a18461"} roughness={.98} />
+        </mesh>)}
+        {[-1, 1].map((zOffset) => <mesh key={zOffset} position={[side * .39, .68, zOffset * 1.55]}>
+          <boxGeometry args={[.06, .9, .08]} />
+          <meshStandardMaterial color="#5d4935" roughness={1} />
+        </mesh>)}
+      </group>)}
+    </group>)}
+  </group></PBRStoneSurface>;
+}
+
+function BastionRampartReturns() {
+  const tones = ["#806b52", "#927858", "#78634d", "#9a8060", "#887253"];
+  return <PBRStoneSurface><group>
+    {[-1, 1].map((side) => <group key={side} position={[side * RAMPART_CORRIDOR.returnWallOffset, -1.16, MAHA_DARWAJA_APPROACH.returnWallZ]}>
+      {/* A short battered return overlaps both the tower flank and first curtain-wall bay. */}
+      <mesh position={[0, .82, 0]} castShadow receiveShadow>
+        <boxGeometry args={[1.18, 1.64, 2.52]} />
+        <meshStandardMaterial color="#5f4e3a" roughness={1} />
+      </mesh>
+      {Array.from({ length: 4 }, (_, course) => Array.from({ length: 5 }, (_, index) => {
+        const z = -1.02 + index * .51 + (course % 2) * .12;
+        return <mesh key={course + ":" + index}
+          position={[side * .59, .24 + course * .39, z]} castShadow receiveShadow>
+          <boxGeometry args={[.13, .37, .49]} />
+          <meshStandardMaterial color={tones[(course * 2 + index) % tones.length]} roughness={.99} />
+        </mesh>;
+      }))}
+      <mesh position={[side * .61, 1.68, 0]} castShadow receiveShadow>
+        <boxGeometry args={[1.32, .17, 2.68]} />
+        <meshStandardMaterial color="#a18a6c" roughness={.98} />
+      </mesh>
+      {[-.86, 0, .86].map((z, index) => <mesh key={z}
+        position={[0, 1.96, z]} castShadow receiveShadow>
+        <boxGeometry args={[1.12, .42, .52]} />
+        <meshStandardMaterial color={index % 2 ? "#927958" : "#a18461"} roughness={.98} />
+      </mesh>)}
+    </group>)}
+  </group></PBRStoneSurface>;
+}
+
+function StoneSteps() {
+  const courses = useMemo(() => Array.from({ length: MAHA_DARWAJA_APPROACH.stepCount }, (_, i) => ({
+    z: MAHA_DARWAJA_APPROACH.stepStartZ - i * MAHA_DARWAJA_APPROACH.stepSpacing,
+    y: -1.035 - i * .025,
+    width: 4.35 - i * .035,
+    tone: ["#968064", "#88745b", "#a18a6b", "#806d55"][i % 4],
+    phase: i % 2 ? .12 : -.08
+  })), []);
+  return <PBRStoneSurface><group>
+    {/* Broad dressed treads with separate nosings and dark riser reveals. */}
+    {courses.map((step, i) => <group key={i} position={[0, step.y, step.z]}>
+      <mesh position={[0, -.075, 0]} castShadow receiveShadow>
+        <boxGeometry args={[step.width, .16, .62]} />
+        <meshStandardMaterial color={step.tone} roughness={.98} />
+      </mesh>
+      <mesh position={[0, .012, .245]} castShadow receiveShadow>
+        <boxGeometry args={[step.width + .045, .045, .13]} />
+        <meshStandardMaterial color={i % 2 ? "#aa9473" : "#b09a79"} roughness={.96} />
+      </mesh>
+      <mesh position={[0, -.018, -.292]}>
+        <boxGeometry args={[step.width - .12, .018, .012]} />
+        <meshStandardMaterial color="#514333" roughness={1} />
+      </mesh>
+      {/* Small offset paving joints break the staircase into believable stone slabs. */}
+      {[-1, 1].map((side) => <mesh key={side} position={[side * (step.width * .24), .009, -.015 + step.phase]}>
+        <boxGeometry args={[.014, .012, .48]} />
+        <meshStandardMaterial color="#514333" roughness={1} />
+      </mesh>)}
+    </group>)}
+    {/* Low retaining cheeks tie the stair run into the fort approach. */}
+    {[-1, 1].map((side) => <group key={side} position={[side * 2.38, -1.13, -9.95]}>
+      <mesh position={[0, .31, 0]} castShadow receiveShadow>
+        <boxGeometry args={[.42, .62, 4.35]} />
+        <meshStandardMaterial color="#665440" roughness={1} />
+      </mesh>
+      {Array.from({ length: 7 }, (_, i) => <mesh key={i} position={[0, .13 + i * .085, -1.78 + i * .58]} castShadow receiveShadow>
+        <boxGeometry args={[.5, .16, .54]} />
+        <meshStandardMaterial color={i % 2 ? "#927958" : "#806b52"} roughness={.98} />
+      </mesh>)}
+      <mesh position={[0, .66, 0]} castShadow>
+        <boxGeometry args={[.56, .12, 4.5]} />
+        <meshStandardMaterial color="#a18a6b" roughness={.97} />
+      </mesh>
+    </group>)}
+    {/* A shallow threshold stone visually joins the last tread to the gate. */}
+    <mesh position={[0, -1.025, MAHA_DARWAJA_APPROACH.thresholdZ]} castShadow receiveShadow>
+      <boxGeometry args={[2.7, .16, .42]} />
+      <meshStandardMaterial color="#b09a79" roughness={.97} />
+    </mesh>
+  </group></PBRStoneSurface>;
+}
+
+type TreePlacement = { x: number; z: number; scale: number };
+
+function MountainMass({ position, width, height, depth, color, peaks }: {
+  position: [number, number, number]; width: number; height: number; depth: number;
+  color: string; peaks: readonly number[];
+}) {
+  const geometry = useMemo(() => {
+    const shape = new THREE.Shape();
+    shape.moveTo(-width / 2, -height * .08);
+    peaks.forEach((peak, index) => {
+      const x = -width / 2 + (index / (peaks.length - 1)) * width;
+      shape.lineTo(x, peak * height);
+    });
+    shape.lineTo(width / 2, -height * .08);
+    shape.closePath();
+    const geo = new THREE.ExtrudeGeometry(shape, {
+      depth, bevelEnabled: true, bevelSegments: 2, steps: 1,
+      bevelSize: .18, bevelThickness: .18, curveSegments: 2
+    });
+    geo.computeVertexNormals();
+    return geo;
+  }, [width, height, depth, peaks]);
+  return <mesh geometry={geometry} position={position} castShadow receiveShadow>
+    <meshStandardMaterial color={color} roughness={1} flatShading />
+  </mesh>;
+}
+
+const MOUNTAIN_RANGES = [
+  // Near ridges: darker, sharper profiles frame the playable valley.
+  { x: -20, z: -30, width: 24, height: 10.8, depth: 4.1, color: "#1d342a", peaks: [.06,.2,.14,.63,.35,.91,.42,.68,.18,.48,.05] },
+  { x: 1, z: -33, width: 29, height: 12.2, depth: 4.4, color: "#1b3028", peaks: [.04,.18,.1,.52,.3,.82,.28,.97,.44,.72,.2,.48,.04] },
+  { x: 22, z: -30, width: 25, height: 10.1, depth: 3.8, color: "#223b2e", peaks: [.05,.38,.18,.7,.3,.88,.36,.65,.14,.47,.04] },
+  { x: -31, z: -25, width: 19, height: 8.1, depth: 3.2, color: "#2b4536", peaks: [.04,.27,.13,.59,.25,.78,.3,.56,.06] },
+  { x: 31, z: -25, width: 20, height: 8.4, depth: 3.2, color: "#2b4536", peaks: [.05,.34,.14,.69,.28,.67,.2,.55,.04] },
+  // Middle ranges have softer contrast and wider shoulders.
+  { x: -18, z: -44, width: 38, height: 9.2, depth: 3.1, color: "#354b40", peaks: [.1,.28,.18,.55,.35,.76,.43,.85,.3,.63,.16,.4,.07] },
+  { x: 19, z: -45, width: 40, height: 8.8, depth: 3, color: "#3a5146", peaks: [.08,.22,.13,.5,.29,.7,.37,.78,.27,.57,.18,.36,.05] },
+  { x: -43, z: -42, width: 24, height: 7.3, depth: 2.8, color: "#40564a", peaks: [.06,.31,.18,.61,.28,.72,.24,.49,.04] },
+  { x: 43, z: -43, width: 25, height: 7.5, depth: 2.8, color: "#43594c", peaks: [.05,.27,.14,.58,.3,.76,.32,.52,.05] },
+  // Distant blue-green ridgelines flatten toward the atmospheric horizon.
+  { x: -18, z: -58, width: 52, height: 7.4, depth: 2.4, color: "#52675b", peaks: [.12,.27,.19,.45,.31,.62,.39,.73,.3,.54,.2,.4,.08] },
+  { x: 19, z: -60, width: 54, height: 7.1, depth: 2.3, color: "#586b60", peaks: [.09,.22,.14,.43,.28,.58,.35,.69,.27,.5,.17,.35,.06] },
+  { x: -48, z: -62, width: 34, height: 6.1, depth: 2.1, color: "#607369", peaks: [.08,.26,.17,.48,.3,.59,.34,.51,.07] },
+  { x: 48, z: -64, width: 35, height: 6.2, depth: 2.1, color: "#62756b", peaks: [.07,.24,.15,.45,.28,.61,.32,.5,.06] },
+  { x: 0, z: -70, width: 68, height: 5.8, depth: 1.9, color: "#6b7b70", peaks: [.1,.24,.16,.39,.27,.54,.34,.62,.28,.48,.18,.34,.07] }
+] as const;
+
+function MountainErosion() {
+  const rockRef = useRef<THREE.InstancedMesh>(null);
+  const ledgeRef = useRef<THREE.InstancedMesh>(null);
+  const details = useMemo(() => MOUNTAIN_RANGES.flatMap((ridge, ridgeIndex) =>
+    Array.from({ length: 9 }, (_, index) => {
+      const t = .08 + index * .105 + ((ridgeIndex % 3) * .009);
+      const sample = t * (ridge.peaks.length - 1);
+      const lower = Math.floor(sample);
+      const upper = Math.min(ridge.peaks.length - 1, lower + 1);
+      const peak = THREE.MathUtils.lerp(ridge.peaks[lower], ridge.peaks[upper], sample - lower);
+      const x = ridge.x - ridge.width / 2 + t * ridge.width;
+      const y = -1.25 + peak * ridge.height * (.22 + ((index + ridgeIndex) % 4) * .115);
+      const z = ridge.z + ridge.depth + .16;
+      const scale = .22 + ((ridgeIndex * 7 + index * 3) % 6) * .075;
+      return { x, y, z, scale, tone: (ridgeIndex + index) % 5, angle: (index * 1.71 + ridgeIndex) % Math.PI };
+    })
+  ), []);
+  const ledges = useMemo(() => details.filter((_, index) => index % 2 === 0).map((item, index) => ({
+    ...item, length: .7 + (index % 4) * .22, lift: .12 + (index % 3) * .045
+  })), [details]);
+
+  useEffect(() => {
+    const rocks = rockRef.current;
+    const strata = ledgeRef.current;
+    if (!rocks || !strata) return;
+    const dummy = new THREE.Object3D();
+    const tones = ["#514b3e", "#655a48", "#76664f", "#8b785c", "#a08a68"];
+    details.forEach((item, index) => {
+      dummy.position.set(item.x, item.y, item.z);
+      dummy.rotation.set(.12 + index % 3 * .06, item.angle, .08 * Math.sin(index));
+      dummy.scale.set(item.scale * 1.45, item.scale * .68, item.scale);
+      dummy.updateMatrix();
+      rocks.setMatrixAt(index, dummy.matrix);
+      rocks.setColorAt(index, new THREE.Color(tones[item.tone]));
+    });
+    ledges.forEach((item, index) => {
+      dummy.position.set(item.x, item.y - item.lift, item.z + .025);
+      dummy.rotation.set(.025, item.angle, .04);
+      dummy.scale.set(item.length, .09 + (index % 3) * .025, .12 + (index % 2) * .04);
+      dummy.updateMatrix();
+      strata.setMatrixAt(index, dummy.matrix);
+      strata.setColorAt(index, new THREE.Color(tones[(item.tone + 2) % tones.length]));
+    });
+    [rocks, strata].forEach((mesh) => {
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    });
+  }, [details, ledges]);
+
+  return <>
+    <instancedMesh ref={rockRef} args={[undefined, undefined, details.length]} castShadow receiveShadow>
+      <dodecahedronGeometry args={[1, 0]} />
+      <meshStandardMaterial roughness={1} flatShading />
+    </instancedMesh>
+    <instancedMesh ref={ledgeRef} args={[undefined, undefined, ledges.length]} castShadow receiveShadow>
+      <boxGeometry args={[1, 1, 1]} />
+      <meshStandardMaterial roughness={1} flatShading />
+    </instancedMesh>
+  </>;
+}
+
+function MountainBackdrop() {
+  return <group>
+    {MOUNTAIN_RANGES.map((ridge, index) => <MountainMass key={index}
+      position={[ridge.x, -1.25, ridge.z]} width={ridge.width} height={ridge.height}
+      depth={ridge.depth} color={ridge.color} peaks={ridge.peaks} />)}
+    <MountainErosion />
+  </group>;
+}
+
+function MountainVegetation() {
+  const meshRef = useRef<THREE.InstancedMesh>(null);
+  const placements = useMemo(() => Array.from({ length: 88 }, (_, index) => {
+    const side = index % 2 === 0 ? -1 : 1;
+    const row = Math.floor(index / 2);
+    const x = side * (8.2 + (row % 6) * 1.12 + Math.sin(row * .71) * .34);
+    const z = -5.5 - row * .58;
+    const height = .2 + (row % 4) * .075;
+    const width = .22 + (row % 3) * .075;
+    return { x, z, height, width, angle: row * 1.37, shade: row % 5 };
+  }), []);
+
+  useEffect(() => {
+    const mesh = meshRef.current;
+    if (!mesh) return;
+    const dummy = new THREE.Object3D();
+    const palette = ["#435d3c", "#536b43", "#68784a", "#788253", "#3e583b"];
+    placements.forEach((item, index) => {
+      dummy.position.set(item.x, terrainHeight(item.x, item.z) + item.height * .78, item.z);
+      dummy.rotation.set(.05 * Math.sin(index), item.angle, .035 * Math.cos(index));
+      dummy.scale.set(item.width, item.height, item.width * (index % 2 ? .8 : 1.2));
+      dummy.updateMatrix();
+      mesh.setMatrixAt(index, dummy.matrix);
+      mesh.setColorAt(index, new THREE.Color(palette[item.shade]));
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  }, [placements]);
+
+  return <instancedMesh ref={meshRef} args={[undefined, undefined, placements.length]} castShadow receiveShadow>
+    <icosahedronGeometry args={[1, 1]} />
+    <meshStandardMaterial roughness={1} flatShading />
+  </instancedMesh>;
+}
+
+function MeadowHorizon() {
+  const sunRef = useRef<THREE.Mesh>(null);
+  const haloRef = useRef<THREE.Mesh>(null);
+  useFrame(({ clock }) => {
+    const phase = (clock.elapsedTime / 240) % 1;
+    const daylight = THREE.MathUtils.clamp(phase / .68, 0, 1);
+    const x = -38 + daylight * 76;
+    const y = 10 + Math.sin(Math.PI * daylight) * 24;
+    if (sunRef.current) {
+      sunRef.current.position.set(x, y, -72);
+      (sunRef.current.material as THREE.MeshBasicMaterial).opacity = phase < .72 ? .96 : .08;
+    }
+    if (haloRef.current) {
+      haloRef.current.position.set(x, y, -72.2);
+      (haloRef.current.material as THREE.MeshBasicMaterial).opacity = phase < .72 ? .12 : .015;
+    }
+  });
+  return <group>
+    <mesh ref={sunRef}><sphereGeometry args={[3.1, 20, 14]}/><meshBasicMaterial color="#ffd89a" toneMapped={false} transparent opacity={.96}/></mesh>
+    <mesh ref={haloRef}><sphereGeometry args={[5.6, 16, 12]}/><meshBasicMaterial color="#f5c98e" transparent opacity={.12} depthWrite={false}/></mesh>
+  </group>;
+}
+
+function TimeOfDayLighting({ profile }: { profile: GraphicsProfile }) {
+  const background = useRef<THREE.Color>(null);
+  const fog = useRef<THREE.Fog>(null);
+  const sun = useRef<THREE.DirectionalLight>(null);
+  const sky = useRef<THREE.HemisphereLight>(null);
+  const ambient = useRef<THREE.AmbientLight>(null);
+  const palette = useMemo(() => [
+    { at: 0, sky: new THREE.Color("#788779"), fog: new THREE.Color("#778274"), sun: new THREE.Color("#e4a56f"), intensity: .95, ambient: .46, hemisphere: .7, far: 72 },
+    { at: .22, sky: new THREE.Color("#a7b29a"), fog: new THREE.Color("#9ca891"), sun: new THREE.Color("#fff0d4"), intensity: 2.05, ambient: .76, hemisphere: 1.12, far: 92 },
+    { at: .48, sky: new THREE.Color("#a0a38a"), fog: new THREE.Color("#969b83"), sun: new THREE.Color("#f7d6a8"), intensity: 1.65, ambient: .68, hemisphere: 1.0, far: 88 },
+    { at: .68, sky: new THREE.Color("#a16f55"), fog: new THREE.Color("#9b745c"), sun: new THREE.Color("#e18b5d"), intensity: 1.15, ambient: .52, hemisphere: .82, far: 76 },
+    { at: .84, sky: new THREE.Color("#35443f"), fog: new THREE.Color("#35443f"), sun: new THREE.Color("#9eafbd"), intensity: .48, ambient: .34, hemisphere: .55, far: 62 },
+    { at: 1, sky: new THREE.Color("#788779"), fog: new THREE.Color("#778274"), sun: new THREE.Color("#e4a56f"), intensity: .95, ambient: .46, hemisphere: .7, far: 72 }
+  ], []);
+  const colorScratch = useMemo(() => new THREE.Color(), []);
+  const skyScratch = useMemo(() => new THREE.Color(), []);
+  const sunScratch = useMemo(() => new THREE.Color(), []);
+  useFrame(({ clock }) => {
+    const phase = (clock.elapsedTime / 240) % 1;
+    let segment = 0;
+    while (segment < palette.length - 2 && phase > palette[segment + 1].at) segment += 1;
+    const a = palette[segment];
+    const b = palette[segment + 1];
+    const t = THREE.MathUtils.smoothstep((phase - a.at) / (b.at - a.at), 0, 1);
+    colorScratch.copy(a.fog).lerp(b.fog, t);
+    skyScratch.copy(a.sky).lerp(b.sky, t);
+    sunScratch.copy(a.sun).lerp(b.sun, t);
+    background.current?.copy(skyScratch);
+    if (fog.current) {
+      fog.current.color.copy(colorScratch);
+      fog.current.near = 12 + t * 2;
+      fog.current.far = THREE.MathUtils.lerp(a.far, b.far, t);
+    }
+    if (sun.current) {
+      sun.current.color.copy(sunScratch);
+      sun.current.intensity = THREE.MathUtils.lerp(a.intensity, b.intensity, t);
+      const daylightProgress = THREE.MathUtils.clamp(phase / .68, 0, 1);
+      const sunHeight = phase <= .68 ? 1 + 15 * Math.sin(Math.PI * daylightProgress) : -3;
+      sun.current.position.set(-18 + daylightProgress * 36, sunHeight, -26);
+    }
+    if (sky.current) {
+      sky.current.color.copy(skyScratch);
+      sky.current.groundColor.set(phase > .78 || phase < .05 ? "#1c2a24" : "#4b4938");
+      sky.current.intensity = THREE.MathUtils.lerp(a.hemisphere, b.hemisphere, t);
+    }
+    if (ambient.current) ambient.current.intensity = THREE.MathUtils.lerp(a.ambient, b.ambient, t);
+  });
+
+  return <>
+    <color ref={background} attach="background" args={["#182b24"]} />
+    <fog ref={fog} attach="fog" args={["#182b24", 13, 72]} />
+    <ambientLight ref={ambient} intensity={.46} />
+    <directionalLight ref={sun} position={[-18, 12, -26]} color="#e4a56f" intensity={.95}
+      castShadow={profile === "high"} shadow-mapSize={[1024, 1024]} shadow-bias={-0.00015} shadow-normalBias={0.035} shadow-camera-far={100} />
+    <hemisphereLight ref={sky} args={["#788779", "#4b4938", .7]} />
+  </>;
+}
+
+function CinematicPostProcessing({ profile }: { profile: GraphicsProfile }) {
+  const { gl, scene, camera, size } = useThree();
+  const composer = useRef<EffectComposer | null>(null);
+
+  useEffect(() => {
+    if (profile !== "high") {
+      composer.current = null;
+      return;
+    }
+    const pipeline = new EffectComposer(gl);
+    pipeline.setPixelRatio(gl.getPixelRatio());
+    pipeline.setSize(size.width, size.height);
+    pipeline.addPass(new RenderPass(scene, camera));
+    const bloom = new UnrealBloomPass(
+      new THREE.Vector2(size.width, size.height),
+      .14,
+      .34,
+      .9
+    );
+    pipeline.addPass(bloom);
+    pipeline.addPass(new OutputPass());
+    composer.current = pipeline;
+    return () => {
+      pipeline.dispose();
+      composer.current = null;
+    };
+  }, [gl, scene, camera, size.width, size.height, profile]);
+
+  useFrame((_, delta) => {
+    if (composer.current) composer.current.render(delta);
+    else gl.render(scene, camera);
+  }, 1);
+  return null;
+}
+
+function PBRStoneSurface({ children, filterDarkMaterials = false }: { children: ReactNode; filterDarkMaterials?: boolean }) {
+  const root = useRef<THREE.Group>(null);
+  const [albedo, normal, roughness] = useTexture([
+    "/textures/basalt/rock_01_diff_1k.jpg",
+    "/textures/basalt/rock_01_nor_gl_1k.jpg",
+    "/textures/basalt/rock_01_rough_1k.jpg"
+  ]);
+  useEffect(() => {
+    [albedo, normal, roughness].forEach((texture) => {
+      texture.wrapS = THREE.RepeatWrapping;
+      texture.wrapT = THREE.RepeatWrapping;
+      texture.repeat.set(2.4, 2.4);
+      texture.anisotropy = 8;
+      texture.needsUpdate = true;
+    });
+    albedo.colorSpace = THREE.SRGBColorSpace;
+    normal.colorSpace = THREE.NoColorSpace;
+    roughness.colorSpace = THREE.NoColorSpace;
+    root.current?.traverse((object) => {
+      const mesh = object as THREE.Mesh;
+      if (!mesh.isMesh || !mesh.material) return;
+      const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      materials.forEach((material) => {
+        if (!(material instanceof THREE.MeshStandardMaterial)) return;
+        const nonStonePart = /wood|timber|iron|brass|shadow|door/i.test(mesh.name);
+        if (filterDarkMaterials && (nonStonePart || material.color.getHSL({ h: 0, s: 0, l: 0 }).l < .29)) return;
+        material.map = albedo;
+        material.normalMap = normal;
+        material.roughnessMap = roughness;
+        material.normalScale.set(.38, .38);
+        material.needsUpdate = true;
+      });
+    });
+  }, [albedo, normal, roughness, filterDarkMaterials]);
+  return <group ref={root}>{children}</group>;
+}
+
+function RockOutcrops() {
+  const coreRef = useRef<THREE.InstancedMesh>(null);
+  const strataRef = useRef<THREE.InstancedMesh>(null);
+  const fractureRef = useRef<THREE.InstancedMesh>(null);
+  const formations = useMemo(() => Array.from({ length: 18 }, (_, cluster) => {
+    const side = cluster % 2 ? 1 : -1;
+    const centerX = side * (7.1 + ((cluster * 17) % 54) / 10);
+    const centerZ = -2.8 - ((cluster * 23) % 255) / 10;
+    const yaw = (cluster * 1.91) % (Math.PI * 2);
+    return { side, centerX, centerZ, yaw, spread: .45 + (cluster % 4) * .16 };
+  }), []);
+  const cores = useMemo(() => formations.flatMap((formation, cluster) =>
+    Array.from({ length: 4 + cluster % 3 }, (_, index) => {
+      const angle = index * 2.399 + formation.yaw;
+      const radius = formation.spread * (.35 + (index % 3) * .42);
+      const size = .34 + ((cluster * 7 + index * 3) % 8) / 18;
+      const x = formation.centerX + Math.cos(angle) * radius;
+      const z = formation.centerZ + Math.sin(angle) * radius * 1.25;
+      return {
+        x, z, size, yaw: angle + .3,
+        tilt: ((cluster + index) % 5 - 2) * .055,
+        color: ["#675b49", "#796a54", "#88745b", "#594f42", "#927d60"][(cluster + index * 2) % 5]
+      };
+    })
+  ), [formations]);
+  const ledges = useMemo(() => formations.flatMap((formation, cluster) =>
+    Array.from({ length: 3 }, (_, index) => {
+      const angle = formation.yaw + (index - 1) * .24;
+      const x = formation.centerX + Math.cos(angle) * formation.spread * .48;
+      const z = formation.centerZ + Math.sin(angle) * formation.spread * .6;
+      const size = .58 + ((cluster + index) % 4) * .13;
+      return { x, z, size, yaw: formation.yaw, color: ["#8c765b", "#76644e", "#9a8262"][(cluster + index) % 3] };
+    })
+  ), [formations]);
+  const fractures = useMemo(() => formations.flatMap((formation, cluster) =>
+    Array.from({ length: 2 }, (_, index) => {
+      const side = index === 0 ? -1 : 1;
+      const length = 1.05 + ((cluster * 5 + index * 3) % 7) * .13;
+      const offset = side * formation.spread * .42;
+      const x = formation.centerX + Math.cos(formation.yaw + Math.PI / 2) * offset;
+      const z = formation.centerZ + Math.sin(formation.yaw + Math.PI / 2) * offset;
+      return {
+        x, z, length, yaw: formation.yaw + ((cluster % 3) - 1) * .08,
+        lift: .035 + ((cluster + index) % 3) * .018,
+        color: ["#51483b", "#6b5b46", "#79674f", "#88765c"][(cluster + index * 2) % 4]
+      };
+    })
+  ), [formations]);
+  useEffect(() => {
+    const core = coreRef.current;
+    const strata = strataRef.current;
+    const fracture = fractureRef.current;
+    if (!core || !strata || !fracture) return;
+    const dummy = new THREE.Object3D();
+    cores.forEach((rock, index) => {
+      dummy.position.set(rock.x, terrainHeight(rock.x, rock.z) + rock.size * .28, rock.z);
+      dummy.rotation.set(rock.tilt, rock.yaw, rock.tilt * .7);
+      dummy.scale.set(rock.size * 1.5, rock.size * .78, rock.size);
+      dummy.updateMatrix();
+      core.setMatrixAt(index, dummy.matrix);
+      core.setColorAt(index, new THREE.Color(rock.color));
+    });
+    ledges.forEach((rock, index) => {
+      dummy.position.set(rock.x, terrainHeight(rock.x, rock.z) + .09, rock.z);
+      dummy.rotation.set(.04, rock.yaw, .025);
+      dummy.scale.set(rock.size * 1.8, .12 + (index % 3) * .025, rock.size * .92);
+      dummy.updateMatrix();
+      strata.setMatrixAt(index, dummy.matrix);
+      strata.setColorAt(index, new THREE.Color(rock.color));
+    });
+    fractures.forEach((rock, index) => {
+      dummy.position.set(rock.x, terrainHeight(rock.x, rock.z) + rock.lift, rock.z);
+      dummy.rotation.set(.025, rock.yaw, -.018);
+      dummy.scale.set(rock.length, .045, .14 + (index % 3) * .035);
+      dummy.updateMatrix();
+      fracture.setMatrixAt(index, dummy.matrix);
+      fracture.setColorAt(index, new THREE.Color(rock.color));
+    });
+    [core, strata, fracture].forEach((mesh) => {
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    });
+  }, [cores, ledges, fractures]);
+  return <group>
+    <instancedMesh ref={coreRef} args={[undefined, undefined, cores.length]} castShadow receiveShadow>
+      <dodecahedronGeometry args={[1, 0]} />
+      <meshStandardMaterial roughness={1} flatShading />
+    </instancedMesh>
+    <instancedMesh ref={strataRef} args={[undefined, undefined, ledges.length]} castShadow receiveShadow>
+      <dodecahedronGeometry args={[1, 0]} />
+      <meshStandardMaterial roughness={1} flatShading />
+    </instancedMesh>
+    <instancedMesh ref={fractureRef} args={[undefined, undefined, fractures.length]} castShadow receiveShadow>
+      <boxGeometry args={[1, 1, 1]} />
+      <meshStandardMaterial roughness={1} flatShading />
+    </instancedMesh>
+  </group>;
+}
+
 function World({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCancelAuto, cameraOrbit, cameraZoom, profile }: { controls: Controls; onNear: (slug: string | null) => void; onZone: (zone: SoundZone) => void; onCollect: (id: string) => void; autoTarget: NavigationTarget | null; onArrive: (id: string) => void; onCancelAuto: () => void; cameraOrbit: { x: number; y: number }; cameraZoom: number; profile: GraphicsProfile }) {
   const horseRef = useRef<THREE.Group>(null);
   const [season, setSeason] = useState<"monsoon" | "winter" | "spring" | "summer">("monsoon");
