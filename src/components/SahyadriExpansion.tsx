@@ -48,7 +48,7 @@ export function JyotibaTempleExterior({ position = [58,-1, -80] }: { position?: 
 
 export function JyotibaInteriorCamera() {
   const { camera } = useThree();
-  useFrame(() => { camera.position.set(58, 4.2, -67.2); camera.lookAt(58, 1.6, -80); });
+  useFrame(() => { camera.position.lerp(new THREE.Vector3(58, 4.2, -67.2), .055); camera.lookAt(58, 1.6, -80); });
   return null;
 }
 
@@ -92,7 +92,7 @@ export function SahyadriForestFauna({ center = [-92,76], size = 56 }: { center?:
   },[trees]);
   useFrame(({clock})=>{
     const t=clock.elapsedTime;
-    refs.current.forEach((ref,i)=>{if(!ref)return;const a=animals[i];const x=a.x+Math.sin(t*a.speed+a.phase)*3.8;const z=a.z+Math.cos(t*a.speed*.83+a.phase)*3.8;ref.position.set(x,-.55,z);ref.rotation.y=Math.atan2(Math.cos(t*a.speed+a.phase),-Math.sin(t*a.speed*.83+a.phase));ref.position.y=-.55+Math.abs(Math.sin(t*2+a.phase))*.05;});
+    refs.current.forEach((ref,i)=>{if(!ref)return;const a=animals[i];const x=a.x+Math.sin(t*a.speed+a.phase)*3.8;const z=a.z+Math.cos(t*a.speed*.83+a.phase)*3.8;ref.position.set(x,-1.2,z);ref.rotation.y=Math.atan2(Math.cos(t*a.speed+a.phase),-Math.sin(t*a.speed*.83+a.phase));ref.position.y=-1.2+Math.abs(Math.sin(t*2+a.phase))*.05;});
   });
   return <group>
     <instancedMesh ref={trunks} args={[undefined,undefined,trees.length]} castShadow><cylinderGeometry args={[.16,.27,3,6]}/><meshStandardMaterial color="#514333" roughness={1}/></instancedMesh>
