@@ -3255,12 +3255,11 @@ function ForestWildlife() {
   </group>;
 }
 
-function World({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCancelAuto, cameraOrbit, cameraZoom, profile, templeInside }: { controls: Controls; onNear: (slug: string | null) => void; onZone: (zone: SoundZone) => void; onCollect: (id: string) => void; autoTarget: NavigationTarget | null; onArrive: (id: string) => void; onCancelAuto: () => void; cameraOrbit: { x: number; y: number }; cameraZoom: number; profile: GraphicsProfile; templeInside: boolean }) {
+function World({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCancelAuto, cameraOrbit, cameraZoom, profile }: { controls: Controls; onNear: (slug: string | null) => void; onZone: (zone: SoundZone) => void; onCollect: (id: string) => void; autoTarget: NavigationTarget | null; onArrive: (id: string) => void; onCancelAuto: () => void; cameraOrbit: { x: number; y: number }; cameraZoom: number; profile: GraphicsProfile }) {
   const horseRef = useRef<THREE.Group>(null);
   const [season, setSeason] = useState<"monsoon" | "winter" | "spring" | "summer">("monsoon");
   const [gatewayLoaded, setGatewayLoaded] = useState(false);
   const markGatewayLoaded = useCallback(() => setGatewayLoaded(true), []);
-  useEffect(() => { if (horseRef.current) horseRef.current.visible = !templeInside; }, [templeInside]);
   useEffect(() => {
     const seasons = ["monsoon", "winter", "spring", "summer"] as const;
     let index = 0;
@@ -3301,8 +3300,8 @@ function World({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCa
     <SahyadriTreeField trees={APPROACH_TREES} />
     <WadaPhysicsBoundary />
     <StaticWorldColliders />
-    <Horse root={horseRef} controls={templeInside ? { forward:false, back:false, left:false, right:false, gallop:false, stop:true, jump:false, moveX:0, moveY:0 } : controls} onNear={onNear} onZone={onZone} onCollect={onCollect} autoTarget={autoTarget} onArrive={onArrive} onCancelAuto={onCancelAuto} />
-    {!templeInside && <FollowCamera target={horseRef} galloping={controls.gallop} orbit={cameraOrbit} zoom={cameraZoom} />}
+    <Horse root={horseRef} controls={controls} onNear={onNear} onZone={onZone} onCollect={onCollect} autoTarget={autoTarget} onArrive={onArrive} onCancelAuto={onCancelAuto} />
+    <FollowCamera target={horseRef} galloping={controls.gallop} orbit={cameraOrbit} zoom={cameraZoom} />
     <Float speed={.35} rotationIntensity={.04} floatIntensity={.1}><mesh position={[-6, 3.5, -12]}><sphereGeometry args={[.8, 20, 16]} /><meshBasicMaterial color="#9fc5d3" transparent opacity={.1} /></mesh></Float>
     {profile === "high" && <Sparkles count={28} scale={[22, 7, 32]} size={1.1} speed={.14} color="#e8c38a" opacity={.42} />}
   </>;
@@ -3446,7 +3445,7 @@ function VillageSoundscape({ zone }: { zone: SoundZone }) {
   </div>;
 }
 
-export default function Experience({ onProject }: { onProject: (slug: string) => void }) {
+export default function Experience() {
   const [diagnosticsEnabled, setDiagnosticsEnabled] = useState(false);
   const [rendererStats, setRendererStats] = useState<RendererStats | null>(null);
   const [qualityMode, setQualityMode] = useState<"auto" | GraphicsProfile>("auto");
@@ -3466,7 +3465,6 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
   const cameraLast = useRef({ x: 0, y: 0 });
   const [keys, setKeys] = useState<Controls>({ forward: false, back: false, left: false, right: false, gallop: false, stop: false, jump: false, moveX: 0, moveY: 0 });
   const [near, setNear] = useState<string | null>(null);
-  const [templeInside, setTempleInside] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
   const [autoTarget, setAutoTarget] = useState<NavigationTarget | null>(null);
   const [transitionTarget, setTransitionTarget] = useState<NavigationTarget | null>(null);
@@ -3577,8 +3575,8 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
     if (down && key.toLowerCase() === "m") setMapOpen((open) => !open);
     if (down && key.toLowerCase() === "t") toggleTrial();
     if (down && key === "?") setHelpOpen((open) => !open);
-    if (down && key === "Escape") { setMapOpen(false); setHelpOpen(false); if (templeInside) setTempleInside(false); }
-  }, [near, onProject, toggleTrial, templeInside]);
+    if (down && key === "Escape") { setMapOpen(false); setHelpOpen(false); }
+  }, [near, toggleTrial]);
   useEffect(() => {
     let frame = 0;
     let previousTime = 0;
@@ -3624,7 +3622,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
     };
     frame = window.requestAnimationFrame(poll);
     return () => window.cancelAnimationFrame(frame);
-  }, [near, onProject, toggleTrial]);
+  }, [near, toggleTrial]);
 
   useEffect(() => {
     const down = (event: KeyboardEvent) => {
@@ -3655,7 +3653,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
         {diagnosticsEnabled && <RendererTelemetry enabled={diagnosticsEnabled} onSample={handleRendererSample} />}
         <Physics gravity={[0, -9.81, 0]} colliders={false}>
           {qualityMode === "auto" && <AdaptiveQualityMonitor onProfile={setAutoProfile} />}
-          <World controls={keys} onNear={setNear} onZone={setSoundZone} onCollect={handleCollect} autoTarget={autoTarget} onArrive={handleArrive} onCancelAuto={handleCancelAuto} cameraOrbit={cameraOrbit} cameraZoom={cameraZoom} profile={profile} templeInside={templeInside} />
+          <World controls={keys} onNear={setNear} onZone={setSoundZone} onCollect={handleCollect} autoTarget={autoTarget} onArrive={handleArrive} onCancelAuto={handleCancelAuto} cameraOrbit={cameraOrbit} cameraZoom={cameraZoom} profile={profile} />
         </Physics>
       </Suspense>
     </Canvas>
@@ -3686,7 +3684,6 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
       <span className="mx-2 text-[#c48d68]">{trialClock}</span>
       <span className="text-[#e9ddc7]/45">T {trialStartedAt !== null ? "stop" : "restart"}</span>
     </div>}
-    {templeInside && <button type="button" onClick={() => setTempleInside(false)} className="pointer-events-auto absolute bottom-8 left-1/2 z-40 -translate-x-1/2 whitespace-nowrap rounded-full border border-[#c48d68]/50 bg-[#111b2b]/90 px-5 py-3 text-center text-[9px] uppercase tracking-[.16em] text-[#f4f0e8] shadow-xl backdrop-blur-xl">Shri Jyotiba · Kedareshwar Sanctum <span className="ml-3 text-[#c48d68]">ESC / Tap · Return to horse</span></button>}
     {discoveryToast && <div role="status" aria-live="polite" className="pointer-events-none absolute left-1/2 top-1/2 z-50 -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-white/35 bg-[#dce8ed]/[.16] backdrop-blur-2xl px-6 py-4 text-center text-[#f4f0e8] shadow-2xl backdrop-blur-xl">
       <span className="block text-[8px] uppercase tracking-[.25em] text-[#9fc5d3]">Landmark discovered</span>
       <span className="mt-1 block font-display text-xl">{discoveryToast}</span>
@@ -3865,8 +3862,8 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
         <button aria-label="Reset horse position" onClick={() => window.dispatchEvent(new CustomEvent("horse-reset"))} className="mobile-control mobile-control-wide">Reset</button>
       </div>
     </div>
-    {near && <button onClick={() => { if (near === "jyotiba-temple") setTempleInside(true); else if (near !== "forest-sanctuary") onProject(near); }} className="absolute bottom-24 left-1/2 z-30 -translate-x-1/2 rounded-full border border-[#c48d68]/60 bg-[#263747]/90 px-5 py-3 text-xs uppercase tracking-[.15em] text-[#f4f0e8] shadow-xl backdrop-blur-xl">
-      {near === "maha-darwaja" ? "Press E · Enter through Maha Darwaja" : near === "jyotiba-temple" ? "Press E · Dismount and enter Jyotiba Temple" : near === "forest-sanctuary" ? "2 km wildlife sanctuary · explore on foot" : `Press E · Explore ${near === "proxyai" ? "ProxyAI" : near === "smart-village-management" ? "Digital Gram" : near === "culture" ? "Cultural Village" : near === "journey" ? "Sahyadri Journey" : near === "final-horizon" ? "Final Horizon" : "Interview Coach"}`}
+    {near && <button onClick={() => setDiscoveryToast("Discover · " + (MAP_DESTINATIONS.find((point) => point.id === near)?.label ?? "Raigad landmark"))} className="absolute bottom-24 left-1/2 z-30 -translate-x-1/2 rounded-full border border-[#c48d68]/60 bg-[#263747]/90 px-5 py-3 text-xs uppercase tracking-[.15em] text-[#f4f0e8] shadow-xl backdrop-blur-xl">
+      {near === "maha-darwaja" ? "Press E · Discover Maha Darwaja" : `Press E · Discover ${MAP_DESTINATIONS.find((point) => point.id === near)?.label ?? "Raigad landmark"}`}
     </button>}
   </div>;
 }
