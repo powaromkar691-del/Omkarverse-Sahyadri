@@ -1225,8 +1225,8 @@ function Horse({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCa
     // through real static colliders and returns a wall-sliding translation.
     // The playable route spans the entrance, village, ridge markers and final lookout.
     // Keep the controller inside the expanded terrain rather than trapping it at the gate.
-    const boundedX = THREE.MathUtils.clamp(nextX, -68, 68);
-    const boundedZ = THREE.MathUtils.clamp(nextZ, -68, 68);
+    const boundedX = THREE.MathUtils.clamp(nextX, -138, 138);
+    const boundedZ = THREE.MathUtils.clamp(nextZ, -138, 138);
     const desiredX = boundedX - previousX;
     const desiredZ = boundedZ - previousZ;
     let resolvedX = boundedX;
@@ -3716,6 +3716,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
       <span className="mx-2 text-[#c48d68]">{trialClock}</span>
       <span className="text-[#e9ddc7]/45">T {trialStartedAt !== null ? "stop" : "restart"}</span>
     </div>}
+    {templeInside && <div className="pointer-events-none absolute bottom-8 left-1/2 z-40 -translate-x-1/2 rounded-full border border-[#c48d68]/50 bg-[#111b2b]/90 px-5 py-3 text-center text-[9px] uppercase tracking-[.16em] text-[#f4f0e8] shadow-xl backdrop-blur-xl">Shri Jyotiba · Kedareshwar Sanctum <span className="ml-3 text-[#c48d68]">ESC · Return to horse</span></div>}
     {discoveryToast && <div role="status" aria-live="polite" className="pointer-events-none absolute left-1/2 top-1/2 z-50 -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-white/35 bg-[#dce8ed]/[.16] backdrop-blur-2xl px-6 py-4 text-center text-[#f4f0e8] shadow-2xl backdrop-blur-xl">
       <span className="block text-[8px] uppercase tracking-[.25em] text-[#9fc5d3]">Landmark discovered</span>
       <span className="mt-1 block font-display text-xl">{discoveryToast}</span>
