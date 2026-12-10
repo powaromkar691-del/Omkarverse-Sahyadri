@@ -9,7 +9,7 @@ import { AssetModel } from "@/components/AssetModel";
 import { CulturalWada } from "@/components/CulturalWada";
 import AssetDiagnostics, { RendererTelemetry, type RendererStats } from "@/components/AssetDiagnostics";
 
-type Controls = { forward: boolean; back: boolean; left: boolean; right: boolean; gallop: boolean; stop: boolean; moveX: number; moveY: number };
+type Controls = { forward: boolean; back: boolean; left: boolean; right: boolean; gallop: boolean; stop: boolean; jump: boolean; moveX: number; moveY: number };
 
 type GraphicsProfile = "high" | "balanced" | "performance";
 type SoundZone = "village" | "fort" | "forest" | "mountain";
@@ -973,6 +973,7 @@ function Horse({ controls, onNear, onZone, root }: { controls: Controls; onNear:
   const speed = useRef(0);
   const verticalVelocity = useRef(-1.2);
   const grounded = useRef(false);
+  const jumpHeld = useRef(false);
   const stuckDuration = useRef(0);
   const heading = useRef(0);
   const lastSafe = useRef({ x: 0, z: 2, heading: 0 });
@@ -1018,6 +1019,12 @@ function Horse({ controls, onNear, onZone, root }: { controls: Controls; onNear:
   useFrame((state, delta) => {
     if (!root.current) return;
     const dt = Math.min(delta, .033);
+    const jumpPressed = controls.jump && !jumpHeld.current;
+    jumpHeld.current = controls.jump;
+    if (jumpPressed && grounded.current) {
+      verticalVelocity.current = 6.4;
+      grounded.current = false;
+    }
     const probeX = Math.sin(heading.current);
     const probeZ = -Math.cos(heading.current);
     const gradeAhead = (terrainHeight(root.current.position.x + probeX * 1.25, root.current.position.z + probeZ * 1.25) - terrainHeight(root.current.position.x, root.current.position.z)) / 1.25;
@@ -2740,7 +2747,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
   const [cameraZoom, setCameraZoom] = useState(1);
   const cameraPointer = useRef<number | null>(null);
   const cameraLast = useRef({ x: 0, y: 0 });
-  const [keys, setKeys] = useState<Controls>({ forward: false, back: false, left: false, right: false, gallop: false, stop: false, moveX: 0, moveY: 0 });
+  const [keys, setKeys] = useState<Controls>({ forward: false, back: false, left: false, right: false, gallop: false, stop: false, jump: false, moveX: 0, moveY: 0 });
   const [near, setNear] = useState<string | null>(null);
   const [mapOpen, setMapOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -2781,7 +2788,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
     setKeys((current) => ({ ...current, moveX: 0, moveY: 0 }));
   }, []);
   const setKey = useCallback((key: string, down: boolean) => {
-    const map: Record<string, keyof Controls> = { w: "forward", arrowup: "forward", s: "back", arrowdown: "back", a: "left", arrowleft: "left", d: "right", arrowright: "right", shift: "gallop", " ": "stop" };
+    const map: Record<string, keyof Controls> = { w: "forward", arrowup: "forward", s: "back", arrowdown: "back", a: "left", arrowleft: "left", d: "right", arrowright: "right", shift: "gallop", " ": "stop", j: "jump" };
     const control = map[key.toLowerCase()];
     if (control) setKeys((current) => ({ ...current, [control]: down }));
     if (key.toLowerCase() === "r" && down) window.dispatchEvent(new CustomEvent("horse-reset"));
@@ -2801,7 +2808,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
         wasConnected = Boolean(pad);
         setGamepadConnected(wasConnected);
         if (!pad) {
-          setKeys((current) => ({ ...current, moveX: joystickAxes.current.x, moveY: joystickAxes.current.y, gallop: false, stop: false }));
+          setKeys((current) => ({ ...current, moveX: joystickAxes.current.x, moveY: joystickAxes.current.y, gallop: false, stop: false, jump: false }));
           gamepadButtons.current = { interact: false, reset: false };
         }
       }
@@ -2816,8 +2823,8 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
         const rightX = deadzone(pad.axes[2] ?? 0);
         const rightY = deadzone(pad.axes[3] ?? 0);
         setKeys((current) => {
-          const next = { ...current, moveX, moveY, gallop: Boolean(pad.buttons[2]?.pressed), stop: Boolean(pad.buttons[1]?.pressed) };
-          return current.moveX === next.moveX && current.moveY === next.moveY && current.gallop === next.gallop && current.stop === next.stop ? current : next;
+          const next = { ...current, moveX, moveY, gallop: Boolean(pad.buttons[2]?.pressed), stop: Boolean(pad.buttons[1]?.pressed), jump: Boolean(pad.buttons[4]?.pressed) };
+          return current.moveX === next.moveX && current.moveY === next.moveY && current.gallop === next.gallop && current.stop === next.stop && current.jump === next.jump ? current : next;
         });
         if (dt > 0 && (Math.abs(rightX) > 0 || Math.abs(rightY) > 0)) {
           setCameraOrbit((value) => ({ x: THREE.MathUtils.clamp(value.x - rightX * dt * 1.7, -1.15, 1.15), y: THREE.MathUtils.clamp(value.y + rightY * dt * 1.1, -.18, .72) }));
@@ -2842,7 +2849,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
       setKey(event.key, true);
     };
     const up = (event: KeyboardEvent) => setKey(event.key, false);
-    const clearControls = () => { setKeys({ forward: false, back: false, left: false, right: false, gallop: false, stop: false, moveX: 0, moveY: 0 }); releaseJoystick(); };
+    const clearControls = () => { setKeys({ forward: false, back: false, left: false, right: false, gallop: false, stop: false, jump: false, moveX: 0, moveY: 0 }); releaseJoystick(); };
     const handleVisibility = () => { if (document.visibilityState !== "visible") clearControls(); };
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
@@ -2922,7 +2929,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
     {helpOpen && <aside aria-label="Keyboard and controller controls" className="pointer-events-auto absolute right-4 top-16 z-50 w-[min(22rem,calc(100vw-2rem))] rounded-2xl border border-[#d6a46a]/35 bg-[#101915]/95 p-5 text-[#e9ddc7] shadow-2xl backdrop-blur-2xl md:right-5 md:top-28">
       <div className="flex items-start justify-between"><div><p className="text-[9px] uppercase tracking-[.22em] text-[#d6a46a]">Field guide</p><h2 className="mt-1 font-display text-xl text-[#f4f0e8]">How to ride</h2></div><button type="button" aria-label="Close controls" onClick={() => setHelpOpen(false)} className="rounded-full border border-white/15 px-3 py-1 text-xs hover:border-[#e87522]">×</button></div>
       <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-[10px]">
-        {[["W / ↑","Ride forward"],["S / ↓","Reverse"],["A / D","Steer"],["SHIFT","Gallop"],["SPACE","Brake"],["E","Explore nearby"],["R","Reset to trail"],["M","World map"],["?","This guide"],["Mouse drag","Orbit camera"],["Scroll","Camera zoom"],["Gamepad","Left stick ride"]].map(([key, action]) => <div key={key} className="flex flex-col gap-1"><span className="font-bold tracking-wider text-[#e87522]">{key}</span><span className="text-[#e9ddc7]/65">{action}</span></div>)}
+        {[["W / ↑","Ride forward"],["S / ↓","Reverse"],["A / D","Steer"],["SHIFT","Gallop"],["SPACE","Brake"],["J / Pad LB","Jump"],["E","Explore nearby"],["R","Reset to trail"],["M","World map"],["?","This guide"],["Mouse drag","Orbit camera"],["Scroll","Camera zoom"],["Gamepad","Left stick ride"]].map(([key, action]) => <div key={key} className="flex flex-col gap-1"><span className="font-bold tracking-wider text-[#e87522]">{key}</span><span className="text-[#e9ddc7]/65">{action}</span></div>)}
       </div>
       <p className="mt-4 border-t border-white/10 pt-3 text-[9px] leading-4 text-[#e9ddc7]/45">On touchscreens, use the on-screen joystick, Gallop and Stop controls. Drag the upper-right area to orbit the camera.</p>
     </aside>}
@@ -2955,7 +2962,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
     />
     {gamepadConnected && <div className="pointer-events-none absolute left-1/2 top-16 z-30 -translate-x-1/2 rounded-full border border-[#c7a15b]/40 bg-[#101915]/75 px-4 py-2 text-center text-[9px] uppercase tracking-[.12em] text-[#e9ddc7]/80 backdrop-blur-xl">Controller connected · Left stick ride · Right stick camera · A explore · X gallop · B stop · Y reset</div>}
     <div className="pointer-events-none absolute bottom-7 left-1/2 hidden -translate-x-1/2 items-center gap-5 rounded-full border border-[#e9ddc7]/20 bg-[#101915]/65 px-6 py-3 text-[9px] uppercase tracking-[.16em] text-[#e9ddc7]/75 backdrop-blur-xl md:flex">
-      <span><b className="text-[#e87522]">W A S D</b> Ride</span><span><b className="text-[#e87522]">SHIFT</b> Gallop</span><span><b className="text-[#e87522]">SPACE</b> Stop</span><span><b className="text-[#e87522]">R</b> Reset</span><span><b className="text-[#e87522]">E</b> Interact</span>
+      <span><b className="text-[#e87522]">W A S D</b> Ride</span><span><b className="text-[#e87522]">SHIFT</b> Gallop</span><span><b className="text-[#e87522]">SPACE</b> Stop</span><span><b className="text-[#e87522]">J</b> Jump</span><span><b className="text-[#e87522]">R</b> Reset</span><span><b className="text-[#e87522]">E</b> Interact</span>
     </div>
     <div className="pointer-events-none absolute left-1/2 top-4 z-30 flex -translate-x-1/2 items-center gap-2 md:hidden">
       <button aria-label="Zoom camera out" onClick={() => setCameraZoom((value) => THREE.MathUtils.clamp(value + .12, .72, 1.55))} className="mobile-control">−</button>
@@ -2989,6 +2996,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
       </div>
       <div className="pointer-events-auto flex flex-col items-end gap-2">
         <div className="flex gap-2">
+          <button aria-label="Hold to jump" onPointerDown={() => setKeys((v) => ({ ...v, jump: true }))} onPointerUp={() => setKeys((v) => ({ ...v, jump: false }))} onPointerLeave={() => setKeys((v) => ({ ...v, jump: false }))} onPointerCancel={() => setKeys((v) => ({ ...v, jump: false }))} className="mobile-control mobile-control-wide">Jump</button>
           <button aria-label="Hold to gallop" onPointerDown={() => setKeys((v) => ({ ...v, gallop: true }))} onPointerUp={() => setKeys((v) => ({ ...v, gallop: false }))} onPointerLeave={() => setKeys((v) => ({ ...v, gallop: false }))} onPointerCancel={() => setKeys((v) => ({ ...v, gallop: false }))} className="mobile-control mobile-control-wide">Gallop</button>
           <button aria-label="Hold to stop" onPointerDown={() => setKeys((v) => ({ ...v, stop: true }))} onPointerUp={() => setKeys((v) => ({ ...v, stop: false }))} onPointerLeave={() => setKeys((v) => ({ ...v, stop: false }))} onPointerCancel={() => setKeys((v) => ({ ...v, stop: false }))} className="mobile-control mobile-control-wide">Stop</button>
         </div>
