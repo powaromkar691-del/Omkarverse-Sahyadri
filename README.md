@@ -4,12 +4,12 @@
 
 An immersive portfolio world whose defining historical setting is Raigad Fort, Maharashtra. The experience combines a research-led interpretation of Raigad's documented landmarks with clearly fictional portfolio installations. It is not a surveyed reconstruction or a historical simulation.
 
-## Current milestone: playable entrance prototype
+## Current milestone: hero asset integration and playable entrance
 
 - Next.js App Router, React and TypeScript
 - Three.js through React Three Fiber and Drei
 - Cinematic Raigad Fort-inspired entrance prototype; its current gateway, bastions and terrain remain procedural greybox elements and are not yet verified architectural reconstructions
-- Procedural horse prototype with idle movement and animated legs
+- Rigged Quaternius horse GLB (CC0 1.0) with Idle, Walk and Gallop animation clips; Rapier retains control of mount movement, with a runtime-styled Deccan rider, saddle and tack overlay
 - Third-person follow camera
 - Keyboard riding controls: **W / A / S / D** or arrow keys to ride and steer, **Shift** to gallop, **J** to jump, **Space** to brake, **R** to reset, **E** to interact
 - Desktop camera orbit by dragging the right side of the scene; mouse wheel zooms the follow camera
@@ -23,7 +23,7 @@ An immersive portfolio world whose defining historical setting is Raigad Fort, M
 - Responsive mobile navigation, keyboard skip link and WebGL fallback message
 - Responsive landing page, keyboard-accessible project dialog and reduced-motion CSS handling
 
-The horse and architecture are currently procedural prototypes. They are not final production assets. The interaction model takes inspiration from exploratory 3D portfolio experiences such as Bruno Simon’s portfolio, while retaining original OMKARVERSE world design, horse character, navigation and visual identity. The in-world map is an illustrative portfolio route, not a surveyed map of Raigad Fort. The terrain is a generated mesh, not a surveyed or historically accurate landscape. Horse movement now samples the procedural terrain height and smoothly adjusts the rider's vertical position. This is basic height-following, not a full physics simulation; robust collision handling, gamepad support and full animation rigs remain future work.
+The horse is now an imported, rigged low-poly Quaternius CC0 asset with runtime rider/tack dressing; it is an interim stylized hero asset, not a photoreal production horse. The Raigad gateway, bastions and terrain remain procedural interpretive geometry, not final production assets or verified architectural reconstructions. The interaction model takes inspiration from exploratory 3D portfolio experiences such as Bruno Simon’s portfolio, while retaining original OMKARVERSE world design, horse character, navigation and visual identity. The in-world map is an illustrative portfolio route, not a surveyed map of Raigad Fort. The terrain is a generated mesh, not a surveyed or historically accurate landscape. Horse movement now samples the procedural terrain height and smoothly adjusts the rider's vertical position. This is basic height-following, not a full physics simulation; robust collision handling, gamepad support and full animation rigs remain future work.
 
 See `docs/research/raigad-reference-register.md` and `docs/sahyadri-fort-environment-production-spec.md` for the research baseline and production acceptance rules.
 
@@ -47,12 +47,12 @@ npm run typecheck
 ## Roadmap
 
 1. **Foundation and playable entrance** — current milestone; establish the world, movement, camera and first project interaction.
-2. **Horse production asset** — replace the procedural model with a properly rigged, detailed horse and authored gait animations.
+2. **Horse hero art pass** — replace the interim low-poly horse with a custom detailed horse, refined saddle/bridle, rider rig and authored walk/trot/gallop/turn/stop clips; tune proportions and animation blending.
 3. **Raigad Fort production** — research the Maha Darwaja approach, Raj Darbar and Nagarkhana Darwaja, Gangasagar Lake, Hirkani Buruj and other documented precincts; then build evidence-led architecture, terrain and trails.
 4. **Project strongholds** — create verified case studies for ProxyAI, Smart Village Management System and Interview Coach.
 5. **Engineering workshop and journey** — present skills, learning milestones and verified achievements.
 6. **Cultural village and final horizon** — add researched Maharashtrian architectural and cultural details, About, resume and contact.
-7. **Polish and release** — production horse model and gait clips, audio, accessibility, adaptive quality, performance profiling, SEO and WebGL fallback.
+7. **Polish and release** — production-grade hero assets, audio, accessibility, adaptive quality, performance profiling, SEO and WebGL fallback.
 
 ## Visual language
 
