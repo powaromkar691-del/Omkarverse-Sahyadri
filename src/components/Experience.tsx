@@ -3017,6 +3017,127 @@ function RaigadCitadel() {
 }
 
 
+function FlowingRiverMaterial({ tint }: { tint: string }) {
+  const material = useMemo(() => {
+    const mat = new THREE.MeshStandardMaterial({
+      color: tint,
+      roughness: .19,
+      metalness: .12,
+      transparent: true,
+      opacity: .92
+    });
+    mat.onBeforeCompile = (shader) => {
+      shader.uniforms.uRiverTime = { value: 0 };
+      shader.vertexShader = shader.vertexShader.replace(
+        "#include <common>",
+        "#include <common>\nuniform float uRiverTime;"
+      );
+      shader.vertexShader = shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+          float riverWaveA = sin(position.x * 3.2 + position.z * 1.8 - uRiverTime * 1.7);
+          float riverWaveB = sin(position.x * 6.4 - position.z * 2.7 - uRiverTime * 2.35);
+          transformed.y += (riverWaveA * 0.012 + riverWaveB * 0.006);`
+      );
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <common>",
+        "#include <common>\nuniform float uRiverTime;"
+      );
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+          float flowBands = sin(vViewPosition.x * 17.0 + vViewPosition.y * 5.0 - uRiverTime * 3.4);
+          float fineGlints = smoothstep(0.91, 0.99, sin(vViewPosition.x * 31.0 - vViewPosition.y * 13.0 - uRiverTime * 4.8));
+          diffuseColor.rgb += vec3(0.045, 0.105, 0.12) * max(0.0, flowBands) * 0.22;
+          diffuseColor.rgb += vec3(0.32, 0.42, 0.39) * fineGlints * 0.16;`
+      );
+      mat.userData.shader = shader;
+    };
+    mat.customProgramCacheKey = () => "sahyadri-river-flow-v1";
+    return mat;
+  }, [tint]);
+  useFrame(({ clock }) => {
+    const shader = material.userData.shader as { uniforms?: { uRiverTime?: { value: number } } } | undefined;
+    if (shader?.uniforms?.uRiverTime) shader.uniforms.uRiverTime.value = clock.elapsedTime;
+  });
+  useEffect(() => () => material.dispose(), [material]);
+  return <primitive object={material} attach="material" />;
+}
+
+function VillageWell({ position, variant = 0 }: { position: [number, number, number]; variant?: number }) {
+  const pulley = useRef<THREE.Group>(null);
+  const bucket = useRef<THREE.Group>(null);
+  const water = useRef<THREE.Mesh>(null);
+  const canopy = useRef<THREE.Group>(null);
+  useFrame(({ clock }, delta) => {
+    const t = clock.elapsedTime;
+    if (pulley.current) pulley.current.rotation.x = t * .38;
+    if (bucket.current) {
+      bucket.current.position.y = 1.28 + Math.sin(t * .72 + variant) * .035;
+      bucket.current.rotation.z = Math.sin(t * .72 + variant) * .035;
+    }
+    if (water.current) {
+      const material = water.current.material as THREE.MeshStandardMaterial;
+      material.opacity = .72 + Math.sin(t * 1.6 + variant) * .07;
+    }
+    if (canopy.current) canopy.current.rotation.y = Math.sin(t * .22 + variant) * .012;
+  });
+  const stones = useMemo(() => Array.from({ length: 18 }, (_, i) => ({
+    angle: (i / 18) * Math.PI * 2,
+    shade: ["#89775e", "#9b896e", "#76664f", "#a18e71"][i % 4],
+    y: .22 + (i % 2) * .28
+  })), []);
+  return <group position={position} scale={1.48}>
+    {/* Broad dressed-stone plinth and concentric masonry courses */}
+    <mesh position={[0,.08,0]} castShadow receiveShadow><cylinderGeometry args={[1.48,1.58,.18,24]}/><meshStandardMaterial color="#5f5749" roughness={1}/></mesh>
+    <mesh position={[0,.26,0]} castShadow receiveShadow><cylinderGeometry args={[1.28,1.38,.24,24]}/><meshStandardMaterial color="#88765e" roughness={.96}/></mesh>
+    <mesh position={[0,.55,0]} castShadow receiveShadow><cylinderGeometry args={[1.04,1.12,.56,24,1,true]}/><meshStandardMaterial color="#8c7a61" roughness={.98} side={THREE.DoubleSide}/></mesh>
+    {stones.map((stone,i)=><mesh key={"well-stone-"+i} position={[Math.cos(stone.angle)*1.08,stone.y,Math.sin(stone.angle)*1.08]} rotation={[0,-stone.angle,0]} castShadow receiveShadow>
+      <boxGeometry args={[.39,.22,.2]}/><meshStandardMaterial color={stone.shade} roughness={.98}/>
+    </mesh>)}
+    <mesh position={[0,.88,0]} castShadow><torusGeometry args={[1.1,.14,8,28]}/><meshStandardMaterial color="#b3a083" roughness={.9}/></mesh>
+    <mesh position={[0,.92,0]}><torusGeometry args={[.86,.035,6,28]}/><meshStandardMaterial color="#6e604d" roughness={1}/></mesh>
+    {/* Deep water shaft with moving highlights */}
+    <mesh position={[0,.48,0]}><cylinderGeometry args={[.88,.88,.035,32]}/><meshStandardMaterial color="#162f38" roughness={.2} metalness={.16}/></mesh>
+    <mesh ref={water} position={[0,.505,0]}><circleGeometry args={[.78,40]}/><meshStandardMaterial color="#438c98" roughness={.16} metalness={.18} transparent opacity={.78}/></mesh>
+    {[.28,.49,.68].map((r,i)=><mesh key={"well-ripple-"+i} position={[0,.515+i*.001,0]} rotation={[-Math.PI/2,0,0]}><torusGeometry args={[r,.009,5,40]}/><meshStandardMaterial color="#9ac6c1" transparent opacity={.22-i*.045} roughness={.22}/></mesh>)}
+    {/* Four carved timber uprights and a tiled pitched canopy */}
+    {[-1,1].flatMap(x=>[-1,1].map(z=><group key={x+":"+z} position={[x*.92,0,z*.72]}>
+      <mesh position={[0,1.48,0]} castShadow><boxGeometry args={[.17,1.42,.17]}/><meshStandardMaterial color="#493326" roughness={.9}/></mesh>
+      <mesh position={[0,.83,0]}><boxGeometry args={[.25,.12,.25]}/><meshStandardMaterial color="#98774f" roughness={.85}/></mesh>
+      <mesh position={[0,2.17,0]}><boxGeometry args={[.28,.12,.28]}/><meshStandardMaterial color="#a08056" roughness={.82}/></mesh>
+    </group>))}
+    <group ref={canopy} position={[0,2.36,0]}>
+      <mesh position={[0,.08,0]} castShadow><coneGeometry args={[1.55,.58,4,1]}/><meshStandardMaterial color="#65513b" roughness={.98} flatShading/></mesh>
+      <mesh position={[0,.29,0]}><coneGeometry args={[.42,.24,4,1]}/><meshStandardMaterial color="#9b7b52" roughness={.94}/></mesh>
+      <mesh position={[0,.47,0]}><sphereGeometry args={[.09,10,8]}/><meshStandardMaterial color="#c0a16d" metalness={.35} roughness={.5}/></mesh>
+      {[-1,1].map(side=><mesh key={side} position={[side*.68,-.16,0]} rotation={[0,0,side*.5]}><boxGeometry args={[.8,.08,.1]}/><meshStandardMaterial color="#8a6b48" roughness={.9}/></mesh>)}
+    </group>
+    {/* Working crossbar, crank, rope and hanging wooden bucket */}
+    <mesh position={[0,2.02,0]}><boxGeometry args={[2.15,.14,.14]}/><meshStandardMaterial color="#4b3425" roughness={.9}/></mesh>
+    <group ref={pulley} position={[0,1.98,-.02]} rotation={[Math.PI/2,0,0]}>
+      <mesh><cylinderGeometry args={[.24,.24,.16,16]}/><meshStandardMaterial color="#78583b" roughness={.88}/></mesh>
+      <mesh><torusGeometry args={[.2,.035,6,20]}/><meshStandardMaterial color="#b18b59" metalness={.3} roughness={.65}/></mesh>
+      {Array.from({length:8},(_,i)=><mesh key={i} rotation={[0,0,i*Math.PI/4]}><boxGeometry args={[.42,.035,.07]}/><meshStandardMaterial color="#65472e" roughness={.9}/></mesh>)}
+    </group>
+    <mesh position={[0,1.45,.02]}><cylinderGeometry args={[.018,.018,.95,7]}/><meshStandardMaterial color="#a58a63" roughness={.9}/></mesh>
+    <mesh position={[0,1.02,.02]}><torusGeometry args={[.17,.014,5,16]}/><meshStandardMaterial color="#a58a63" roughness={.9}/></mesh>
+    <group ref={bucket} position={[0,1.28,.02]}>
+      <mesh castShadow><cylinderGeometry args={[.17,.125,.27,12,1,true]}/><meshStandardMaterial color="#69482f" roughness={.9} side={THREE.DoubleSide}/></mesh>
+      <mesh position={[0,-.14,0]}><cylinderGeometry args={[.13,.13,.035,12]}/><meshStandardMaterial color="#523824" roughness={.9}/></mesh>
+      <mesh position={[0,.13,0]}><torusGeometry args={[.17,.018,5,16]}/><meshStandardMaterial color="#b08a55" metalness={.5} roughness={.45}/></mesh>
+      <mesh position={[0,.1,0]}><torusGeometry args={[.14,.012,5,16]}/><meshStandardMaterial color="#9b774d" roughness={.8}/></mesh>
+    </group>
+    {/* Stone drinking trough and worn stepping slabs */}
+    <mesh position={[1.72,.18,.22]} castShadow><boxGeometry args={[.72,.32,.54]}/><meshStandardMaterial color="#82745e" roughness={.98}/></mesh>
+    <mesh position={[1.72,.36,.22]}><boxGeometry args={[.58,.035,.39]}/><meshStandardMaterial color="#43818a" roughness={.22} metalness={.1}/></mesh>
+    {[-.9,-.3,.3,.9].map((x,i)=><mesh key={"well-paver-"+i} position={[x,.055,1.55]} rotation={[0,(i%2)*.12,0]} receiveShadow><boxGeometry args={[.48,.11,.42]}/><meshStandardMaterial color="#8b7b63" roughness={1}/></mesh>)}
+    {/* Carved corner blocks and brass maker's mark */}
+    {[-1,1].map(side=><mesh key={"well-cap-"+side} position={[side*1.02,.94,0]}><boxGeometry args={[.2,.12,.2]}/><meshStandardMaterial color="#c0a77e" roughness={.9}/></mesh>)}
+    <mesh position={[0,.68,1.105]}><boxGeometry args={[.2,.12,.025]}/><meshStandardMaterial color="#b18d58" metalness={.55} roughness={.42}/></mesh>
+  </group>;
+}
+
 function RegionalLandscape() {
   const forestTrees = useMemo(() => Array.from({ length: 128 }, (_, i) => {
     const x = Math.sin(i * 127.1) * 61;
@@ -3077,15 +3198,9 @@ function RegionalLandscape() {
       <meshStandardMaterial roughness={1} vertexColors />
     </instancedMesh>
     {[river, tributary].map((curve, i) => <mesh key={"river-"+i} geometry={new THREE.TubeGeometry(curve, 180, i === 0 ? .52 : .34, 8, false)} receiveShadow>
-      <meshStandardMaterial color={i === 0 ? "#5c9ba8" : "#78aeb5"} roughness={.22} metalness={.08} transparent opacity={.9} />
+      <FlowingRiverMaterial tint={i === 0 ? "#5c9ba8" : "#78aeb5"} />
     </mesh>)}
-    {wells.map((well, i) => <group key={"well-"+i} position={[well.x, terrainHeight(well.x, well.z), well.z]}>
-      <mesh position={[0,.38,0]} castShadow><cylinderGeometry args={[.72,.82,.72,12,1,true]} /><meshStandardMaterial color="#8a7860" roughness={.95} side={THREE.DoubleSide}/></mesh>
-      <mesh position={[0,.72,0]}><torusGeometry args={[.73,.12,6,16]}/><meshStandardMaterial color="#b6a184" roughness={.9}/></mesh>
-      <mesh position={[0,.22,0]}><cylinderGeometry args={[.55,.55,.035,16]}/><meshStandardMaterial color="#367b8a" roughness={.2} metalness={.12}/></mesh>
-      <mesh position={[0,1.25,0]}><boxGeometry args={[1.75,.13,.13]}/><meshStandardMaterial color="#5b4938" roughness={.95}/></mesh>
-      <mesh position={[0,1.03,0]}><cylinderGeometry args={[.035,.035,.52,8]}/><meshStandardMaterial color="#5b4938"/></mesh>
-    </group>)}
+    {wells.map((well, i) => <VillageWell key={"well-"+i} position={[well.x, terrainHeight(well.x, well.z), well.z]} variant={i} />)}
   </group>;
 }
 
