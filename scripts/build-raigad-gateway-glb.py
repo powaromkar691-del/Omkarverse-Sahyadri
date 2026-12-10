@@ -85,7 +85,7 @@ def lotus_relief(cx, cy, z, radius=0.42):
 
 # Recessed passage and dark reveal.
 box((0, 1.52, .12), (2.34, 3.04, .22), "shadow")
-box((0, .11, 0), (5.95, .22, 1.7), "basalt")
+box((0, .11, 0), (4.3, .22, 1.7), "basalt")
 box((0, .23, -.08), (2.5, .12, 1.36), "stone_light")
 
 # Uneven dressed masonry piers and staggered side-wall ashlar courses.
