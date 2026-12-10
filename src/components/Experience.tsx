@@ -3242,6 +3242,7 @@ function RegionalLandscape() {
 }
 
 function ForestWildlife() {
+  const { camera } = useThree();
   const animals = useMemo(() => Array.from({ length: 12 }, (_, i) => ({
     id: i, x: -92 + Math.sin(i * 41.7) * 24, z: 76 + Math.cos(i * 17.3) * 24,
     phase: i * 1.71, speed: .12 + (i % 4) * .035, species: i % 3
@@ -3251,6 +3252,10 @@ function ForestWildlife() {
     animals.forEach((animal, i) => {
       const group = refs.current[i];
       if (!group) return;
+      const dx = camera.position.x - animal.x;
+      const dz = camera.position.z - animal.z;
+      if (dx * dx + dz * dz > 115 * 115) { group.visible = false; return; }
+      group.visible = true;
       const t = clock.elapsedTime * animal.speed + animal.phase;
       const wandering = Math.sin(t * .31) * 4.2;
       const grazing = Math.sin(t * 1.7) * .08;
