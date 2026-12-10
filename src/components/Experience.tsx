@@ -153,7 +153,7 @@ const JOURNEY_ROCKS = [
   { x: 6.9, z: 47.4, radius: .54, scale: [.78, .5, .8] as const }
 ] as const;
 
-const SAFFRON_SIGILS: readonly { id: string; x: number; z: number }[] = [];
+
 
 const JOURNEY_TREES = [
   { x: -8.1, z: 19.6, radius: .48, height: 1.18 },
@@ -285,7 +285,7 @@ function Flag({ position, scale = 1 }: { position: [number, number, number]; sca
   const geometry = useMemo(() => new THREE.PlaneGeometry(2.4, 1.5, 36, 24), []);
   const base = useMemo(() => Float32Array.from(geometry.attributes.position.array as ArrayLike<number>), [geometry]);
   const phase = position[0] * .37 + position[2] * .11;
-  useFrame(({ clock }, delta) => {
+  useFrame(({ clock }) => {
     const attribute = geometry.attributes.position as THREE.BufferAttribute;
     const time = clock.elapsedTime;
     const gust = .72 + .28 * Math.sin(time * .31 + phase) + .16 * Math.sin(time * .83 + phase * 1.7);
@@ -1003,8 +1003,7 @@ function Horse({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCa
   const [near, setNear] = useState<string | null>(null);
   const soundZone = useRef<SoundZone>("forest");
   const [horseAnimation, setHorseAnimation] = useState("Idle");
-  const collectedSigils = useRef<Set<string>>(new Set());
-
+  
   useEffect(() => {
     const controller = world.createCharacterController(.04);
     controller.setApplyImpulsesToDynamicBodies(false);
@@ -1253,13 +1252,6 @@ function Horse({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCa
     // the actual local slope rather than only following a single height value.
     const x = root.current.position.x;
     const z = root.current.position.z;
-    for (const sigil of SAFFRON_SIGILS) {
-      if (collectedSigils.current.has(sigil.id)) continue;
-      if (Math.hypot(x - sigil.x, z - sigil.z) < 1.9) {
-        collectedSigils.current.add(sigil.id);
-        onCollect(sigil.id);
-      }
-    }
     const nextZone = getSoundZone(x, z);
     if (nextZone !== soundZone.current) {
       soundZone.current = nextZone;
@@ -2779,7 +2771,7 @@ function RaigadCitadel() {
   const wallSegments = wallPath.map((point, index) => {
     const next = wallPath[(index + 1) % wallPath.length];
     const dx = next[0] - point[0], dz = next[1] - point[1];
-    return { x: (point[0] + next[0]) / 2, z: (point[1] + next[1]) / 2, length: Math.hypot(dx, dz), angle: Math.atan2(dx, dz) };
+    return { x: (point[0] + next[0]) / 2, z: (point[1] + next[1]) / 2, length: Math.hypot(dx, dz), angle: Math.atan2(-dz, dx) };
   });
   return <group position={[0, -1.16, -38]}>
     {/* Irregular plateau enclosure, battered basalt curtain walls and crenellated walkways. */}
@@ -2880,7 +2872,6 @@ function World({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCa
     {PROJECT_LANDMARKS.map((landmark) => <ProjectShrine key={landmark.id} position={[landmark.x, terrainHeight(landmark.x, landmark.z), landmark.z]} title={landmark.title} accent={landmark.accent} />)}
     <CulturalWada position={[14, terrainHeight(14, -35) - .12, -35]} />
     <SahyadriJourneyTrail />
-    {SAFFRON_SIGILS.map((sigil, index) => <SaffronSigil key={sigil.id} position={[sigil.x, terrainHeight(sigil.x, sigil.z) + 1.2, sigil.z]} number={index + 1} />)}
     <WadaPhysicsBoundary />
     <StaticWorldColliders />
     <Horse root={horseRef} controls={controls} onNear={onNear} onZone={onZone} onCollect={onCollect} autoTarget={autoTarget} onArrive={onArrive} onCancelAuto={onCancelAuto} />
@@ -3046,7 +3037,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
       setAutoTarget(transitionTarget);
       setDiscoveryToast("Riding to " + transitionTarget.label);
       setTransitionTarget(null);
-    }, 620);
+    }, 1050);
     return () => window.clearTimeout(timer);
   }, [transitionTarget]);
   const handleArrive = useCallback((id: string) => {
