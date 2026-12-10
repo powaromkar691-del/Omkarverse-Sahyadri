@@ -38,12 +38,15 @@ export default function Home() {
     window.location.assign(routes[slug] ?? `/projects/${slug}`);
   }, []);
   useEffect(() => {
-    const close = (event: KeyboardEvent) => {
+    const lockWorldControls = (event: KeyboardEvent) => {
+      if (!selectedProject) return;
       if (event.key === "Escape") setSelectedProject(null);
+      event.preventDefault();
+      event.stopImmediatePropagation();
     };
-    window.addEventListener("keydown", close);
-    return () => window.removeEventListener("keydown", close);
-  }, []);
+    window.addEventListener("keydown", lockWorldControls, true);
+    return () => window.removeEventListener("keydown", lockWorldControls, true);
+  }, [selectedProject]);
 
   return (
     <main className="fixed inset-0 h-[100svh] w-full overflow-hidden bg-[#101915] text-[#f4f0e8]">
