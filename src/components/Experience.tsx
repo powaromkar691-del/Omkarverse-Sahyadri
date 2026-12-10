@@ -5,13 +5,12 @@ import { CapsuleCollider, CylinderCollider, CuboidCollider, Physics, RigidBody, 
 import { Environment, Float, Sparkles, Text, useTexture } from "@react-three/drei";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import * as THREE from "three";
-import { JyotibaInteriorCamera, JyotibaTempleExterior, JyotibaTempleInterior, SahyadriForestFauna } from "./SahyadriExpansion";
+import { SahyadriForestFauna } from "./SahyadriExpansion";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { AssetModel } from "@/components/AssetModel";
-import { CulturalWada } from "@/components/CulturalWada";
 import AssetDiagnostics, { RendererTelemetry, type RendererStats } from "@/components/AssetDiagnostics";
 
 type Controls = { forward: boolean; back: boolean; left: boolean; right: boolean; gallop: boolean; stop: boolean; jump: boolean; moveX: number; moveY: number };
@@ -147,10 +146,20 @@ const APPROACH_TREES = [
   { x: 11, z: -18, radius: .72, scale: .8 }
 ] as const;
 
-const PROJECT_LANDMARKS: readonly WorldLandmark[] = [
-  { id: "proxyai", x: 0, z: -17, radius: 1.35, title: "PROXYAI", accent: "#c48d68" },
-  { id: "smart-village-management", x: -8, z: -26, radius: 1.35, title: "DIGITAL GRAM", accent: "#c7a15b" },
-  { id: "interview-coach", x: 8, z: -26, radius: 1.35, title: "INTERVIEW COACH", accent: "#8aa8c1" }
+const RAIGAD_LANDMARKS: readonly WorldLandmark[] = [
+  { id: "maha-darwaja", x: 0, z: -7, radius: 3.9, title: "MAHA DARWAJA", accent: "#d6a46a" },
+  { id: "raj-sabha", x: 0, z: -31, radius: 4.8, title: "RAJ SABHA · SIMHASANA", accent: "#d6a46a" },
+  { id: "nagarkhana", x: 0, z: -26, radius: 3.8, title: "NAGARKHANA DARWAJA", accent: "#c7a15b" },
+  { id: "bazar-peth", x: -8, z: -22, radius: 4.5, title: "BAZAR PETH", accent: "#b18d60" },
+  { id: "gangasagar", x: -20, z: -16, radius: 5.5, title: "GANGASAGAR LAKE", accent: "#8aa8c1" },
+  { id: "jagdishwar", x: 15, z: -22, radius: 4.8, title: "JAGDISHWAR TEMPLE", accent: "#d6a46a" },
+  { id: "samadhi", x: 18, z: -15, radius: 3.8, title: "CHHATRAPATI SHIVAJI MAHARAJ SAMADHI", accent: "#d6a46a" },
+  { id: "hirkani-buruj", x: -24, z: -6, radius: 5.2, title: "HIRKANI BURUJ", accent: "#9db18a" },
+  { id: "takmak-tok", x: 25, z: -35, radius: 5.2, title: "TAKMAK TOK", accent: "#9fc5d3" },
+  { id: "palkhi-darwaja", x: 9, z: -39, radius: 3.8, title: "PALKHI DARWAJA", accent: "#c7a15b" },
+  { id: "meena-darwaja", x: -10, z: -39, radius: 3.8, title: "MEENA DARWAJA", accent: "#c7a15b" },
+  { id: "hatti-talav", x: -15, z: -24, radius: 3.8, title: "HATTI TALAV", accent: "#8aa8c1" },
+  { id: "ashtapradhan-wada", x: 9, z: -12, radius: 4.0, title: "ASHTAPRADHAN WADA", accent: "#b18d60" }
 ] as const;
 
 const JOURNEY_MARKERS = [
@@ -185,7 +194,7 @@ const JOURNEY_TREES = [
 const WORLD_OBSTACLES: readonly WorldObstacle[] = [
   ...ENTRANCE_BASTIONS.map(({ x, z, radius }) => ({ x, z, radius })),
   ...APPROACH_TREES.map(({ x, z, radius }) => ({ x, z, radius })),
-  ...PROJECT_LANDMARKS.map(({ x, z, radius }) => ({ x, z, radius })),
+  ...RAIGAD_LANDMARKS.map(({ x, z, radius }) => ({ x, z, radius })),
   ...JOURNEY_MARKERS.map(({ x, z }) => ({ x, z, radius: .55 })),
   ...JOURNEY_ROCKS.map(({ x, z, radius }) => ({ x, z, radius })),
   ...JOURNEY_TREES.map(({ x, z, radius }) => ({ x, z, radius }))
@@ -491,31 +500,6 @@ function Gate({ position }: { position: [number, number, number] }) {
       <boxGeometry args={[.42, .28, 1.05]} /><meshStandardMaterial color={i % 2 ? "#8d7050" : "#a18461"} roughness={.96} />
     </mesh>)}
     {/* The principal fort flag is mounted above the taller west bastion in the world composition. */}
-  </group>;
-}
-
-function ProjectShrine({ position, title, accent = "#c48d68" }: { position: [number, number, number]; title: string; accent?: string }) {
-  return <group position={position}>
-    {/* Contemporary project pavilion: a portfolio installation, not historic Raigad architecture. */}
-    <mesh position={[0, .12, 0]} castShadow receiveShadow><boxGeometry args={[3.85, .24, 3.05]} /><meshStandardMaterial color="#4b463b" roughness={1} flatShading /></mesh>
-    <mesh position={[0, .29, 0]} castShadow receiveShadow><boxGeometry args={[3.62, .12, 2.82]} /><meshStandardMaterial color="#8b795f" roughness={.96} /></mesh>
-    <mesh position={[0, .78, 0]} castShadow receiveShadow><boxGeometry args={[3.28, .82, 2.52]} /><meshStandardMaterial color="#66523d" roughness={.94} /></mesh>
-    <mesh position={[0, 1.23, 0]} castShadow><boxGeometry args={[3.58, .13, 2.82]} /><meshStandardMaterial color="#b18d60" roughness={.86} /></mesh>
-    {[-1.38,1.38].map((x)=><group key={x} position={[x,1.15,.1]}>
-      <mesh position={[0,.65,0]} castShadow><boxGeometry args={[.24,1.32,.34]}/><meshStandardMaterial color="#9a8668" roughness={.92}/></mesh>
-      <mesh position={[0,1.34,0]} castShadow><boxGeometry args={[.38,.12,.46]}/><meshStandardMaterial color="#c1a47b" roughness={.82}/></mesh>
-      <mesh position={[0,.22,.18]}><boxGeometry args={[.12,.035,.018]}/><meshStandardMaterial color={accent} emissive={accent} emissiveIntensity={.24}/></mesh>
-    </group>)}
-    <mesh position={[0,1.95,-.52]} castShadow><boxGeometry args={[1.55,.16,1.42]}/><meshStandardMaterial color="#b18d60" roughness={.88}/></mesh>
-    <mesh position={[0,2.34,-.52]} castShadow><boxGeometry args={[1.18,.72,1.08]}/><meshStandardMaterial color="#40372b" roughness={.9}/></mesh>
-    <mesh position={[0,2.34,.035]}><boxGeometry args={[.92,.48,.025]}/><meshStandardMaterial color="#17251e" roughness={.94}/></mesh>
-    <mesh position={[0,2.34,.055]}><boxGeometry args={[.78,.035,.035]}/><meshStandardMaterial color={accent} emissive={accent} emissiveIntensity={.34} metalness={.25}/></mesh>
-    <mesh position={[0,2.86,-.52]} castShadow><coneGeometry args={[.92,.54,4]}/><meshStandardMaterial color={accent} roughness={.74} metalness={.12}/></mesh>
-    <mesh position={[0,3.18,-.52]}><sphereGeometry args={[.1,10,8]}/><meshStandardMaterial color="#9fc5d3" metalness={.55} roughness={.38}/></mesh>
-    <mesh position={[0,3.02,.05]}><boxGeometry args={[2.85,.055,.12]}/><meshStandardMaterial color="#b18d60" roughness={.85}/></mesh>
-    <Text position={[0,3.58,.08]} fontSize={title.length > 12 ? .19 : .26} color="#f4e8ce" anchorX="center" outlineWidth={.018} outlineColor="#263747">{title}</Text>
-    <Text position={[0,.56,1.275]} fontSize={.085} color="#e9ddc7" anchorX="center" outlineWidth={.006} outlineColor="#263747">ENTER THE CASE STUDY</Text>
-    {[-1,1].map((side)=><group key={side}>{[0,1,2].map((index)=><mesh key={index} position={[side*1.48,.48+index*.22,1.43]}><sphereGeometry args={[.035,8,6]}/><meshStandardMaterial color="#9fc5d3" metalness={.6} roughness={.35}/></mesh>)}</group>)}
   </group>;
 }
 
@@ -1440,15 +1424,7 @@ function Horse({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCa
     }
 
     const landmarks = [
-      { slug: "maha-darwaja", x: MAHA_DARWAJA_APPROACH.gatePosition[0], z: MAHA_DARWAJA_APPROACH.gatePosition[2], range: 3.9 },
-      { slug: "proxyai", x: 0, z: -17, range: 4.8 },
-      { slug: "smart-village-management", x: -8, z: -26, range: 4.8 },
-      { slug: "interview-coach", x: 8, z: -26, range: 4.8 },
-      { slug: "culture", x: 14, z: -35, range: 6.2 },
-      { slug: "journey", x: 4.1, z: 26, range: 5.4 },
-      { slug: "final-horizon", x: -5.1, z: 50, range: 5.6 },
-      { slug: "jyotiba-temple", x: 58, z: -63, range: 10 },
-      { slug: "forest-sanctuary", x: -92, z: 76, range: 10 }
+      ...RAIGAD_LANDMARKS.map(({ id: slug, x, z, radius }) => ({ slug, x, z, range: radius }))
     ];
     const closest = landmarks
       .map((landmark) => ({ slug: landmark.slug, range: landmark.range, distance: Math.hypot(x - landmark.x, z - landmark.z) }))
@@ -2891,18 +2867,23 @@ function WadaPhysicsBoundary() {
 }
 
 type NavigationTarget = { id: string; label: string; x: number; z: number };
-// 280 scene units represent a 10 km x 10 km region (1 unit ~= 35.7 m).
-// Destination coordinates are distributed across the regional world, not only the fort courtyard.
+// A schematic visitor map of the Raigad plateau. Coordinates are scene-layout
+// anchors, not georeferenced survey coordinates; map placement will be calibrated
+// against ASI/site-plan data in the survey phase.
 const MAP_DESTINATIONS = [
-  { id: "maha-darwaja", label: "Maha Darwaja", x: 50, y: 49, worldX: 0, worldZ: -31 },
-  { id: "proxyai", label: "ProxyAI Citadel", x: 52, y: 42, worldX: 4, worldZ: -24 },
-  { id: "smart-village-management", label: "Digital Gram", x: 67, y: 67, worldX: 27, worldZ: 25 },
-  { id: "interview-coach", label: "Interview Coach", x: 78, y: 40, worldX: 39, worldZ: -14 },
-  { id: "culture", label: "Cultural Village", x: 30, y: 73, worldX: -28, worldZ: 32 },
-  { id: "journey", label: "Sahyadri Journey", x: 20, y: 43, worldX: -42, worldZ: -8 },
-  { id: "forest-sanctuary", label: "2 km Forest Sanctuary", x: 13, y: 24, worldX: -92, worldZ: 76 },
-  { id: "jyotiba-temple", label: "Shri Jyotiba Temple · Dakshin Kedar", x: 79, y: 78, worldX: 58, worldZ: -63 },
-  { id: "final-horizon", label: "River Confluence", x: 50, y: 14, worldX: 2, worldZ: 55 }
+  { id: "maha-darwaja", label: "Maha Darwaja", x: 50, y: 51, worldX: 0, worldZ: -7 },
+  { id: "raj-sabha", label: "Raj Sabha & Simhasana", x: 51, y: 39, worldX: 0, worldZ: -31 },
+  { id: "nagarkhana", label: "Nagarkhana Darwaja", x: 51, y: 43, worldX: 0, worldZ: -26 },
+  { id: "bazar-peth", label: "Bazar Peth", x: 38, y: 47, worldX: -8, worldZ: -22 },
+  { id: "gangasagar", label: "Gangasagar Lake", x: 24, y: 55, worldX: -20, worldZ: -16 },
+  { id: "jagdishwar", label: "Jagdishwar Temple", x: 70, y: 47, worldX: 15, worldZ: -22 },
+  { id: "samadhi", label: "Shivaji Maharaj Samadhi", x: 75, y: 55, worldX: 18, worldZ: -15 },
+  { id: "hirkani-buruj", label: "Hirkani Buruj", x: 16, y: 72, worldX: -24, worldZ: -6 },
+  { id: "takmak-tok", label: "Takmak Tok", x: 86, y: 22, worldX: 25, worldZ: -35 },
+  { id: "palkhi-darwaja", label: "Palkhi Darwaja", x: 65, y: 31, worldX: 9, worldZ: -39 },
+  { id: "meena-darwaja", label: "Meena Darwaja", x: 35, y: 30, worldX: -10, worldZ: -39 },
+  { id: "hatti-talav", label: "Hatti Talav", x: 29, y: 43, worldX: -15, worldZ: -24 },
+  { id: "ashtapradhan-wada", label: "Ashtapradhan Wada", x: 62, y: 61, worldX: 9, worldZ: -12 }
 ] as const;
 
 function findRidingPath(startX: number, startZ: number, endX: number, endZ: number): Array<{ x: number; z: number }> {
@@ -3301,9 +3282,6 @@ function World({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCa
       <Terrain segments={112} />
     </RigidBody>
     <GroundCover />
-    <SahyadriForestFauna center={[-92, 76]} size={56} />
-    <JyotibaTempleExterior position={[58, terrainHeight(58, -80) - .1, -80]} />
-    {templeInside && <><JyotibaTempleInterior /><JyotibaInteriorCamera /></>}
     <ForestUnderstory />
     <RegionalLandscape />
     <ForestWildlife />
@@ -3321,9 +3299,6 @@ function World({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCa
     <Flag position={[-3.55, 23.5, MAHA_DARWAJA_APPROACH.bastionCenterZ]} scale={1.72} />
     <group scale={2.35}><RaigadCitadel /></group>
     <SahyadriTreeField trees={APPROACH_TREES} />
-    {PROJECT_LANDMARKS.map((landmark) => <ProjectShrine key={landmark.id} position={[landmark.x, terrainHeight(landmark.x, landmark.z), landmark.z]} title={landmark.title} accent={landmark.accent} />)}
-    <CulturalWada position={[14, terrainHeight(14, -35) - .12, -35]} />
-    <SahyadriJourneyTrail />
     <WadaPhysicsBoundary />
     <StaticWorldColliders />
     <Horse root={horseRef} controls={templeInside ? { forward:false, back:false, left:false, right:false, gallop:false, stop:true, jump:false, moveX:0, moveY:0 } : controls} onNear={onNear} onZone={onZone} onCollect={onCollect} autoTarget={autoTarget} onArrive={onArrive} onCancelAuto={onCancelAuto} />
@@ -3548,16 +3523,8 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
   useEffect(() => {
     if (!near || visited.includes(near)) return;
     setVisited((current) => current.includes(near) ? current : [...current, near]);
-    const labels: Record<string, string> = {
-      "maha-darwaja": "Maha Darwaja",
-      proxyai: "ProxyAI",
-      "smart-village-management": "Digital Gram",
-      "interview-coach": "Interview Coach",
-      culture: "Cultural Village",
-      journey: "Sahyadri Journey",
-      "final-horizon": "Final Horizon"
-    };
-    setDiscoveryToast(labels[near] ?? "New landmark");
+    const label = MAP_DESTINATIONS.find((point) => point.id === near)?.label ?? "Raigad landmark";
+    setDiscoveryToast("Discovered · " + label);
   }, [near, visited]);
   useEffect(() => {
     if (!discoveryToast) return;
@@ -3606,7 +3573,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
     const control = map[key.toLowerCase()];
     if (control) setKeys((current) => ({ ...current, [control]: down }));
     if (key.toLowerCase() === "r" && down) window.dispatchEvent(new CustomEvent("horse-reset"));
-    if (key.toLowerCase() === "e" && down && near) { if (near === "jyotiba-temple") setTempleInside(true); else if (near !== "forest-sanctuary") onProject(near); }
+    if (key.toLowerCase() === "e" && down && near) setDiscoveryToast("Explore · " + (MAP_DESTINATIONS.find((point) => point.id === near)?.label ?? "Raigad landmark"));
     if (down && key.toLowerCase() === "m") setMapOpen((open) => !open);
     if (down && key.toLowerCase() === "t") toggleTrial();
     if (down && key === "?") setHelpOpen((open) => !open);
@@ -3647,7 +3614,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
         const interact = Boolean(pad.buttons[0]?.pressed);
         const reset = Boolean(pad.buttons[3]?.pressed);
         const trial = Boolean(pad.buttons[9]?.pressed);
-        if (interact && !gamepadButtons.current.interact && near) { if (near === "jyotiba-temple") setTempleInside(true); else if (near !== "forest-sanctuary") onProject(near); }
+        if (interact && !gamepadButtons.current.interact && near) setDiscoveryToast("Explore · " + (MAP_DESTINATIONS.find((point) => point.id === near)?.label ?? "Raigad landmark"));
         if (reset && !gamepadButtons.current.reset) window.dispatchEvent(new CustomEvent("horse-reset"));
         if (trial && !gamepadButtons.current.trial) toggleTrial();
         gamepadButtons.current = { interact, reset, trial };
