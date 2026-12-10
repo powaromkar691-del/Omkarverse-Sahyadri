@@ -60,11 +60,22 @@ export default function Home() {
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_58%,rgba(105,151,173,.24),transparent_58%),linear-gradient(180deg,#111b2b_0%,#253a4c_56%,#111b2b_100%)]" />
         <div className="absolute inset-x-0 bottom-0 h-[52%] opacity-70">
           <svg viewBox="0 0 1440 520" preserveAspectRatio="xMidYMax slice" className="h-full w-full">
-            <path d="M0 290 95 225 165 248 265 150 350 205 450 105 545 185 650 92 740 168 840 80 940 176 1035 112 1145 205 1240 130 1340 220 1440 170V520H0Z" fill="#41566a"/>
-            <path d="M0 360 120 285 225 315 340 230 450 300 570 210 690 292 810 195 925 280 1040 215 1150 300 1280 225 1440 310V520H0Z" fill="#2b4053"/>
-            <path d="M0 425 180 350 315 385 465 300 600 380 760 290 905 375 1060 310 1210 390 1340 330 1440 365V520H0Z" fill="#18283a"/>
-            <g fill="#080f0b"><path d="M470 355V240h32v-30h38v30h28v115z"/><path d="M445 240h165l-20-22H465z"/><path d="M510 355v-65h32v65z"/><path d="M650 355V270h28v-24h34v24h24v85z"/><path d="M630 270h125l-18-18H648z"/></g>
-            <g fill="#9fc5d3" opacity=".65"><rect x="520" y="305" width="12" height="24"/><rect x="680" y="294" width="10" height="20"/></g>
+            <circle cx="1090" cy="130" r="72" fill="#f2c98f" opacity=".16"/>
+            <circle cx="1090" cy="130" r="43" fill="#f6d6a3" opacity=".72"/>
+            <path d="M0 365 Q180 330 330 354 T660 346 T990 352 T1260 340 T1440 356V520H0Z" fill="#687b70" opacity=".52"/>
+            <path d="M0 410 Q220 375 410 402 T800 390 T1150 399 T1440 386V520H0Z" fill="#344c4d"/>
+            <path d="M0 448 Q180 421 360 442 T720 432 T1080 444 T1440 425V520H0Z" fill="#243b43"/>
+            <g fill="#101a25" opacity=".92">
+              <path d="M470 430V305h34v-27h42v27h31v125z"/><path d="M448 305h174l-20-21H468z"/>
+              <path d="M505 430v-66h38v66z"/><path d="M650 430V330h32v-24h40v24h29v100z"/>
+              <path d="M632 330h138l-18-18H650z"/><path d="M585 430V370h18v60z"/>
+            </g>
+            <g fill="#9fc5d3" opacity=".5">
+              <rect x="519" y="371" width="12" height="24"/><rect x="690" y="356" width="10" height="20"/>
+            </g>
+            <g stroke="#b7c9a4" strokeWidth="2" opacity=".5">
+              {Array.from({length:34},(_,i)=><path key={i} d={`M${i*44} 480 l-7 -20 m7 20 l8 -15`}/>)}
+            </g>
           </svg>
         </div>
         <div className="absolute left-[8%] top-[17%] hidden h-28 w-28 border border-[#9fc5d3]/15 md:block"><div className="absolute left-3 top-3 h-4 w-4 bg-[#9fc5d3]/20"/><div className="absolute bottom-3 right-3 h-7 w-7 border border-[#9fc5d3]/25"/></div>
