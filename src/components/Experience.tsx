@@ -2544,7 +2544,7 @@ function CinematicPostProcessing({ profile }: { profile: GraphicsProfile }) {
     pipeline.setPixelRatio(gl.getPixelRatio());
     pipeline.setSize(size.width, size.height);
     pipeline.addPass(new RenderPass(scene, camera));
-    if (profile === "high") {
+    if (profile === "high" && gl.capabilities.isWebGL2) {
       const ao = new SSAOPass(scene, camera, size.width, size.height);
       ao.kernelRadius = 9;
       ao.minDistance = .001;
