@@ -1093,17 +1093,17 @@ function Horse({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCa
     const slopeSpeedFactor = THREE.MathUtils.clamp(1 - Math.max(0, gradeAhead) * 1.35 - Math.max(0, -gradeAhead) * .3, .58, 1);
     const analogThrottle = THREE.MathUtils.clamp(controls.moveY, -1, 1);
     const throttle = autoSteering !== null ? (autoThrottle ? 1 : 0) : Math.abs(analogThrottle) > .08 ? analogThrottle : controls.forward ? 1 : controls.back ? -.45 : 0;
-    const desiredSpeed = controls.stop ? 0 : throttle > 0 ? throttle * (autoSteering !== null ? 4.7 : controls.gallop ? 8.2 : 3.4) * slopeSpeedFactor : throttle < 0 ? throttle * 3.3 * slopeSpeedFactor : 0;
-    const acceleration = controls.stop ? 10 : desiredSpeed === 0 ? 3.6 : 2.4;
+    const desiredSpeed = controls.stop ? 0 : throttle > 0 ? throttle * (autoSteering !== null ? 3.8 : controls.gallop ? 6.2 : 2.8) * slopeSpeedFactor : throttle < 0 ? throttle * 2.5 * slopeSpeedFactor : 0;
+    const acceleration = controls.stop ? 8 : desiredSpeed === 0 ? 4.8 : controls.gallop ? 1.9 : 3.2;
     speed.current = THREE.MathUtils.damp(speed.current, desiredSpeed, acceleration, dt);
 
     // Steering follows the horse's travel direction: reverse steering is inverted.
     const analogSteering = THREE.MathUtils.clamp(controls.moveX, -1, 1);
     const steering = autoSteering !== null ? autoSteering : Math.abs(analogSteering) > .08 ? analogSteering : Number(controls.right) - Number(controls.left);
     const travelFactor = Math.abs(speed.current) > .15 ? Math.sign(speed.current) : 1;
-    const turnRate = THREE.MathUtils.lerp(.72, 1.55, THREE.MathUtils.clamp(Math.abs(speed.current) / 5, 0, 1));
+    const turnRate = THREE.MathUtils.lerp(.95, 1.42, THREE.MathUtils.clamp(Math.abs(speed.current) / 5, 0, 1));
     heading.current += steering * turnRate * travelFactor * dt;
-    root.current.rotation.y = THREE.MathUtils.damp(root.current.rotation.y, heading.current, 8, dt);
+    root.current.rotation.y = THREE.MathUtils.damp(root.current.rotation.y, heading.current, 11, dt);
 
     const previousX = root.current.position.x;
     const previousZ = root.current.position.z;
@@ -2372,6 +2372,29 @@ function MountainVegetation() {
   </instancedMesh>;
 }
 
+function MeadowHorizon() {
+  const sunRef = useRef<THREE.Mesh>(null);
+  const haloRef = useRef<THREE.Mesh>(null);
+  useFrame(({ clock }) => {
+    const phase = (clock.elapsedTime / 240) % 1;
+    const daylight = THREE.MathUtils.clamp(phase / .68, 0, 1);
+    const x = -38 + daylight * 76;
+    const y = 10 + Math.sin(Math.PI * daylight) * 24;
+    if (sunRef.current) {
+      sunRef.current.position.set(x, y, -72);
+      (sunRef.current.material as THREE.MeshBasicMaterial).opacity = phase < .72 ? .96 : .08;
+    }
+    if (haloRef.current) {
+      haloRef.current.position.set(x, y, -72.2);
+      (haloRef.current.material as THREE.MeshBasicMaterial).opacity = phase < .72 ? .12 : .015;
+    }
+  });
+  return <group>
+    <mesh ref={sunRef}><sphereGeometry args={[3.1, 20, 14]}/><meshBasicMaterial color="#ffd89a" toneMapped={false} transparent opacity={.96}/></mesh>
+    <mesh ref={haloRef}><sphereGeometry args={[5.6, 16, 12]}/><meshBasicMaterial color="#f5c98e" transparent opacity={.12} depthWrite={false}/></mesh>
+  </group>;
+}
+
 function TimeOfDayLighting({ profile }: { profile: GraphicsProfile }) {
   const background = useRef<THREE.Color>(null);
   const fog = useRef<THREE.Fog>(null);
@@ -2425,7 +2448,7 @@ function TimeOfDayLighting({ profile }: { profile: GraphicsProfile }) {
     <fog ref={fog} attach="fog" args={["#182b24", 13, 72]} />
     <ambientLight ref={ambient} intensity={.46} />
     <directionalLight ref={sun} position={[-18, 12, -26]} color="#e4a56f" intensity={.95}
-      castShadow={profile !== "performance"} shadow-mapSize={profile === "high" ? [1024, 1024] : [512, 512]} />
+      castShadow={profile !== "performance"} shadow-mapSize={profile === "high" ? [1024, 1024] : [256, 256]} />
     <hemisphereLight ref={sky} args={["#788779", "#4b4938", .7]} />
   </>;
 }
@@ -2776,7 +2799,7 @@ function SeasonalWeather({ season }: { season: "monsoon" | "winter" | "spring" |
 }
 
 function RaigadCitadel() {
-  const wallPath: [number, number][] = [[-12,-4],[-10,-10],[-4,-12],[4,-11],[11,-7],[13,0],[10,7],[4,11],[-5,10],[-12,5]];
+  const wallPath: [number, number][] = [[-18,-6],[-15,-15],[-6,-18],[7,-17],[17,-10],[19,1],[15,11],[6,17],[-7,16],[-18,8]];
   const wallSegments = wallPath.map((point, index) => {
     const next = wallPath[(index + 1) % wallPath.length];
     const dx = next[0] - point[0], dz = next[1] - point[1];
@@ -2799,36 +2822,36 @@ function RaigadCitadel() {
       {Array.from({length:8},(_,i)=>{const a=i*Math.PI/4;return <mesh key={i} position={[Math.cos(a)*1.28,4.7,Math.sin(a)*1.28]}><boxGeometry args={[.35,.48,.42]}/><meshStandardMaterial color="#8b7557" roughness={.98}/></mesh>;})}
     </group>)}
     {/* Rajsabha plinth and column rhythm, intentionally represented as surviving stonework. */}
-    <mesh position={[0,.28,0]} castShadow receiveShadow><boxGeometry args={[9,.55,6.2]}/><meshStandardMaterial color="#7c6b54" roughness={1}/></mesh>
-    <mesh position={[0,.59,0]} castShadow receiveShadow><boxGeometry args={[8.5,.14,5.8]}/><meshStandardMaterial color="#a18a6b" roughness={.97}/></mesh>
-    {[-3.35,-2.05,-.68,.68,2.05,3.35].flatMap((x)=>[-1.85,1.85].map((z)=> <group key={x+":"+z} position={[x,0,z]}>
+    <mesh position={[0,.28,0]} castShadow receiveShadow><boxGeometry args={[11,.55,8.2]}/><meshStandardMaterial color="#7c6b54" roughness={1}/></mesh>
+    <mesh position={[0,.59,0]} castShadow receiveShadow><boxGeometry args={[10.5,.14,7.8]}/><meshStandardMaterial color="#a18a6b" roughness={.97}/></mesh>
+    {[-4.2,-2.5,-.85,.85,2.5,4.2].flatMap((x)=>[-2.65,2.65].map((z)=> <group key={x+":"+z} position={[x,0,z]}>
       <mesh position={[0,1.5,0]} castShadow><cylinderGeometry args={[.22,.28,3,8]}/><meshStandardMaterial color="#927b5d" roughness={.96}/></mesh>
       <mesh position={[0,3.06,0]} castShadow><boxGeometry args={[.58,.18,.58]}/><meshStandardMaterial color="#aa916e" roughness={.94}/></mesh>
     </group>))}
-    <mesh position={[0,3.28,0]} castShadow><boxGeometry args={[8.2,.28,5.6]}/><meshStandardMaterial color="#756149" roughness={.98}/></mesh>
+    <mesh position={[0,3.28,0]} castShadow><boxGeometry args={[10.2,.28,7.6]}/><meshStandardMaterial color="#756149" roughness={.98}/></mesh>
     {/* Nagarkhana-like entrance block facing the royal court. */}
-    <group position={[0,0,-5.3]}>
+    <group position={[0,0,-8.8]}>
       <mesh position={[0,2.05,0]} castShadow receiveShadow><boxGeometry args={[5.8,4.1,1.3]}/><meshStandardMaterial color="#675741" roughness={.98}/></mesh>
       <mesh position={[0,1.6,.68]}><boxGeometry args={[1.65,2.75,.08]}/><meshStandardMaterial color="#251f18" roughness={1}/></mesh>
       <mesh position={[0,4.18,0]} castShadow><boxGeometry args={[6.2,.32,1.65]}/><meshStandardMaterial color="#a18a68" roughness={.95}/></mesh>
       {[-2.35,-1.55,-.78,0,.78,1.55,2.35].map((x)=> <mesh key={x} position={[x,4.48,0]} castShadow><boxGeometry args={[.5,.5,1.45]}/><meshStandardMaterial color="#927b5d" roughness={.98}/></mesh>)}
     </group>
     {/* Gangasagar-style stepped tank with dark water and worn stone coping. */}
-    <group position={[-7.3,.05,-2.4]}>
+    <group position={[-10.5,.05,-5.8]}>
       <mesh position={[0,.16,0]} castShadow><boxGeometry args={[4.9,.32,3.5]}/><meshStandardMaterial color="#77664e" roughness={1}/></mesh>
       <mesh position={[0,.34,0]}><boxGeometry args={[4.2,.08,2.8]}/><meshStandardMaterial color="#293d3b" metalness={.12} roughness={.25}/></mesh>
       {[-1.9,1.9].map((x)=> <mesh key={x} position={[x,.44,0]}><boxGeometry args={[.16,.18,3.05]}/><meshStandardMaterial color="#aa916e" roughness={.95}/></mesh>)}
       {[-1.25,0,1.25].map((z)=> <mesh key={z} position={[0,.44,z]}><boxGeometry args={[4.25,.18,.16]}/><meshStandardMaterial color="#aa916e" roughness={.95}/></mesh>)}
     </group>
     {/* Jagadishwar-inspired stone shrine silhouette on the citadel's eastern court. */}
-    <group position={[7.2,0,-1.6]}>
+    <group position={[11,0,-5.2]}>
       <mesh position={[0,.25,0]} castShadow><boxGeometry args={[4,.5,4]}/><meshStandardMaterial color="#75634c" roughness={1}/></mesh>
       <mesh position={[0,1.2,0]} castShadow><boxGeometry args={[2.7,1.5,2.7]}/><meshStandardMaterial color="#897457" roughness={.97}/></mesh>
       <mesh position={[0,2.5,0]} castShadow><coneGeometry args={[1.55,1.5,8]}/><meshStandardMaterial color="#6d5b45" roughness={.96}/></mesh>
       <mesh position={[0,3.35,0]}><sphereGeometry args={[.16,12,8]}/><meshStandardMaterial color="#b69a70" metalness={.25} roughness={.6}/></mesh>
     </group>
     {/* Bazaar peth: two disciplined rows of stone shop plinths facing a central lane. */}
-    {[-1,1].flatMap((side)=>Array.from({length:5},(_,i)=> <group key={side+":"+i} position={[side*5.2,.05,4.1+i*1.05]}>
+    {[-1,1].flatMap((side)=>Array.from({length:5},(_,i)=> <group key={side+":"+i} position={[side*7.2,.05,7+i*2.15]}>
       <mesh position={[0,.45,0]} castShadow><boxGeometry args={[2.2,.9,1.05]}/><meshStandardMaterial color="#746149" roughness={.98}/></mesh>
       <mesh position={[0,.96,0]} castShadow><boxGeometry args={[2.45,.14,1.25]}/><meshStandardMaterial color="#a18a68" roughness={.95}/></mesh>
       <mesh position={[0,1.62,0]} castShadow><boxGeometry args={[.14,1.25,.14]}/><meshStandardMaterial color="#927b5d" roughness={.98}/></mesh>
@@ -2838,14 +2861,14 @@ function RaigadCitadel() {
 
 
 function RegionalLandscape() {
-  const forestTrees = useMemo(() => Array.from({ length: 260 }, (_, i) => {
+  const forestTrees = useMemo(() => Array.from({ length: 82 }, (_, i) => {
     const x = Math.sin(i * 127.1) * 61;
     const z = Math.cos(i * 311.7) * 61;
     const nearFort = Math.hypot(x, z + 30) < 20;
     const nearRiver = Math.abs(x - Math.sin(z * .055) * 19) < 7;
     return { x, z, scale: .65 + ((i * 17) % 11) / 14, visible: !nearFort && !nearRiver };
   }).filter((tree) => tree.visible), []);
-  const grass = useMemo(() => Array.from({ length: 1700 }, (_, i) => ({
+  const grass = useMemo(() => Array.from({ length: 720 }, (_, i) => ({
     x: Math.sin(i * 78.233) * 66,
     z: Math.cos(i * 19.193) * 66,
     h: .12 + ((i * 13) % 10) * .025,
@@ -2910,7 +2933,7 @@ function RegionalLandscape() {
 }
 
 function ForestWildlife() {
-  const animals = useMemo(() => Array.from({ length: 16 }, (_, i) => ({
+  const animals = useMemo(() => Array.from({ length: 8 }, (_, i) => ({
     id: i, x: Math.sin(i * 41.7) * 54, z: Math.cos(i * 17.3) * 54,
     phase: i * 1.71, speed: .12 + (i % 4) * .035, species: i % 3
   })), []);
@@ -2948,6 +2971,7 @@ function World({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCa
   }, []);
   return <>
     <TimeOfDayLighting profile={profile} />
+    <MeadowHorizon />
     <pointLight position={[-3.2, 3.4, -8.8]} color="#f0b77d" intensity={5.5} distance={19} decay={2} />
     <pointLight position={[3.8, 2.6, -8.2]} color="#d69a68" intensity={2.1} distance={13} decay={2} />
     <CinematicAtmosphere />
@@ -2960,8 +2984,7 @@ function World({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCa
     <ForestUnderstory />
     <RegionalLandscape />
     <ForestWildlife />
-    <MountainBackdrop />
-    <MountainVegetation />
+    <MeadowHorizon />
     <RockOutcrops />
     <VoxelOutcrops />
     <ForestEdge />
@@ -2972,14 +2995,9 @@ function World({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCa
     <BastionRampartReturns />
     <StoneSteps />
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[MAHA_DARWAJA_APPROACH.gatePosition[0], -1.17, MAHA_DARWAJA_APPROACH.gatePosition[2]]}><planeGeometry args={[4.8, 45]} /><meshStandardMaterial color="#8b7458" roughness={1} /></mesh>
-    <Ridge position={[-8, .2, -11]} scale={[5, 7, 4]} color="#314b3b" />
-    <Ridge position={[-4, -.1, -17]} scale={[4, 5, 3]} color="#3c5541" />
-    <Ridge position={[9, .2, -14]} scale={[6, 7.4, 4]} color="#2b4436" />
-    <Ridge position={[13, -.2, -7]} scale={[4, 5.5, 3]} color="#3a5140" />
-    <Ridge position={[-13, -.2, -5]} scale={[4, 5, 3]} color="#263e31" />
-    <AssetModel assetId="raigad-gateway"><group scale={2.05}><Gate position={MAHA_DARWAJA_APPROACH.gatePosition} /></group></AssetModel>
-    <Flag position={[-3.55, 18.2, MAHA_DARWAJA_APPROACH.bastionCenterZ]} scale={1.38} />
-    <group scale={1.62}><RaigadCitadel /></group>
+    <AssetModel assetId="raigad-gateway"><group scale={2.8}><Gate position={MAHA_DARWAJA_APPROACH.gatePosition} /></group></AssetModel>
+    <Flag position={[-3.55, 23.5, MAHA_DARWAJA_APPROACH.bastionCenterZ]} scale={1.72} />
+    <group scale={2.35}><RaigadCitadel /></group>
     {APPROACH_TREES.map((tree) => <SahyadriTree key={tree.x + ":" + tree.z} position={[tree.x, terrainHeight(tree.x, tree.z), tree.z]} scale={tree.scale} />)}
     {PROJECT_LANDMARKS.map((landmark) => <ProjectShrine key={landmark.id} position={[landmark.x, terrainHeight(landmark.x, landmark.z), landmark.z]} title={landmark.title} accent={landmark.accent} />)}
     <CulturalWada position={[14, terrainHeight(14, -35) - .12, -35]} />
@@ -2989,7 +3007,7 @@ function World({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCa
     <Horse root={horseRef} controls={controls} onNear={onNear} onZone={onZone} onCollect={onCollect} autoTarget={autoTarget} onArrive={onArrive} onCancelAuto={onCancelAuto} />
     <FollowCamera target={horseRef} galloping={controls.gallop} orbit={cameraOrbit} zoom={cameraZoom} />
     <Float speed={.35} rotationIntensity={.04} floatIntensity={.1}><mesh position={[-6, 3.5, -12]}><sphereGeometry args={[.8, 20, 16]} /><meshBasicMaterial color="#9fc5d3" transparent opacity={.1} /></mesh></Float>
-    {profile !== "performance" && <Sparkles count={profile === "high" ? 70 : 28} scale={[22, 7, 32]} size={1.1} speed={profile === "high" ? .16 : .1} color="#e8c38a" opacity={.42} />}
+    {profile !== "performance" && <Sparkles count={profile === "high" ? 38 : 12} scale={[22, 7, 32]} size={1.1} speed={profile === "high" ? .16 : .1} color="#e8c38a" opacity={.42} />}
   </>;
 }
 
@@ -3136,6 +3154,12 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
   const [rendererStats, setRendererStats] = useState<RendererStats | null>(null);
   const [qualityMode, setQualityMode] = useState<"auto" | GraphicsProfile>("auto");
   const [autoProfile, setAutoProfile] = useState<GraphicsProfile>("balanced");
+  useEffect(() => {
+    const mobile = window.matchMedia("(max-width: 768px), (pointer: coarse)").matches;
+    const lowCore = (navigator.hardwareConcurrency || 8) <= 4;
+    const lowMemory = ("deviceMemory" in navigator ? Number((navigator as Navigator & { deviceMemory?: number }).deviceMemory) : 8) <= 4;
+    if (mobile || lowCore || lowMemory) setAutoProfile("performance");
+  }, []);
   const profile: GraphicsProfile = qualityMode === "auto" ? autoProfile : qualityMode;
   const handleRendererSample = useCallback((stats: RendererStats) => setRendererStats(stats), []);
   useEffect(() => { setDiagnosticsEnabled(new URLSearchParams(window.location.search).get("diagnostics") === "1"); }, []);
@@ -3336,7 +3360,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
   const trialClock = `${String(Math.floor(trialSeconds / 60)).padStart(2, "0")}:${String(trialSeconds % 60).padStart(2, "0")}`;
   return <div className="absolute inset-0">
     <VillageSoundscape zone={soundZone} />
-    <Canvas fallback={<div className="grid h-full place-items-center bg-[#263747] p-8 text-center text-sm text-[#e9ddc7]/75">This interactive scene needs WebGL. Use the project and journey pages from the navigation instead.</div>} shadows={profile !== "performance"} camera={{ position: [0, 2.5, 10], fov: 48 }} dpr={profile === "high" ? [1, 1.5] : profile === "balanced" ? [0.85, 1.15] : [0.65, 0.9]}>
+    <Canvas fallback={<div className="grid h-full place-items-center bg-[#263747] p-8 text-center text-sm text-[#e9ddc7]/75">This interactive scene needs WebGL. Use the project and journey pages from the navigation instead.</div>} shadows={profile === "high"} camera={{ position: [0, 2.5, 10], fov: 48 }} dpr={profile === "high" ? [0.85, 1.1] : profile === "balanced" ? [0.65, 0.85] : [0.5, 0.7]} gl={{ antialias: false, powerPreference: "high-performance", alpha: false }}>
       <Suspense fallback={null}>
         {diagnosticsEnabled && <RendererTelemetry enabled={diagnosticsEnabled} onSample={handleRendererSample} />}
         <Physics gravity={[0, -9.81, 0]} colliders={false}>
