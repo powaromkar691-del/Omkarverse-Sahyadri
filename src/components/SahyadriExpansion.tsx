@@ -76,6 +76,7 @@ export function JyotibaTempleInterior() {
 
 type Animal = { x:number; z:number; phase:number; speed:number; species:number };
 export function SahyadriForestFauna({ center = [-92,76], size = 56 }: { center?: [number,number]; size?: number }) {
+  const { camera } = useThree();
   const refs = useRef<Array<THREE.Group|null>>([]);
   const animals = useMemo<Animal[]>(()=>Array.from({length:10},(_,i)=>({x:center[0]+Math.sin(i*7.7)*size*.38,z:center[1]+Math.cos(i*4.1)*size*.38,phase:i*2.31,speed:.12+(i%4)*.035,species:i%3})),[center[0],center[1],size]);
   const trees = useMemo(()=>Array.from({length:900},(_,i)=>({x:center[0]+Math.sin(i*12.9898)*size*.49,z:center[1]+Math.cos(i*78.233)*size*.49,s:i%7===0?1.9:1.05})),[center[0],center[1],size]);
@@ -92,7 +93,13 @@ export function SahyadriForestFauna({ center = [-92,76], size = 56 }: { center?:
   },[trees]);
   useFrame(({clock})=>{
     const t=clock.elapsedTime;
-    refs.current.forEach((ref,i)=>{if(!ref)return;const a=animals[i];const x=a.x+Math.sin(t*a.speed+a.phase)*3.8;const z=a.z+Math.cos(t*a.speed*.83+a.phase)*3.8;ref.position.set(x,-1.2,z);ref.rotation.y=Math.atan2(Math.cos(t*a.speed+a.phase),-Math.sin(t*a.speed*.83+a.phase));ref.position.y=-1.2+Math.abs(Math.sin(t*2+a.phase))*.05;});
+    refs.current.forEach((ref,i)=>{
+      if(!ref)return;
+      if(camera.position.distanceToSquared(ref.position)>115*115){ref.visible=false;return;}
+      ref.visible=true;
+      const a=animals[i];const x=a.x+Math.sin(t*a.speed+a.phase)*3.8;const z=a.z+Math.cos(t*a.speed*.83+a.phase)*3.8;
+      ref.position.set(x,-1.2,z);ref.rotation.y=Math.atan2(Math.cos(t*a.speed+a.phase),-Math.sin(t*a.speed*.83+a.phase));ref.position.y=-1.2+Math.abs(Math.sin(t*2+a.phase))*.05;
+    });
   });
   return <group>
     <instancedMesh ref={trunks} args={[undefined,undefined,trees.length]} castShadow><cylinderGeometry args={[.16,.27,3,6]}/><meshStandardMaterial color="#514333" roughness={1}/></instancedMesh>
