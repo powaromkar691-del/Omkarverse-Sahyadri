@@ -112,8 +112,8 @@ const MAHA_DARWAJA_APPROACH = {
 } as const;
 
 const ENTRANCE_BASTIONS = [
-  { id: "west-bastion", x: -3.55, z: MAHA_DARWAJA_APPROACH.bastionCenterZ, radius: 1.48, height: 7.5 },
-  { id: "east-bastion", x: 3.55, z: MAHA_DARWAJA_APPROACH.bastionCenterZ, radius: 1.48, height: 6.5 }
+  { id: "west-bastion", x: -3.55, z: MAHA_DARWAJA_APPROACH.bastionCenterZ, radius: 2.18, height: 16.5 },
+  { id: "east-bastion", x: 3.55, z: MAHA_DARWAJA_APPROACH.bastionCenterZ, radius: 2.05, height: 14.3 }
 ] as const;
 
 const APPROACH_TREES = [
@@ -153,11 +153,7 @@ const JOURNEY_ROCKS = [
   { x: 6.9, z: 47.4, radius: .54, scale: [.78, .5, .8] as const }
 ] as const;
 
-const SAFFRON_SIGILS = [
-  { id: "seal-of-curiosity", x: 0, z: 10 },
-  { id: "seal-of-craft", x: 0, z: 32 },
-  { id: "seal-of-horizon", x: 0, z: 45 }
-] as const;
+const SAFFRON_SIGILS: readonly { id: string; x: number; z: number }[] = [];
 
 const JOURNEY_TREES = [
   { x: -8.1, z: 19.6, radius: .48, height: 1.18 },
@@ -286,27 +282,43 @@ function Ridge({ position, scale, color }: { position: [number, number, number];
 }
 
 function Flag({ position, scale = 1 }: { position: [number, number, number]; scale?: number }) {
-  const geometry = useMemo(() => new THREE.PlaneGeometry(.9, .48, 18, 10), []);
+  const geometry = useMemo(() => new THREE.PlaneGeometry(2.4, 1.5, 36, 24), []);
   const base = useMemo(() => Float32Array.from(geometry.attributes.position.array as ArrayLike<number>), [geometry]);
-  useFrame(({ clock }) => {
+  const phase = position[0] * .37 + position[2] * .11;
+  useFrame(({ clock }, delta) => {
     const attribute = geometry.attributes.position as THREE.BufferAttribute;
-    const t = clock.elapsedTime * 2.1 + position[0] * .37 + position[2] * .11;
+    const time = clock.elapsedTime;
+    const gust = .72 + .28 * Math.sin(time * .31 + phase) + .16 * Math.sin(time * .83 + phase * 1.7);
+    const windDirection = Math.sin(time * .17 + phase) * .24;
     for (let i = 0; i < attribute.count; i++) {
       const x = base[i * 3];
       const y = base[i * 3 + 1];
-      const anchored = THREE.MathUtils.clamp((x + .45) / .9, 0, 1);
-      const wave = Math.sin(t - x * 5.2 + y * 1.8) * .095 * anchored;
-      attribute.setZ(i, wave + Math.sin(t * .63 - x * 2.4) * .035 * anchored);
+      const anchored = THREE.MathUtils.clamp((x + 1.2) / 2.4, 0, 1);
+      const travellingWave = Math.sin(time * (2.15 + gust * .45) - x * 3.35 + y * 1.25 + phase);
+      const secondaryWave = Math.sin(time * 1.37 - x * 6.1 + y * 2.4 + phase * .6);
+      const flutter = Math.sin(time * 7.4 + x * 9.2 + y * 4.3) * .025;
+      const billow = (travellingWave * .27 + secondaryWave * .075 + flutter) * anchored * gust;
+      attribute.setZ(i, billow + windDirection * anchored * .16);
+      attribute.setY(i, y - Math.pow(anchored, 1.7) * (.035 + Math.max(0, -travellingWave) * .025));
     }
     attribute.needsUpdate = true;
     geometry.computeVertexNormals();
   });
   return <group position={position} scale={scale}>
-    <mesh position={[0, 1.35, 0]}><cylinderGeometry args={[.025, .035, 2.7, 8]} /><meshStandardMaterial color="#6d5034" roughness={.9} /></mesh>
-    <mesh geometry={geometry} position={[.45, 2.25, 0]}><meshStandardMaterial color="#e87522" side={THREE.DoubleSide} roughness={1} /></mesh>
+    <mesh position={[0, 2.7, 0]} castShadow><cylinderGeometry args={[.045, .075, 5.4, 10]} /><meshStandardMaterial color="#55402d" roughness={.88} metalness={.18} /></mesh>
+    <mesh position={[0, 5.45, 0]} castShadow><sphereGeometry args={[.105, 12, 10]} /><meshStandardMaterial color="#c5a06a" metalness={.62} roughness={.38} /></mesh>
+    <mesh geometry={geometry} position={[1.2, 4.62, 0]} castShadow>
+      <meshStandardMaterial color="#d66b20" side={THREE.DoubleSide} roughness={.94} metalness={0} />
+    </mesh>
+    {/* Sewn gold-toned hems and a restrained woven border; no invented royal emblem. */}
+    <mesh position={[1.2, 5.37, .018]}><boxGeometry args={[2.38, .035, .018]} /><meshStandardMaterial color="#d4ae72" roughness={.78} metalness={.22} /></mesh>
+    <mesh position={[1.2, 3.87, .018]}><boxGeometry args={[2.38, .035, .018]} /><meshStandardMaterial color="#b78a55" roughness={.82} metalness={.16} /></mesh>
+    <mesh position={[2.39, 4.62, .018]}><boxGeometry args={[.035, 1.48, .018]} /><meshStandardMaterial color="#d4ae72" roughness={.78} metalness={.22} /></mesh>
+    {Array.from({ length: 19 }, (_, index) => <mesh key={index} position={[.12 + index * .12, 5.31, .025]}>
+      <boxGeometry args={[.018, .045, .012]} /><meshStandardMaterial color="#f0d29a" roughness={.9} />
+    </mesh>)}
   </group>;
 }
-
 function Gate({ position }: { position: [number, number, number] }) {
   const archStones = useMemo(() => {
     const count = 13;
@@ -460,8 +472,7 @@ function Gate({ position }: { position: [number, number, number] }) {
     {[-1.65, -1.1, -.55, 0, .55, 1.1, 1.65].map((x, i) => <mesh key={x} position={[x, 3.34, .05]} castShadow>
       <boxGeometry args={[.42, .28, 1.05]} /><meshStandardMaterial color={i % 2 ? "#8d7050" : "#a18461"} roughness={.96} />
     </mesh>)}
-    <Flag position={[-1.7, 3.35, .4]} scale={.75} />
-    <Flag position={[1.7, 3.35, .4]} scale={.75} />
+    {/* The principal fort flag is mounted above the taller west bastion in the world composition. */}
   </group>;
 }
 
@@ -1945,8 +1956,8 @@ function EntranceBastions() {
   return <group>
     {ENTRANCE_BASTIONS.map((bastion) => {
       const height = bastion.height;
-      const topRadius = 1.02;
-      const baseRadius = 1.25;
+      const topRadius = 1.66;
+      const baseRadius = 2.12;
       const parapetY = height - .18;
       const courseHeights = [height * .16, height * .43, height * .7];
       return <group key={bastion.id} position={[bastion.x, -1.2, bastion.z]}>
@@ -1962,26 +1973,26 @@ function EntranceBastions() {
           return <mesh key={course + ":" + index}
             position={[Math.cos(angle) * radius, courseHeight, Math.sin(angle) * radius]}
             rotation={[0, -angle, 0]} castShadow receiveShadow>
-            <boxGeometry args={[.57, .39, .24]} />
+            <boxGeometry args={[.82, .52, .34]} />
             <meshStandardMaterial color={courseTones[(index * 3 + course) % courseTones.length]} roughness={.98} />
           </mesh>;
         }))}
         <mesh position={[0, .2, 0]} castShadow receiveShadow>
-          <cylinderGeometry args={[1.2, 1.3, .34, 16]} />
+          <cylinderGeometry args={[2.04, 2.22, .46, 20]} />
           <meshStandardMaterial color="#8a7358" roughness={.98} />
         </mesh>
         <mesh position={[0, height - .52, 0]} castShadow>
-          <cylinderGeometry args={[1.08, 1.14, .13, 16]} />
+          <cylinderGeometry args={[1.72, 1.82, .2, 20]} />
           <meshStandardMaterial color="#78634d" roughness={.96} />
         </mesh>
         <mesh position={[0, parapetY, 0]} castShadow>
-          <cylinderGeometry args={[1.16, 1.16, .28, 16]} />
+          <cylinderGeometry args={[1.9, 1.9, .34, 20]} />
           <meshStandardMaterial color="#b58a60" roughness={.94} />
         </mesh>
         {Array.from({ length: 10 }, (_, i) => {
           const angle = (i / 10) * Math.PI * 2;
-          return <mesh key={i} position={[Math.cos(angle) * 1.04, height + .12, Math.sin(angle) * 1.04]} rotation={[0, -angle, 0]} castShadow>
-            <boxGeometry args={[.32, .4, .36]} />
+          return <mesh key={i} position={[Math.cos(angle) * 1.78, height + .2, Math.sin(angle) * 1.78]} rotation={[0, -angle, 0]} castShadow>
+            <boxGeometry args={[.52, .62, .58]} />
             <meshStandardMaterial color={i % 2 ? "#927958" : "#9b7955"} roughness={.97} />
           </mesh>;
         })}
@@ -2665,13 +2676,13 @@ function WadaPhysicsBoundary() {
 
 type NavigationTarget = { id: string; label: string; x: number; z: number };
 const MAP_DESTINATIONS = [
-  { id: "maha-darwaja", label: "Maha Darwaja", x: 50, y: 9, worldX: 0, worldZ: -4.2 },
-  { id: "proxyai", label: "ProxyAI", x: 50, y: 27, worldX: 0, worldZ: -13.8 },
-  { id: "smart-village-management", label: "Digital Gram", x: 25, y: 43, worldX: -3.4, worldZ: -30 },
-  { id: "interview-coach", label: "Interview Coach", x: 75, y: 43, worldX: 3.4, worldZ: -30 },
-  { id: "culture", label: "Cultural Village", x: 84, y: 66, worldX: 10, worldZ: -33 },
-  { id: "journey", label: "Journey Ridge", x: 62, y: 82, worldX: 0, worldZ: 22 },
-  { id: "final-horizon", label: "Final Horizon", x: 38, y: 94, worldX: 0, worldZ: 49 }
+  { id: "maha-darwaja", label: "Maha Darwaja", x: 16, y: 66, worldX: 0, worldZ: -4.2 },
+  { id: "proxyai", label: "ProxyAI", x: 39, y: 56, worldX: 0, worldZ: -13.8 },
+  { id: "smart-village-management", label: "Digital Gram", x: 48, y: 43, worldX: -3.4, worldZ: -30 },
+  { id: "interview-coach", label: "Interview Coach", x: 61, y: 44, worldX: 3.4, worldZ: -30 },
+  { id: "culture", label: "Cultural Village", x: 76, y: 63, worldX: 10, worldZ: -33 },
+  { id: "journey", label: "Journey Ridge", x: 67, y: 28, worldX: 0, worldZ: 22 },
+  { id: "final-horizon", label: "Final Horizon", x: 82, y: 18, worldX: 0, worldZ: 49 }
 ] as const;
 
 function findRidingPath(startX: number, startZ: number, endX: number, endZ: number): Array<{ x: number; z: number }> {
@@ -2723,13 +2734,122 @@ function findRidingPath(startX: number, startZ: number, endX: number, endZ: numb
   return cells.map((index) => ({ x: minX + (index % width) * step, z: minZ + Math.floor(index / width) * step }));
 }
 
+function SeasonalWeather({ season }: { season: "monsoon" | "winter" | "spring" | "summer" }) {
+  const particles = useRef<THREE.InstancedMesh>(null);
+  const dummy = useMemo(() => new THREE.Object3D(), []);
+  const count = 112;
+  const palette = {
+    monsoon: { color: "#a9c7d0", sky: "#9bb8c2", ground: "#34483c", speed: 8.2, opacity: .42 },
+    winter: { color: "#e2e8df", sky: "#c4d4d8", ground: "#59645a", speed: 1.65, opacity: .8 },
+    spring: { color: "#e7a6a0", sky: "#e4c6a9", ground: "#526e48", speed: 1.15, opacity: .78 },
+    summer: { color: "#d9b46d", sky: "#e8c18b", ground: "#806343", speed: .72, opacity: .5 }
+  }[season];
+  useFrame(({ clock }, delta) => {
+    const mesh = particles.current;
+    if (!mesh) return;
+    for (let i = 0; i < count; i++) {
+      const seed = i * 12.9898;
+      const x = Math.sin(seed) * 19;
+      const z = ((i * 7.31) % 58) - 29;
+      const drift = Math.sin(clock.elapsedTime * .42 + seed) * (season === "monsoon" ? .12 : .65);
+      let y = ((i * 3.77 - clock.elapsedTime * palette.speed) % 18 + 18) % 18 - 2;
+      if (season === "winter") y = ((i * 3.77 - clock.elapsedTime * palette.speed) % 16 + 16) % 16 - 1;
+      if (season === "spring") y = ((i * 3.77 - clock.elapsedTime * palette.speed) % 13 + 13) % 13 - 1;
+      if (season === "summer") y = ((i * 3.77 + clock.elapsedTime * palette.speed) % 15 + 15) % 15 - 1;
+      dummy.position.set(x + drift, y, z);
+      dummy.rotation.set(clock.elapsedTime * .2 + seed, clock.elapsedTime * .13, clock.elapsedTime * .3 + seed);
+      const size = season === "monsoon" ? .018 : season === "winter" ? .045 : season === "spring" ? .065 : .025;
+      dummy.scale.set(season === "monsoon" ? size : size * 1.3, season === "monsoon" ? .42 : size, size);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+  });
+  return <group>
+    <hemisphereLight args={[palette.sky, palette.ground, season === "monsoon" ? .42 : .3]} />
+    <instancedMesh ref={particles} args={[undefined, undefined, count]} frustumCulled={false}>
+      <boxGeometry args={[1, 1, 1]} />
+      <meshStandardMaterial color={palette.color} transparent opacity={palette.opacity} roughness={1} />
+    </instancedMesh>
+  </group>;
+}
+
+function RaigadCitadel() {
+  const wallPath: [number, number][] = [[-12,-4],[-10,-10],[-4,-12],[4,-11],[11,-7],[13,0],[10,7],[4,11],[-5,10],[-12,5]];
+  const wallSegments = wallPath.map((point, index) => {
+    const next = wallPath[(index + 1) % wallPath.length];
+    const dx = next[0] - point[0], dz = next[1] - point[1];
+    return { x: (point[0] + next[0]) / 2, z: (point[1] + next[1]) / 2, length: Math.hypot(dx, dz), angle: Math.atan2(dx, dz) };
+  });
+  return <group position={[0, -1.16, -38]}>
+    {/* Irregular plateau enclosure, battered basalt curtain walls and crenellated walkways. */}
+    {wallSegments.map((wall, index) => <group key={index} position={[wall.x, 0, wall.z]} rotation={[0, wall.angle, 0]}>
+      <mesh position={[0, 1.18, 0]} castShadow receiveShadow><boxGeometry args={[wall.length, 2.36, .86]} /><meshStandardMaterial color="#5d5141" roughness={.99} /></mesh>
+      {Array.from({ length: Math.max(2, Math.floor(wall.length / 1.05)) }, (_, block) => <mesh key={block} position={[-wall.length / 2 + .55 + block * 1.05, .34 + (block % 2) * .025, .45]} castShadow receiveShadow>
+        <boxGeometry args={[.98, .62, .16]} /><meshStandardMaterial color={["#78664f","#927b5d","#6c5b48","#9a8465"][(block + index) % 4]} roughness={.98} />
+      </mesh>)}
+      {Array.from({ length: Math.max(2, Math.floor(wall.length / 1.55)) }, (_, merlon) => <mesh key={"m"+merlon} position={[-wall.length / 2 + .8 + merlon * 1.55, 2.52, 0]} castShadow>
+        <boxGeometry args={[.72, .55, 1.02]} /><meshStandardMaterial color="#8e795d" roughness={.98} />
+      </mesh>)}
+    </group>)}
+    {wallPath.filter((_, index) => index % 2 === 0).map(([x,z], index) => <group key={index} position={[x,0,z]}>
+      <mesh position={[0,2.15,0]} castShadow receiveShadow><cylinderGeometry args={[1.12,1.48,4.3,12]} /><meshStandardMaterial color="#625440" roughness={.98} /></mesh>
+      <mesh position={[0,4.35,0]} castShadow><cylinderGeometry args={[1.35,1.35,.28,12]} /><meshStandardMaterial color="#9b8260" roughness={.96} /></mesh>
+      {Array.from({length:8},(_,i)=>{const a=i*Math.PI/4;return <mesh key={i} position={[Math.cos(a)*1.28,4.7,Math.sin(a)*1.28]}><boxGeometry args={[.35,.48,.42]}/><meshStandardMaterial color="#8b7557" roughness={.98}/></mesh>;})}
+    </group>)}
+    {/* Rajsabha plinth and column rhythm, intentionally represented as surviving stonework. */}
+    <mesh position={[0,.28,0]} castShadow receiveShadow><boxGeometry args={[9,.55,6.2]}/><meshStandardMaterial color="#7c6b54" roughness={1}/></mesh>
+    <mesh position={[0,.59,0]} castShadow receiveShadow><boxGeometry args={[8.5,.14,5.8]}/><meshStandardMaterial color="#a18a6b" roughness={.97}/></mesh>
+    {[-3.35,-2.05,-.68,.68,2.05,3.35].flatMap((x)=>[-1.85,1.85].map((z)=> <group key={x+":"+z} position={[x,0,z]}>
+      <mesh position={[0,1.5,0]} castShadow><cylinderGeometry args={[.22,.28,3,8]}/><meshStandardMaterial color="#927b5d" roughness={.96}/></mesh>
+      <mesh position={[0,3.06,0]} castShadow><boxGeometry args={[.58,.18,.58]}/><meshStandardMaterial color="#aa916e" roughness={.94}/></mesh>
+    </group>))}
+    <mesh position={[0,3.28,0]} castShadow><boxGeometry args={[8.2,.28,5.6]}/><meshStandardMaterial color="#756149" roughness={.98}/></mesh>
+    {/* Nagarkhana-like entrance block facing the royal court. */}
+    <group position={[0,0,-5.3]}>
+      <mesh position={[0,2.05,0]} castShadow receiveShadow><boxGeometry args={[5.8,4.1,1.3]}/><meshStandardMaterial color="#675741" roughness={.98}/></mesh>
+      <mesh position={[0,1.6,.68]}><boxGeometry args={[1.65,2.75,.08]}/><meshStandardMaterial color="#251f18" roughness={1}/></mesh>
+      <mesh position={[0,4.18,0]} castShadow><boxGeometry args={[6.2,.32,1.65]}/><meshStandardMaterial color="#a18a68" roughness={.95}/></mesh>
+      {[-2.35,-1.55,-.78,0,.78,1.55,2.35].map((x)=> <mesh key={x} position={[x,4.48,0]} castShadow><boxGeometry args={[.5,.5,1.45]}/><meshStandardMaterial color="#927b5d" roughness={.98}/></mesh>)}
+    </group>
+    {/* Gangasagar-style stepped tank with dark water and worn stone coping. */}
+    <group position={[-7.3,.05,-2.4]}>
+      <mesh position={[0,.16,0]} castShadow><boxGeometry args={[4.9,.32,3.5]}/><meshStandardMaterial color="#77664e" roughness={1}/></mesh>
+      <mesh position={[0,.34,0]}><boxGeometry args={[4.2,.08,2.8]}/><meshStandardMaterial color="#293d3b" metalness={.12} roughness={.25}/></mesh>
+      {[-1.9,1.9].map((x)=> <mesh key={x} position={[x,.44,0]}><boxGeometry args={[.16,.18,3.05]}/><meshStandardMaterial color="#aa916e" roughness={.95}/></mesh>)}
+      {[-1.25,0,1.25].map((z)=> <mesh key={z} position={[0,.44,z]}><boxGeometry args={[4.25,.18,.16]}/><meshStandardMaterial color="#aa916e" roughness={.95}/></mesh>)}
+    </group>
+    {/* Jagadishwar-inspired stone shrine silhouette on the citadel's eastern court. */}
+    <group position={[7.2,0,-1.6]}>
+      <mesh position={[0,.25,0]} castShadow><boxGeometry args={[4,.5,4]}/><meshStandardMaterial color="#75634c" roughness={1}/></mesh>
+      <mesh position={[0,1.2,0]} castShadow><boxGeometry args={[2.7,1.5,2.7]}/><meshStandardMaterial color="#897457" roughness={.97}/></mesh>
+      <mesh position={[0,2.5,0]} castShadow><coneGeometry args={[1.55,1.5,8]}/><meshStandardMaterial color="#6d5b45" roughness={.96}/></mesh>
+      <mesh position={[0,3.35,0]}><sphereGeometry args={[.16,12,8]}/><meshStandardMaterial color="#b69a70" metalness={.25} roughness={.6}/></mesh>
+    </group>
+    {/* Bazaar peth: two disciplined rows of stone shop plinths facing a central lane. */}
+    {[-1,1].flatMap((side)=>Array.from({length:5},(_,i)=> <group key={side+":"+i} position={[side*5.2,.05,4.1+i*1.05]}>
+      <mesh position={[0,.45,0]} castShadow><boxGeometry args={[2.2,.9,1.05]}/><meshStandardMaterial color="#746149" roughness={.98}/></mesh>
+      <mesh position={[0,.96,0]} castShadow><boxGeometry args={[2.45,.14,1.25]}/><meshStandardMaterial color="#a18a68" roughness={.95}/></mesh>
+      <mesh position={[0,1.62,0]} castShadow><boxGeometry args={[.14,1.25,.14]}/><meshStandardMaterial color="#927b5d" roughness={.98}/></mesh>
+    </group>))}
+  </group>;
+}
+
 function World({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCancelAuto, cameraOrbit, cameraZoom, profile }: { controls: Controls; onNear: (slug: string | null) => void; onZone: (zone: SoundZone) => void; onCollect: (id: string) => void; autoTarget: NavigationTarget | null; onArrive: (id: string) => void; onCancelAuto: () => void; cameraOrbit: { x: number; y: number }; cameraZoom: number; profile: GraphicsProfile }) {
   const horseRef = useRef<THREE.Group>(null);
+  const [season, setSeason] = useState<"monsoon" | "winter" | "spring" | "summer">("monsoon");
+  useEffect(() => {
+    const seasons = ["monsoon", "winter", "spring", "summer"] as const;
+    let index = 0;
+    const timer = window.setInterval(() => { index = (index + 1) % seasons.length; setSeason(seasons[index]); }, 42000);
+    return () => window.clearInterval(timer);
+  }, []);
   return <>
     <TimeOfDayLighting profile={profile} />
     <pointLight position={[-3.2, 3.4, -8.8]} color="#f0b77d" intensity={5.5} distance={19} decay={2} />
     <pointLight position={[3.8, 2.6, -8.2]} color="#d69a68" intensity={2.1} distance={13} decay={2} />
     <CinematicAtmosphere />
+    <SeasonalWeather season={season} />
     {/* The rendered heightfield is also the physical ground surface for the horse controller. */}
     <RigidBody type="fixed" colliders="trimesh">
       <Terrain />
@@ -2753,38 +2873,21 @@ function World({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCa
     <Ridge position={[9, .2, -14]} scale={[6, 7.4, 4]} color="#2b4436" />
     <Ridge position={[13, -.2, -7]} scale={[4, 5.5, 3]} color="#3a5140" />
     <Ridge position={[-13, -.2, -5]} scale={[4, 5, 3]} color="#263e31" />
-    <AssetModel assetId="raigad-gateway"><Gate position={MAHA_DARWAJA_APPROACH.gatePosition} /></AssetModel>
+    <AssetModel assetId="raigad-gateway"><group scale={1.34}><Gate position={MAHA_DARWAJA_APPROACH.gatePosition} /></group></AssetModel>
+    <Flag position={[-3.55, 15.15, MAHA_DARWAJA_APPROACH.bastionCenterZ]} scale={1.05} />
+    <RaigadCitadel />
     {APPROACH_TREES.map((tree) => <SahyadriTree key={tree.x + ":" + tree.z} position={[tree.x, terrainHeight(tree.x, tree.z), tree.z]} scale={tree.scale} />)}
     {PROJECT_LANDMARKS.map((landmark) => <ProjectShrine key={landmark.id} position={[landmark.x, terrainHeight(landmark.x, landmark.z), landmark.z]} title={landmark.title} accent={landmark.accent} />)}
     <CulturalWada position={[14, terrainHeight(14, -35) - .12, -35]} />
     <SahyadriJourneyTrail />
     {SAFFRON_SIGILS.map((sigil, index) => <SaffronSigil key={sigil.id} position={[sigil.x, terrainHeight(sigil.x, sigil.z) + 1.2, sigil.z]} number={index + 1} />)}
     <WadaPhysicsBoundary />
-    <Flag position={[-4, -1.2, -5]} scale={.8} />
-    <Flag position={[4, -1.2, -5]} scale={.8} />
     <StaticWorldColliders />
     <Horse root={horseRef} controls={controls} onNear={onNear} onZone={onZone} onCollect={onCollect} autoTarget={autoTarget} onArrive={onArrive} onCancelAuto={onCancelAuto} />
     <FollowCamera target={horseRef} galloping={controls.gallop} orbit={cameraOrbit} zoom={cameraZoom} />
     <Float speed={.35} rotationIntensity={.04} floatIntensity={.1}><mesh position={[-6, 3.5, -12]}><sphereGeometry args={[.8, 20, 16]} /><meshBasicMaterial color="#d6a46a" transparent opacity={.1} /></mesh></Float>
     {profile !== "performance" && <Sparkles count={profile === "high" ? 70 : 28} scale={[22, 7, 32]} size={1.1} speed={profile === "high" ? .16 : .1} color="#e8c38a" opacity={.42} />}
   </>;
-}
-
-function SaffronSigil({ position, number }: { position: [number, number, number]; number: number }) {
-  const ring = useRef<THREE.Group>(null);
-  useFrame((state, delta) => {
-    if (!ring.current) return;
-    ring.current.rotation.y += delta * .65;
-    ring.current.position.y = position[1] + Math.sin(state.clock.elapsedTime * 1.8 + number) * .09;
-  });
-  return <group ref={ring} position={position}>
-    <mesh rotation={[Math.PI / 2, 0, 0]}>
-      <torusGeometry args={[.42, .045, 9, 32]} />
-      <meshStandardMaterial color="#e87522" emissive="#b64b12" emissiveIntensity={1.25} metalness={.55} roughness={.3} />
-    </mesh>
-    <mesh><octahedronGeometry args={[.19, 1]} /><meshStandardMaterial color="#f4d39a" emissive="#d6a46a" emissiveIntensity={.9} metalness={.4} roughness={.28} /></mesh>
-    <Sparkles count={7} scale={1.15} size={1.4} speed={.32} color="#f4d39a" />
-  </group>;
 }
 
 function VillageSoundscape({ zone }: { zone: SoundZone }) {
@@ -3161,28 +3264,42 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
             <div className="relative min-h-0 flex-1 overflow-hidden rounded-lg border border-[#806746]/50 bg-[#d9c79f] shadow-[inset_0_0_45px_rgba(88,64,35,.16)]">
               <div className="absolute inset-0 opacity-35" style={{ backgroundImage: "radial-gradient(#7e6747 0.7px,transparent 0.7px)", backgroundSize: "8px 8px" }} />
               <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
-                <g fill="none" stroke="#8b7652" strokeOpacity=".34" strokeWidth=".32">
-                  <path d="M-8 18 Q8 4 24 13 T55 10 T104 18"/><path d="M-8 24 Q10 10 26 19 T58 16 T104 24"/>
-                  <path d="M-8 76 Q10 62 26 71 T58 68 T104 76"/><path d="M-8 83 Q10 69 26 78 T58 75 T104 83"/>
-                  <path d="M8 -5 Q22 10 15 28 T20 58 T10 105"/><path d="M15 -5 Q29 10 22 28 T27 58 T17 105"/>
-                  <path d="M86 -5 Q72 10 79 28 T74 58 T91 105"/><path d="M93 -5 Q79 10 86 28 T81 58 T98 105"/>
+                <defs>
+                  <clipPath id="raigadPlateau"><path d="M7 68 L13 59 L11 48 L17 42 L20 31 L31 27 L38 19 L50 17 L58 22 L70 17 L80 24 L91 33 L86 43 L92 53 L84 62 L87 72 L77 79 L65 75 L55 84 L43 80 L32 87 L21 81 L12 78 Z"/></clipPath>
+                </defs>
+                <path d="M7 68 L13 59 L11 48 L17 42 L20 31 L31 27 L38 19 L50 17 L58 22 L70 17 L80 24 L91 33 L86 43 L92 53 L84 62 L87 72 L77 79 L65 75 L55 84 L43 80 L32 87 L21 81 L12 78 Z" fill="#c3b184" stroke="#695638" strokeWidth="1.5" strokeLinejoin="round"/>
+                <g clipPath="url(#raigadPlateau)" fill="none" stroke="#8b7652" strokeOpacity=".42" strokeWidth=".38">
+                  <path d="M0 20 Q17 13 29 23 T54 22 T79 22 T105 18"/><path d="M0 25 Q17 18 29 28 T54 27 T79 27 T105 23"/>
+                  <path d="M0 31 Q17 24 29 34 T54 33 T79 33 T105 29"/><path d="M0 72 Q16 65 29 74 T55 73 T81 73 T105 68"/>
+                  <path d="M0 78 Q16 71 29 80 T55 79 T81 79 T105 74"/><path d="M0 84 Q16 77 29 86 T55 85 T81 85 T105 80"/>
+                  <path d="M14 0 Q25 18 19 35 T25 65 T14 105"/><path d="M20 0 Q31 18 25 35 T31 65 T20 105"/>
+                  <path d="M77 0 Q68 18 74 35 T68 65 T81 105"/><path d="M84 0 Q75 18 81 35 T75 65 T88 105"/>
                 </g>
-                <g fill="none" stroke="#6e5838" strokeWidth="1.2" strokeLinejoin="round">
-                  <path d="M19 20 L33 13 L49 16 L60 10 L77 17 L85 31 L81 47 L88 60 L77 77 L61 83 L47 78 L31 86 L17 72 L21 57 L12 42 Z"/>
-                  <path d="M23 24 L35 19 L49 22 L60 17 L74 23 L80 34 L76 48 L82 59 L72 72 L60 77 L47 72 L33 79 L22 68 L26 56 L17 42 Z" strokeWidth=".65" strokeDasharray="1.4 1.2"/>
-                  <path d="M39 29 L51 25 L65 29 L71 39 L68 52 L74 61 L63 69 L50 65 L39 71 L29 60 L34 48 L28 39 Z" strokeWidth=".55"/>
+                <g fill="none" stroke="#5c4930" strokeWidth="1.05" strokeLinejoin="round">
+                  <path d="M17 66 L22 55 L20 43 L29 35 L40 31 L53 28 L66 29 L78 35 L82 46 L78 58 L83 67 L73 75 L60 72 L49 78 L37 74 L25 78 Z"/>
+                  <path d="M23 64 L28 55 L26 45 L34 39 L43 36 L55 34 L66 35 L74 40 L77 48 L73 58 L77 66 L69 70 L59 68 L49 73 L38 69 L28 73 Z" strokeDasharray="1.1 .8" strokeWidth=".5"/>
+                  <path d="M35 48 L43 42 L53 42 L61 46 L64 55 L58 63 L47 65 L38 59 Z" strokeWidth=".55"/>
                 </g>
-                <g fill="#92764c" fillOpacity=".28" stroke="#6e5838" strokeWidth=".45">
-                  <rect x="16" y="38" width="7" height="7"/><rect x="77" y="28" width="7" height="7"/><rect x="72" y="69" width="7" height="7"/><rect x="28" y="76" width="7" height="7"/>
+                <g fill="#8a714b" stroke="#59452d" strokeWidth=".35">
+                  <path d="M18 62 l5 -3 4 3 -1 6 -6 2 -3 -3z"/><path d="M71 32 l5 -2 4 4 -2 5 -6 1 -3 -4z"/>
+                  <path d="M67 67 l6 -2 4 4 -3 5 -6 0 -3 -3z"/><path d="M34 29 l4 -3 5 2 -1 5 -5 2 -4 -2z"/>
                 </g>
-                <g fill="none" stroke="#7b4e2b" strokeWidth=".8">
-                  <path d="M49 17 L50 27 L45 35 L50 43 L50 52 L57 61 L58 73" strokeDasharray="1.5 1.1"/>
-                  <path d="M49 17 L50 27 L45 35 L50 43 L50 52 L57 61 L58 73" strokeWidth=".35"/>
-                  <path d="M22 48 L35 45 L45 35 M50 52 L66 48 L76 48 M50 52 L41 65 L33 77" strokeDasharray="1 1"/>
+                <g fill="#6b5538" stroke="#806746" strokeWidth=".28">
+                  <rect x="43" y="48" width="5" height="4"/><rect x="49" y="48" width="5" height="4"/><rect x="55" y="48" width="5" height="4"/>
+                  <rect x="43" y="54" width="5" height="4"/><rect x="49" y="54" width="5" height="4"/><rect x="55" y="54" width="5" height="4"/>
                 </g>
-                <g fill="#6e5838" fontSize="2.8" letterSpacing=".5"><text x="6" y="10">WESTERN ESCARPMENT</text><text x="67" y="94">SOUTH RIDGE</text><text x="64" y="8">FORT WALL</text></g>
-                <g stroke="#6e5838" fill="none" strokeWidth=".55"><path d="M91 8 V18 M88 11 L91 8 L94 11"/><circle cx="91" cy="8" r="3.5"/></g>
-                <g fill="#6e5838" fontSize="3"><text x="89.5" y="23">N</text></g>
+                <g fill="none" stroke="#79532f" strokeWidth=".85" strokeDasharray="1.2 .8">
+                  <path d="M17 66 Q25 64 29 57 T42 51 L48 54 L56 50 L66 44 L74 48"/>
+                  <path d="M48 54 L50 43 L57 36 L67 30"/><path d="M49 56 L43 65 L36 71"/>
+                </g>
+                <g fill="#4e412d" fontSize="2.55" fontWeight="600" letterSpacing=".15">
+                  <text x="27" y="46">BAZAAR PETH</text><text x="43" y="40">RAJSABHA</text><text x="57" y="61">JAGDISHWAR</text>
+                  <text x="67" y="25">GANGASAGAR</text><text x="9" y="74">MAHA DARWAJA</text><text x="68" y="78">HIRKANI BURUJ</text>
+                  <text x="36" y="19">TAKMAK TOK</text>
+                </g>
+                <g stroke="#59452d" fill="none" strokeWidth=".6"><path d="M91 7 V18 M88 11 L91 7 L94 11"/><circle cx="91" cy="7" r="3.2"/></g>
+                <text x="89.7" y="22" fill="#59452d" fontSize="3">N</text>
+                <path d="M5 91 L18 91 M5 89 V93 M18 89 V93" stroke="#6b5538" strokeWidth=".6"/><text x="5" y="96" fill="#6b5538" fontSize="2.4">SCHEMATIC SCALE</text>
               </svg>
               <div className="absolute left-[45%] top-[5%] rounded-sm border border-[#806746]/50 bg-[#d8c49b]/90 px-2 py-1 text-[7px] font-bold uppercase tracking-[.12em] text-[#6e5838]">Citadel</div>
               {MAP_DESTINATIONS.map((point, index) => <button key={point.id} type="button" title={"Ride to " + point.label} aria-label={"Ride to " + point.label} onClick={() => handleNavigate({ id: point.id, label: point.label, x: point.worldX, z: point.worldZ })} className="group absolute z-10 -translate-x-1/2 -translate-y-1/2 outline-none" style={{ left: point.x + "%", top: point.y + "%" }}>
@@ -3208,12 +3325,16 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
       </aside>
     </div>}
     <div aria-live="polite" className={"pointer-events-none fixed inset-0 z-[110] flex items-center justify-center bg-[#080e0b] transition-opacity duration-500 " + (transitionTarget ? "opacity-100" : "opacity-0")}>
-      {transitionTarget && <div className="relative flex h-full w-full flex-col items-center justify-center overflow-hidden bg-[radial-gradient(ellipse_at_50%_55%,rgba(92,119,76,.28),transparent_58%)]">
-        <div className="absolute left-1/2 top-0 h-full w-px -translate-x-1/2 bg-gradient-to-b from-transparent via-[#d6a46a]/50 to-transparent" />
-        <p className="text-[9px] uppercase tracking-[.42em] text-[#d6a46a]">OMKARVERSE · SAHYADRI</p>
-        <h2 className="mt-4 font-display text-3xl text-[#f4f0e8] md:text-5xl">{transitionTarget.label}</h2>
-        <p className="mt-3 text-[9px] uppercase tracking-[.24em] text-[#e9ddc7]/45">Preparing your journey</p>
-        <div className="mt-7 h-px w-40 overflow-hidden bg-white/10"><div className="h-full w-1/2 animate-pulse bg-[#e87522]" /></div>
+      {transitionTarget && <div className="relative flex h-full w-full flex-col items-center justify-center overflow-hidden bg-[#111b16]">
+        <div className="absolute inset-0 grid grid-cols-9 grid-rows-9">
+          {Array.from({ length: 81 }, (_, index) => <span key={index} className="voxel-transition-cell" style={{ animationDelay: ((index * 17) % 29) * 12 + "ms" }} />)}
+        </div>
+        <div className="relative z-10 flex flex-col items-center border border-[#d6a46a]/25 bg-[#101915]/75 px-10 py-8 text-center backdrop-blur-sm">
+          <p className="text-[9px] uppercase tracking-[.42em] text-[#d6a46a]">OMKARVERSE · SAHYADRI</p>
+          <h2 className="mt-4 font-display text-3xl text-[#f4f0e8] md:text-5xl">{transitionTarget.label}</h2>
+          <p className="mt-3 text-[9px] uppercase tracking-[.24em] text-[#e9ddc7]/55">Rebuilding the path · Loading region</p>
+          <div className="mt-7 flex gap-1.5">{Array.from({ length: 7 }, (_, i) => <span key={i} className="h-2 w-2 bg-[#d6a46a] animate-pulse" style={{ animationDelay: i * 90 + "ms" }} />)}</div>
+        </div>
       </div>}
     </div>
     {autoTarget && <div className="pointer-events-auto absolute bottom-24 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-full border border-[#d6a46a]/40 bg-[#101915]/90 px-4 py-2 text-[9px] uppercase tracking-[.13em] text-[#e9ddc7] shadow-xl backdrop-blur-xl"><span className="h-2 w-2 animate-pulse rounded-full bg-[#e87522]"/><span>Riding to {autoTarget.label}</span><button type="button" onClick={handleCancelAuto} className="ml-1 rounded-full border border-white/20 px-2 py-1 text-[8px] hover:border-[#e87522]">Cancel</button></div>}
@@ -3225,9 +3346,6 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
       <p className="mt-4 border-t border-white/10 pt-3 text-[9px] leading-4 text-[#e9ddc7]/45">On touchscreens, use the on-screen joystick, Gallop and Stop controls. Drag the upper-right area to orbit the camera.</p>
     </aside>}
 
-    <div className="pointer-events-none absolute left-4 top-14 z-30 rounded-full border border-[#d6a46a]/25 bg-[#101915]/75 px-3 py-2 text-[8px] uppercase tracking-[.14em] text-[#e9ddc7]/75 backdrop-blur-xl md:left-5 md:top-16">
-      Saffron seals · <span className="text-[#e87522]">{collectedSigils.length}/3</span>
-    </div>
     <button
       type="button"
       aria-label={`Graphics quality: ${qualityMode === "auto" ? `Auto, currently ${profile}` : qualityMode}. Change graphics quality`}
