@@ -2754,6 +2754,10 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
   const [mapOpen, setMapOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [visited, setVisited] = useState<string[]>([]);
+  const [discoveryToast, setDiscoveryToast] = useState<string | null>(null);
+  const [trialStartedAt, setTrialStartedAt] = useState<number | null>(null);
+  const [trialElapsed, setTrialElapsed] = useState(0);
+  const [trialComplete, setTrialComplete] = useState(false);
   const [soundZone, setSoundZone] = useState<SoundZone>("forest");
   const [joystickPoint, setJoystickPoint] = useState({ x: 0, y: 0 });
   const joystickRef = useRef<HTMLDivElement>(null);
@@ -2761,8 +2765,35 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
   const joystickAxes = useRef({ x: 0, y: 0 });
   const [gamepadConnected, setGamepadConnected] = useState(false);
   useEffect(() => {
-    if (near) setVisited((current) => current.includes(near) ? current : [...current, near]);
-  }, [near]);
+    if (!near || visited.includes(near)) return;
+    setVisited((current) => current.includes(near) ? current : [...current, near]);
+    const labels: Record<string, string> = {
+      "maha-darwaja": "Maha Darwaja",
+      proxyai: "ProxyAI",
+      "smart-village-management": "Digital Gram",
+      "interview-coach": "Interview Coach",
+      culture: "Cultural Village",
+      journey: "Sahyadri Journey",
+      "final-horizon": "Final Horizon"
+    };
+    setDiscoveryToast(labels[near] ?? "New landmark");
+  }, [near, visited]);
+  useEffect(() => {
+    if (!discoveryToast) return;
+    const timeout = window.setTimeout(() => setDiscoveryToast(null), 3200);
+    return () => window.clearTimeout(timeout);
+  }, [discoveryToast]);
+  useEffect(() => {
+    if (trialStartedAt === null) return;
+    const timer = window.setInterval(() => setTrialElapsed(Date.now() - trialStartedAt), 100);
+    return () => window.clearInterval(timer);
+  }, [trialStartedAt]);
+  useEffect(() => {
+    if (near !== "final-horizon" || trialStartedAt === null) return;
+    setTrialElapsed(Date.now() - trialStartedAt);
+    setTrialStartedAt(null);
+    setTrialComplete(true);
+  }, [near, trialStartedAt]);
   useEffect(() => {
     const mobile = window.matchMedia("(max-width: 767px)").matches;
     const cores = navigator.hardwareConcurrency || 4;
@@ -2796,9 +2827,18 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
     if (key.toLowerCase() === "r" && down) window.dispatchEvent(new CustomEvent("horse-reset"));
     if (key.toLowerCase() === "e" && down && near) onProject(near);
     if (down && key.toLowerCase() === "m") setMapOpen((open) => !open);
+    if (down && key.toLowerCase() === "t") {
+      if (trialStartedAt !== null) {
+        setTrialStartedAt(null);
+      } else {
+        setTrialElapsed(0);
+        setTrialComplete(false);
+        setTrialStartedAt(Date.now());
+      }
+    }
     if (down && key === "?") setHelpOpen((open) => !open);
     if (down && key === "Escape") { setMapOpen(false); setHelpOpen(false); }
-  }, [near, onProject]);
+  }, [near, onProject, trialStartedAt]);
   useEffect(() => {
     let frame = 0;
     let previousTime = 0;
@@ -2847,7 +2887,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
   useEffect(() => {
     const down = (event: KeyboardEvent) => {
       if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(event.key)) event.preventDefault();
-      if (event.repeat && ["m", "M", "?", "Escape", "e", "E"].includes(event.key)) return;
+      if (event.repeat && ["m", "M", "?", "Escape", "e", "E", "t", "T"].includes(event.key)) return;
       setKey(event.key, true);
     };
     const up = (event: KeyboardEvent) => setKey(event.key, false);
@@ -2864,6 +2904,8 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
       document.removeEventListener("visibilitychange", handleVisibility);
     };
   }, [setKey, releaseJoystick]);
+  const trialSeconds = Math.floor(trialElapsed / 1000);
+  const trialClock = `${String(Math.floor(trialSeconds / 60)).padStart(2, "0")}:${String(trialSeconds % 60).padStart(2, "0")}`;
   return <div className="absolute inset-0">
     <VillageSoundscape zone={soundZone} />
     <Canvas fallback={<div className="grid h-full place-items-center bg-[#172d25] p-8 text-center text-sm text-[#e9ddc7]/75">This interactive scene needs WebGL. Use the project and journey pages from the navigation instead.</div>} shadows={profile !== "performance"} camera={{ position: [0, 2.5, 10], fov: 48 }} dpr={profile === "high" ? [1, 1.5] : profile === "balanced" ? [0.85, 1.15] : [0.65, 0.9]}>
@@ -2897,6 +2939,16 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
       onLostPointerCapture={() => { cameraPointer.current = null; }}
       onWheel={(event) => setCameraZoom((value) => THREE.MathUtils.clamp(value + Math.sign(event.deltaY) * .045, .72, 1.55))}
     />
+    {(trialStartedAt !== null || trialComplete || trialElapsed > 0) && <div className="pointer-events-none absolute left-1/2 top-16 z-30 -translate-x-1/2 rounded-full border border-[#d6a46a]/35 bg-[#101915]/80 px-4 py-2 text-center text-[9px] uppercase tracking-[.15em] text-[#e9ddc7] shadow-xl backdrop-blur-xl">
+      <span className="text-[#d6a46a]">{trialComplete ? "Horizon reached" : trialStartedAt !== null ? "Horizon time trial" : "Trial paused"}</span>
+      <span className="mx-2 text-[#e87522]">{trialClock}</span>
+      <span className="text-[#e9ddc7]/45">T {trialStartedAt !== null ? "stop" : "restart"}</span>
+    </div>}
+    {discoveryToast && <div role="status" aria-live="polite" className="pointer-events-none absolute left-1/2 top-1/2 z-50 -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-[#d6a46a]/50 bg-[#101915]/90 px-6 py-4 text-center text-[#f4f0e8] shadow-2xl backdrop-blur-xl">
+      <span className="block text-[8px] uppercase tracking-[.25em] text-[#d6a46a]">Landmark discovered</span>
+      <span className="mt-1 block font-display text-xl">{discoveryToast}</span>
+      <span className="mt-1 block text-[9px] uppercase tracking-[.16em] text-[#e9ddc7]/50">{visited.length} of 7 discoveries</span>
+    </div>}
     <div className="pointer-events-auto absolute right-4 top-4 z-40 flex items-center gap-2 md:right-5 md:top-16">
       <button type="button" onClick={() => { setMapOpen((open) => !open); setHelpOpen(false); }} aria-expanded={mapOpen} className="rounded-full border border-[#e9ddc7]/25 bg-[#101915]/80 px-4 py-2 text-[9px] uppercase tracking-[.14em] text-[#e9ddc7] backdrop-blur-xl transition hover:border-[#e87522]/70">Map · M</button>
       <button type="button" onClick={() => { setHelpOpen((open) => !open); setMapOpen(false); }} aria-expanded={helpOpen} className="rounded-full border border-[#e9ddc7]/25 bg-[#101915]/80 px-4 py-2 text-[9px] uppercase tracking-[.14em] text-[#e9ddc7] backdrop-blur-xl transition hover:border-[#e87522]/70">Controls · ?</button>
