@@ -978,6 +978,7 @@ function Horse({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCa
   const barrel = useRef<THREE.Group>(null);
   const speed = useRef(0);
   const autoPath = useRef<{ id: string; points: Array<{ x: number; z: number }>; index: number } | null>(null);
+  const autoArrivedId = useRef<string | null>(null);
   const verticalVelocity = useRef(-1.2);
   const grounded = useRef(false);
   const jumpHeld = useRef(false);
@@ -1028,7 +1029,10 @@ function Horse({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCa
     if (!root.current) return;
     const dt = Math.min(delta, .033);
     const manualInput = controls.forward || controls.back || controls.left || controls.right || controls.stop || Math.abs(controls.moveX) > .12 || Math.abs(controls.moveY) > .12;
-    if (autoTarget && autoPath.current?.id !== autoTarget.id) {
+    if (!autoTarget) {
+      autoPath.current = null;
+      autoArrivedId.current = null;
+    } else if (autoArrivedId.current !== autoTarget.id && autoPath.current?.id !== autoTarget.id) {
       const start = root.current.position;
       autoPath.current = { id: autoTarget.id, points: findRidingPath(start.x, start.z, autoTarget.x, autoTarget.z), index: 0 };
     }
@@ -1050,6 +1054,7 @@ function Horse({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCa
       const finalDistance = Math.hypot(autoTarget.x - root.current.position.x, autoTarget.z - root.current.position.z);
       if (finalDistance < 1.45) {
         autoPath.current = null;
+        autoArrivedId.current = autoTarget.id;
         onArrive(autoTarget.id);
       } else {
         const desiredHeading = Math.atan2(waypoint.x - root.current.position.x, -(waypoint.z - root.current.position.z));
