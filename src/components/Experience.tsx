@@ -1906,6 +1906,46 @@ function GroundCover() {
 }
 
 
+type TreePlacement = { x: number; z: number; scale: number };
+
+function SahyadriTreeField({ trees }: { trees: readonly TreePlacement[] }) {
+  const trunks = useRef<THREE.InstancedMesh>(null);
+  const crowns = useRef<THREE.InstancedMesh>(null);
+  useEffect(() => {
+    const trunk = trunks.current;
+    const crown = crowns.current;
+    if (!trunk || !crown) return;
+    const dummy = new THREE.Object3D();
+    const palette = ["#294737", "#35563e", "#213d30", "#3c6043", "#2e4e38"];
+    trees.forEach((tree, index) => {
+      const ground = terrainHeight(tree.x, tree.z);
+      dummy.position.set(tree.x, ground + .88 * tree.scale, tree.z);
+      dummy.rotation.set(0, (index * 2.399) % (Math.PI * 2), 0);
+      dummy.scale.setScalar(tree.scale);
+      dummy.updateMatrix();
+      trunk.setMatrixAt(index, dummy.matrix);
+      dummy.position.set(tree.x, ground + 1.55 * tree.scale, tree.z);
+      dummy.scale.set(1.25 * tree.scale, 1.12 * tree.scale, 1.25 * tree.scale);
+      dummy.updateMatrix();
+      crown.setMatrixAt(index, dummy.matrix);
+      crown.setColorAt(index, new THREE.Color(palette[index % palette.length]));
+    });
+    trunk.instanceMatrix.needsUpdate = true;
+    crown.instanceMatrix.needsUpdate = true;
+    if (crown.instanceColor) crown.instanceColor.needsUpdate = true;
+  }, [trees]);
+  return <group>
+    <instancedMesh ref={trunks} args={[undefined, undefined, trees.length]} castShadow receiveShadow>
+      <cylinderGeometry args={[.105, .23, 1.76, 6]} />
+      <meshStandardMaterial color="#59432f" roughness={1} />
+    </instancedMesh>
+    <instancedMesh ref={crowns} args={[undefined, undefined, trees.length]} castShadow receiveShadow>
+      <icosahedronGeometry args={[1, 1]} />
+      <meshStandardMaterial roughness={1} flatShading />
+    </instancedMesh>
+  </group>;
+}
+
 function ForestEdge() {
   const trees = useMemo(() => Array.from({ length: 42 }, (_, i) => {
     const side = i % 2 === 0 ? -1 : 1;
