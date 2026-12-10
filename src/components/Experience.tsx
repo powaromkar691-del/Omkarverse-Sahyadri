@@ -2306,7 +2306,7 @@ function StoneSteps() {
 
 type TreePlacement = { x: number; z: number; scale: number };
 
-function SahyadriTreeField({ trees }: { trees: TreePlacement[] }) {
+function SahyadriTreeField({ trees }: { trees: readonly TreePlacement[] }) {
   const trunks = useRef<THREE.InstancedMesh>(null);
   const crowns = useRef<THREE.InstancedMesh>(null);
   useEffect(() => {
