@@ -5,6 +5,7 @@ import { CapsuleCollider, CylinderCollider, CuboidCollider, Physics, RigidBody, 
 import { Environment, Float, Sparkles, Text, useTexture } from "@react-three/drei";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import * as THREE from "three";
+import { JyotibaTempleExterior, JyotibaTempleInterior } from "./SahyadriExpansion";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
@@ -1133,8 +1134,8 @@ function Horse({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCa
     const reset = (event?: Event) => {
       if (!root.current) return;
       const detail = (event as CustomEvent<{ x?: number; z?: number; heading?: number }> | undefined)?.detail;
-      const x = Number.isFinite(detail?.x) ? THREE.MathUtils.clamp(detail!.x!, -67, 67) : lastSafe.current.x;
-      const z = Number.isFinite(detail?.z) ? THREE.MathUtils.clamp(detail!.z!, -67, 67) : lastSafe.current.z;
+      const x = Number.isFinite(detail?.x) ? THREE.MathUtils.clamp(detail!.x!, -137, 137) : lastSafe.current.x;
+      const z = Number.isFinite(detail?.z) ? THREE.MathUtils.clamp(detail!.z!, -137, 137) : lastSafe.current.z;
       const safeHeading = Number.isFinite(detail?.heading) ? detail!.heading! : lastSafe.current.heading;
       const y = terrainHeight(x, z) + .18;
       root.current.position.set(x, y, z);
@@ -1447,7 +1448,9 @@ function Horse({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCa
       { slug: "interview-coach", x: 8, z: -26, range: 4.8 },
       { slug: "culture", x: 14, z: -35, range: 6.2 },
       { slug: "journey", x: 4.1, z: 26, range: 5.4 },
-      { slug: "final-horizon", x: -5.1, z: 50, range: 5.6 }
+      { slug: "final-horizon", x: -5.1, z: 50, range: 5.6 },
+      { slug: "jyotiba-temple", x: 58, z: -80, range: 13 },
+      { slug: "forest-sanctuary", x: -92, z: 76, range: 10 }
     ];
     const closest = landmarks
       .map((landmark) => ({ slug: landmark.slug, range: landmark.range, distance: Math.hypot(x - landmark.x, z - landmark.z) }))
@@ -1866,7 +1869,7 @@ function FollowCamera({ target, galloping, orbit, zoom }: { target: React.RefObj
 
 function Terrain() {
   const geometry = useMemo(() => {
-    const geo = new THREE.PlaneGeometry(140, 140, 220, 220);
+    const geo = new THREE.PlaneGeometry(280, 280, 280, 280);
     geo.rotateX(-Math.PI / 2);
     const positions = geo.attributes.position as THREE.BufferAttribute;
     const colors = new Float32Array(positions.count * 3);
@@ -2888,7 +2891,7 @@ function WadaPhysicsBoundary() {
 }
 
 type NavigationTarget = { id: string; label: string; x: number; z: number };
-// 140 scene units represent a 5 km x 5 km region (1 unit ~= 35.7 m).
+// 280 scene units represent a 10 km x 10 km region (1 unit ~= 35.7 m).
 // Destination coordinates are distributed across the regional world, not only the fort courtyard.
 const MAP_DESTINATIONS = [
   { id: "maha-darwaja", label: "Maha Darwaja", x: 50, y: 49, worldX: 0, worldZ: -31 },
@@ -2896,12 +2899,14 @@ const MAP_DESTINATIONS = [
   { id: "smart-village-management", label: "Digital Gram", x: 67, y: 67, worldX: 27, worldZ: 25 },
   { id: "interview-coach", label: "Interview Coach", x: 78, y: 40, worldX: 39, worldZ: -14 },
   { id: "culture", label: "Cultural Village", x: 30, y: 73, worldX: -28, worldZ: 32 },
-  { id: "journey", label: "Forest Sanctuary", x: 20, y: 43, worldX: -42, worldZ: -8 },
+  { id: "journey", label: "Sahyadri Journey", x: 20, y: 43, worldX: -42, worldZ: -8 },
+  { id: "forest-sanctuary", label: "2 km Forest Sanctuary", x: 13, y: 24, worldX: -92, worldZ: 76 },
+  { id: "jyotiba-temple", label: "Shri Jyotiba Temple · Dakshin Kedar", x: 79, y: 78, worldX: 58, worldZ: -80 },
   { id: "final-horizon", label: "River Confluence", x: 50, y: 14, worldX: 2, worldZ: 55 }
 ] as const;
 
 function findRidingPath(startX: number, startZ: number, endX: number, endZ: number): Array<{ x: number; z: number }> {
-  const step = 2.0, minX = -68, minZ = -68, width = 69, height = 69;
+  const step = 2.0, minX = -138, minZ = -138, width = 139, height = 139;
   const toCell = (x: number, z: number) => ({
     x: THREE.MathUtils.clamp(Math.round((x - minX) / step), 0, width - 1),
     z: THREE.MathUtils.clamp(Math.round((z - minZ) / step), 0, height - 1)
@@ -3266,11 +3271,12 @@ function ForestWildlife() {
   </group>;
 }
 
-function World({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCancelAuto, cameraOrbit, cameraZoom, profile }: { controls: Controls; onNear: (slug: string | null) => void; onZone: (zone: SoundZone) => void; onCollect: (id: string) => void; autoTarget: NavigationTarget | null; onArrive: (id: string) => void; onCancelAuto: () => void; cameraOrbit: { x: number; y: number }; cameraZoom: number; profile: GraphicsProfile }) {
+function World({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCancelAuto, cameraOrbit, cameraZoom, profile, templeInside }: { controls: Controls; onNear: (slug: string | null) => void; onZone: (zone: SoundZone) => void; onCollect: (id: string) => void; autoTarget: NavigationTarget | null; onArrive: (id: string) => void; onCancelAuto: () => void; cameraOrbit: { x: number; y: number }; cameraZoom: number; profile: GraphicsProfile; templeInside: boolean }) {
   const horseRef = useRef<THREE.Group>(null);
   const [season, setSeason] = useState<"monsoon" | "winter" | "spring" | "summer">("monsoon");
   const [gatewayLoaded, setGatewayLoaded] = useState(false);
   const markGatewayLoaded = useCallback(() => setGatewayLoaded(true), []);
+  useEffect(() => { if (horseRef.current) horseRef.current.visible = !templeInside; }, [templeInside]);
   useEffect(() => {
     const seasons = ["monsoon", "winter", "spring", "summer"] as const;
     let index = 0;
@@ -3292,6 +3298,8 @@ function World({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCa
       <Terrain />
     </RigidBody>
     <GroundCover />
+    <JyotibaTempleExterior position={[58, terrainHeight(58, -80) - .1, -80]} />
+    {templeInside && <JyotibaTempleInterior />}
     <ForestUnderstory />
     <RegionalLandscape />
     <ForestWildlife />
@@ -3314,8 +3322,8 @@ function World({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCa
     <SahyadriJourneyTrail />
     <WadaPhysicsBoundary />
     <StaticWorldColliders />
-    <Horse root={horseRef} controls={controls} onNear={onNear} onZone={onZone} onCollect={onCollect} autoTarget={autoTarget} onArrive={onArrive} onCancelAuto={onCancelAuto} />
-    <FollowCamera target={horseRef} galloping={controls.gallop} orbit={cameraOrbit} zoom={cameraZoom} />
+    <Horse root={horseRef} controls={templeInside ? { forward:false, back:false, left:false, right:false, gallop:false, stop:true, jump:false, moveX:0, moveY:0 } : controls} onNear={onNear} onZone={onZone} onCollect={onCollect} autoTarget={autoTarget} onArrive={onArrive} onCancelAuto={onCancelAuto} />
+    {!templeInside && <FollowCamera target={horseRef} galloping={controls.gallop} orbit={cameraOrbit} zoom={cameraZoom} />}
     <Float speed={.35} rotationIntensity={.04} floatIntensity={.1}><mesh position={[-6, 3.5, -12]}><sphereGeometry args={[.8, 20, 16]} /><meshBasicMaterial color="#9fc5d3" transparent opacity={.1} /></mesh></Float>
     {profile !== "performance" && <Sparkles count={profile === "high" ? 38 : 12} scale={[22, 7, 32]} size={1.1} speed={profile === "high" ? .16 : .1} color="#e8c38a" opacity={.42} />}
   </>;
@@ -3479,6 +3487,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
   const cameraLast = useRef({ x: 0, y: 0 });
   const [keys, setKeys] = useState<Controls>({ forward: false, back: false, left: false, right: false, gallop: false, stop: false, jump: false, moveX: 0, moveY: 0 });
   const [near, setNear] = useState<string | null>(null);
+  const [templeInside, setTempleInside] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
   const [autoTarget, setAutoTarget] = useState<NavigationTarget | null>(null);
   const [transitionTarget, setTransitionTarget] = useState<NavigationTarget | null>(null);
@@ -3593,12 +3602,12 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
     const control = map[key.toLowerCase()];
     if (control) setKeys((current) => ({ ...current, [control]: down }));
     if (key.toLowerCase() === "r" && down) window.dispatchEvent(new CustomEvent("horse-reset"));
-    if (key.toLowerCase() === "e" && down && near) onProject(near);
+    if (key.toLowerCase() === "e" && down && near) { if (near === "jyotiba-temple") setTempleInside(true); else if (near !== "forest-sanctuary") onProject(near); }
     if (down && key.toLowerCase() === "m") setMapOpen((open) => !open);
     if (down && key.toLowerCase() === "t") toggleTrial();
     if (down && key === "?") setHelpOpen((open) => !open);
-    if (down && key === "Escape") { setMapOpen(false); setHelpOpen(false); }
-  }, [near, onProject, toggleTrial]);
+    if (down && key === "Escape") { setMapOpen(false); setHelpOpen(false); if (templeInside) setTempleInside(false); }
+  }, [near, onProject, toggleTrial, templeInside]);
   useEffect(() => {
     let frame = 0;
     let previousTime = 0;
@@ -3675,7 +3684,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
         {diagnosticsEnabled && <RendererTelemetry enabled={diagnosticsEnabled} onSample={handleRendererSample} />}
         <Physics gravity={[0, -9.81, 0]} colliders={false}>
           {qualityMode === "auto" && <AdaptiveQualityMonitor onProfile={setAutoProfile} />}
-          <World controls={keys} onNear={setNear} onZone={setSoundZone} onCollect={handleCollect} autoTarget={autoTarget} onArrive={handleArrive} onCancelAuto={handleCancelAuto} cameraOrbit={cameraOrbit} cameraZoom={cameraZoom} profile={profile} />
+          <World controls={keys} onNear={setNear} onZone={setSoundZone} onCollect={handleCollect} autoTarget={autoTarget} onArrive={handleArrive} onCancelAuto={handleCancelAuto} cameraOrbit={cameraOrbit} cameraZoom={cameraZoom} profile={profile} templeInside={templeInside} />
         </Physics>
       </Suspense>
     </Canvas>
@@ -3709,7 +3718,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
     {discoveryToast && <div role="status" aria-live="polite" className="pointer-events-none absolute left-1/2 top-1/2 z-50 -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-white/35 bg-[#dce8ed]/[.16] backdrop-blur-2xl px-6 py-4 text-center text-[#f4f0e8] shadow-2xl backdrop-blur-xl">
       <span className="block text-[8px] uppercase tracking-[.25em] text-[#9fc5d3]">Landmark discovered</span>
       <span className="mt-1 block font-display text-xl">{discoveryToast}</span>
-      <span className="mt-1 block text-[9px] uppercase tracking-[.16em] text-[#e9ddc7]/50">{visited.length} of 7 discoveries</span>
+      <span className="mt-1 block text-[9px] uppercase tracking-[.16em] text-[#e9ddc7]/50">{visited.length} of {MAP_DESTINATIONS.length} discoveries</span>
     </div>}
     <div className="pointer-events-auto absolute right-4 top-4 z-40 flex items-center gap-2 md:right-5 md:top-16">
       <button type="button" onClick={() => { setMapOpen((open) => !open); setHelpOpen(false); }} aria-expanded={mapOpen} className="rounded-full border border-[#e9ddc7]/25 bg-[#111b2b]/80 px-4 py-2 text-[9px] uppercase tracking-[.14em] text-[#e9ddc7] backdrop-blur-xl transition hover:border-[#c48d68]/70">Map · M</button>
@@ -3718,12 +3727,12 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
     {mapOpen && <div className="pointer-events-auto fixed inset-2 z-[100] flex items-center justify-center bg-[#101a25]/45 p-2 backdrop-blur-2xl md:inset-4 md:p-4">
       <aside aria-label="World map and exploration progress" className="flex h-full max-h-[940px] w-full max-w-[1500px] flex-col overflow-hidden rounded-2xl border border-white/25 bg-[#dce8ed]/[.13] text-[#eef5f7] shadow-[0_30px_100px_rgba(0,0,0,.48)] backdrop-blur-2xl animate-[mapEnter_.35s_ease-out]">
         <header className="flex shrink-0 items-center justify-between gap-4 border-b border-white/10 px-5 py-4 md:px-7">
-          <div><p className="text-[9px] uppercase tracking-[.28em] text-[#9fc5d3]">OMKARVERSE · SAHYADRI</p><h2 className="mt-1 font-display text-xl text-[#f4f0e8] md:text-2xl">5 × 5 km regional atlas</h2><p className="mt-1 text-[10px] text-white/65">Select a zone to teleport instantly. One scene unit represents approximately 35.7 metres.</p></div>
+          <div><p className="text-[9px] uppercase tracking-[.28em] text-[#9fc5d3]">OMKARVERSE · SAHYADRI</p><h2 className="mt-1 font-display text-xl text-[#f4f0e8] md:text-2xl">10 × 10 km regional atlas</h2><p className="mt-1 text-[10px] text-white/65">Select a zone to travel. One scene unit represents approximately 35.7 metres.</p></div>
           <button type="button" aria-label="Close map" onClick={() => setMapOpen(false)} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/15 text-xl transition hover:border-[#c48d68] hover:bg-white/5">×</button>
         </header>
         <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-y-auto p-3 md:grid-cols-[minmax(0,1fr)_300px] md:overflow-hidden md:p-5">
           <section className="flex min-h-[390px] flex-col rounded-xl border border-[#9c8058]/50 bg-[#d9e4e8]/[.13] p-3 text-[#eef5f7] shadow-inner backdrop-blur-xl md:min-h-0 md:p-5">
-            <div className="mb-3 flex items-center justify-between gap-3"><span className="text-[9px] font-semibold uppercase tracking-[.2em] text-[#d8e8ee]">Sahyadri · Regional topographic atlas</span><span className="text-[9px] text-white/65">5,000 m × 5,000 m · North ↑</span></div>
+            <div className="mb-3 flex items-center justify-between gap-3"><span className="text-[9px] font-semibold uppercase tracking-[.2em] text-[#d8e8ee]">Sahyadri · Regional topographic atlas</span><span className="text-[9px] text-white/65">10,000 m × 10,000 m · North ↑</span></div>
             <div className="relative min-h-0 flex-1 overflow-hidden rounded-lg border border-white/25 bg-[#7f9aa2]/[.24] shadow-[inset_0_0_45px_rgba(210,230,238,.12)]">
               <div className="absolute inset-0 opacity-35" style={{ backgroundImage: "radial-gradient(#d9e9ed 0.7px,transparent 0.7px)", backgroundSize: "8px 8px" }} />
               <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
@@ -3765,7 +3774,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
                 </g>
                 <g stroke="#edf5f4" fill="none" strokeWidth=".7"><path d="M92 7V18 M89 11L92 7L95 11"/><circle cx="92" cy="7" r="3.1"/></g>
                 <text x="90.8" y="22" fill="#eef5f7" fontSize="3">N</text>
-                <path d="M5 92H25 M5 90V94 M25 90V94" stroke="#eef5f7" strokeWidth=".6"/><text x="5" y="97" fill="#eef5f7" fontSize="2.5">0 — 5,000 METRES</text>
+                <path d="M5 92H25 M5 90V94 M25 90V94" stroke="#eef5f7" strokeWidth=".6"/><text x="5" y="97" fill="#eef5f7" fontSize="2.5">0 — 10,000 METRES</text>
               </svg>
               <div className="absolute left-[45%] top-[5%] rounded-sm border border-[#806746]/50 bg-[#d8c49b]/90 px-2 py-1 text-[7px] font-bold uppercase tracking-[.12em] text-[#6e5838]">Citadel</div>
               {MAP_DESTINATIONS.map((point, index) => <button key={point.id} type="button" title={"Teleport to " + point.label} aria-label={"Teleport to " + point.label} onClick={() => handleNavigate({ id: point.id, label: point.label, x: point.worldX, z: point.worldZ })} className="group absolute z-10 -translate-x-1/2 -translate-y-1/2 outline-none" style={{ left: point.x + "%", top: point.y + "%" }}>
@@ -3778,7 +3787,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
             <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[8px] text-[#755b36]"><span>● Undiscovered</span><span className="text-[#8a6035]">● Discovered</span><span className="text-[#b64b22]">● Current destination</span><span className="ml-auto uppercase tracking-[.14em]">Select a marker to teleport</span></div>
           </section>
           <section className="flex min-h-0 flex-col gap-3 md:overflow-y-auto md:pr-1">
-            <div className="flex items-center justify-between"><h3 className="text-[10px] uppercase tracking-[.2em] text-[#9fc5d3]">Destinations</h3><span className="text-[10px] tabular-nums text-[#c48d68]">{visited.length} / 7 discovered</span></div>
+            <div className="flex items-center justify-between"><h3 className="text-[10px] uppercase tracking-[.2em] text-[#9fc5d3]">Destinations</h3><span className="text-[10px] tabular-nums text-[#c48d68]">{visited.length} / {MAP_DESTINATIONS.length} discovered</span></div>
             <div className="h-1 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-gradient-to-r from-[#c7a15b] to-[#c48d68] transition-all" style={{ width: (visited.length / 7 * 100) + "%" }} /></div>
             {MAP_DESTINATIONS.map((point, index) => <button key={point.id} type="button" onClick={() => handleNavigate({ id: point.id, label: point.label, x: point.worldX, z: point.worldZ })} className={"flex w-full items-center gap-3 rounded-lg border p-3 text-left transition duration-200 hover:translate-x-0.5 hover:border-[#c48d68]/60 " + (autoTarget?.id === point.id ? "border-[#c48d68]/70 bg-[#c48d68]/10" : "border-white/10 bg-white/[.025] hover:bg-white/[.05]")}>
               <span className={"grid h-8 w-8 shrink-0 place-items-center rounded-md border text-[10px] " + (visited.includes(point.id) ? "border-[#9fc5d3]/50 bg-[#a45c2b]/20 text-[#e8c38a]" : "border-white/15 bg-white/5 text-[#e9ddc7]/65")}>{String(index + 1).padStart(2,"0")}</span>
@@ -3882,8 +3891,8 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
         <button aria-label="Reset horse position" onClick={() => window.dispatchEvent(new CustomEvent("horse-reset"))} className="mobile-control mobile-control-wide">Reset</button>
       </div>
     </div>
-    {near && <button onClick={() => onProject(near)} className="absolute bottom-24 left-1/2 z-30 -translate-x-1/2 rounded-full border border-[#c48d68]/60 bg-[#263747]/90 px-5 py-3 text-xs uppercase tracking-[.15em] text-[#f4f0e8] shadow-xl backdrop-blur-xl">
-      {near === "maha-darwaja" ? "Press E · Enter through Maha Darwaja" : `Press E · Explore ${near === "proxyai" ? "ProxyAI" : near === "smart-village-management" ? "Digital Gram" : near === "culture" ? "Cultural Village" : near === "journey" ? "Sahyadri Journey" : near === "final-horizon" ? "Final Horizon" : "Interview Coach"}`}
+    {near && <button onClick={() => { if (near === "jyotiba-temple") setTempleInside(true); else if (near !== "forest-sanctuary") onProject(near); }} className="absolute bottom-24 left-1/2 z-30 -translate-x-1/2 rounded-full border border-[#c48d68]/60 bg-[#263747]/90 px-5 py-3 text-xs uppercase tracking-[.15em] text-[#f4f0e8] shadow-xl backdrop-blur-xl">
+      {near === "maha-darwaja" ? "Press E · Enter through Maha Darwaja" : near === "jyotiba-temple" ? "Press E · Dismount and enter Jyotiba Temple" : near === "forest-sanctuary" ? "2 km wildlife sanctuary · explore on foot" : `Press E · Explore ${near === "proxyai" ? "ProxyAI" : near === "smart-village-management" ? "Digital Gram" : near === "culture" ? "Cultural Village" : near === "journey" ? "Sahyadri Journey" : near === "final-horizon" ? "Final Horizon" : "Interview Coach"}`}
     </button>}
   </div>;
 }
