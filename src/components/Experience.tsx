@@ -1429,7 +1429,7 @@ function Horse({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCa
       <CapsuleCollider ref={physicsCollider} args={[.58, .42]} position={[0, .83, 0]} />
     </RigidBody>
     <group ref={root} position={[0, -1.02, 2]} rotation={[0, 0, 0]} scale={.9}>
-    <AssetModel assetId="horse-companion" animation={horseAnimation} animationFadeDuration={.24} onLoaded={markHorseModelLoaded}>
+    <AssetModel assetId="horse-companion" animation={horseAnimation} animationFadeDuration={.24} scale={.45} onLoaded={markHorseModelLoaded}>
     {/* A horizontal barrel and distinct shoulder/haunch masses give the
         silhouette an equine profile instead of a vertical capsule shape. */}
     <group ref={barrel} position={[0, .99, 0]} scale={[.36, .34, .72]}>
