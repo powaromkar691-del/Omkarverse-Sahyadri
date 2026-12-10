@@ -35,15 +35,6 @@ export const EXPERIENCE_ASSETS: readonly ExperienceAsset[] = [
     notes: "Original procedural GLB authored by scripts/build-raigad-gateway-glb.py. Includes a recessed double-leaf timber gate, individually segmented voussoir arch, ashlar pier courses, paired lotus reliefs, parapet merlons and brass/iron details. Generic CC0 rock PBR maps are applied at runtime. Geometry is interpretive scene scale, not a measured historic reconstruction; keep the fictionalized reconstruction label until measured plans are obtained."
   },
   {
-    id: "wada-architectural-shell",
-    label: "Courtyard Wada architectural shell",
-    src: "/models/culture/wada-architectural-shell.glb",
-    status: "ready",
-    category: "architecture",
-    maxTextureSize: 1024,
-    notes: "Offline-authored GLB generated from scripts/build-wada-glb.py. Four-wing courtyard shell with a clear entry passage, lime-plaster wall masses, shuttered timber windows, double-leaf doors, raised veranda decks, posts, capitals, brackets, roof planes, terracotta tile courses, ridge caps, verge boards and corner tie joinery. Merged into ten material batches; no external textures. Contemporary regional interpretation, not a measured reconstruction of a named historic wada."
-  },
-  {
     id: "sahyadri-rocks",
     label: "Basalt rock formation kit",
     src: "/models/terrain/basalt-rock-kit.glb",
