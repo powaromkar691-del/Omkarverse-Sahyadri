@@ -2883,6 +2883,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
   const [near, setNear] = useState<string | null>(null);
   const [mapOpen, setMapOpen] = useState(false);
   const [autoTarget, setAutoTarget] = useState<NavigationTarget | null>(null);
+  const [transitionTarget, setTransitionTarget] = useState<NavigationTarget | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
   const [visited, setVisited] = useState<string[]>([]);
   const [collectedSigils, setCollectedSigils] = useState<string[]>([]);
@@ -2897,11 +2898,20 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
   const joystickAxes = useRef({ x: 0, y: 0 });
   const [gamepadConnected, setGamepadConnected] = useState(false);
   const handleNavigate = useCallback((target: NavigationTarget) => {
-    setAutoTarget(target);
+    setTransitionTarget(target);
     setMapOpen(false);
     setHelpOpen(false);
-    setDiscoveryToast("Riding to " + target.label);
+    setDiscoveryToast(null);
   }, []);
+  useEffect(() => {
+    if (!transitionTarget) return;
+    const timer = window.setTimeout(() => {
+      setAutoTarget(transitionTarget);
+      setDiscoveryToast("Riding to " + transitionTarget.label);
+      setTransitionTarget(null);
+    }, 620);
+    return () => window.clearTimeout(timer);
+  }, [transitionTarget]);
   const handleArrive = useCallback((id: string) => {
     const target = MAP_DESTINATIONS.find((point) => point.id === id);
     setAutoTarget(null);
@@ -3145,6 +3155,15 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
         </div>
       </aside>
     </div>}
+    <div aria-live="polite" className={"pointer-events-none fixed inset-0 z-[110] flex items-center justify-center bg-[#080e0b] transition-opacity duration-500 " + (transitionTarget ? "opacity-100" : "opacity-0")}>
+      {transitionTarget && <div className="relative flex h-full w-full flex-col items-center justify-center overflow-hidden bg-[radial-gradient(ellipse_at_50%_55%,rgba(92,119,76,.28),transparent_58%)]">
+        <div className="absolute left-1/2 top-0 h-full w-px -translate-x-1/2 bg-gradient-to-b from-transparent via-[#d6a46a]/50 to-transparent" />
+        <p className="text-[9px] uppercase tracking-[.42em] text-[#d6a46a]">OMKARVERSE · SAHYADRI</p>
+        <h2 className="mt-4 font-display text-3xl text-[#f4f0e8] md:text-5xl">{transitionTarget.label}</h2>
+        <p className="mt-3 text-[9px] uppercase tracking-[.24em] text-[#e9ddc7]/45">Preparing your journey</p>
+        <div className="mt-7 h-px w-40 overflow-hidden bg-white/10"><div className="h-full w-1/2 animate-pulse bg-[#e87522]" /></div>
+      </div>}
+    </div>
     {autoTarget && <div className="pointer-events-auto absolute bottom-24 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-full border border-[#d6a46a]/40 bg-[#101915]/90 px-4 py-2 text-[9px] uppercase tracking-[.13em] text-[#e9ddc7] shadow-xl backdrop-blur-xl"><span className="h-2 w-2 animate-pulse rounded-full bg-[#e87522]"/><span>Riding to {autoTarget.label}</span><button type="button" onClick={handleCancelAuto} className="ml-1 rounded-full border border-white/20 px-2 py-1 text-[8px] hover:border-[#e87522]">Cancel</button></div>}
     {helpOpen && <aside aria-label="Keyboard and controller controls" className="pointer-events-auto absolute right-4 top-16 z-50 w-[min(22rem,calc(100vw-2rem))] rounded-2xl border border-[#d6a46a]/35 bg-[#101915]/95 p-5 text-[#e9ddc7] shadow-2xl backdrop-blur-2xl md:right-5 md:top-28">
       <div className="flex items-start justify-between"><div><p className="text-[9px] uppercase tracking-[.22em] text-[#d6a46a]">Field guide</p><h2 className="mt-1 font-display text-xl text-[#f4f0e8]">How to ride</h2></div><button type="button" aria-label="Close controls" onClick={() => setHelpOpen(false)} className="rounded-full border border-white/15 px-3 py-1 text-xs hover:border-[#e87522]">×</button></div>
