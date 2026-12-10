@@ -2364,7 +2364,8 @@ function FlowingRiverMaterial({ tint }: { tint: string }) {
       shader.uniforms.uRiverTime = { value: 0 };
       shader.vertexShader = shader.vertexShader.replace(
         "#include <common>",
-        "#include <common>\nuniform float uRiverTime;"
+        "#include <common>
+uniform float uRiverTime;"
       );
       shader.vertexShader = shader.vertexShader.replace(
         "#include <begin_vertex>",
@@ -2375,7 +2376,8 @@ function FlowingRiverMaterial({ tint }: { tint: string }) {
       );
       shader.fragmentShader = shader.fragmentShader.replace(
         "#include <common>",
-        "#include <common>\nuniform float uRiverTime;"
+        "#include <common>
+uniform float uRiverTime;"
       );
       shader.fragmentShader = shader.fragmentShader.replace(
         "#include <color_fragment>",
@@ -3588,7 +3590,8 @@ export default function Experience() {
   const [selectedLandmark, setSelectedLandmark] = useState<string | null>(null);
   const [autoTarget, setAutoTarget] = useState<NavigationTarget | null>(null);
   const [transitionTarget, setTransitionTarget] = useState<NavigationTarget | null>(null);
-  const [helpOpen, setHelpOpen] = useState(false);\n  const [aboutOpen, setAboutOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
   const [visited, setVisited] = useState<string[]>([]);
   const [collectedSigils, setCollectedSigils] = useState<string[]>([]);
   const [discoveryToast, setDiscoveryToast] = useState<string | null>(null);
