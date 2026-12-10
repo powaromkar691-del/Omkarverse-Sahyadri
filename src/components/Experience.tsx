@@ -3370,51 +3370,54 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
               <div className="absolute inset-0 opacity-35" style={{ backgroundImage: "radial-gradient(#d9e9ed 0.7px,transparent 0.7px)", backgroundSize: "8px 8px" }} />
               <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
                 <defs>
-                  <clipPath id="raigadPlateau"><path d="M7 68 L13 59 L11 48 L17 42 L20 31 L31 27 L38 19 L50 17 L58 22 L70 17 L80 24 L91 33 L86 43 L92 53 L84 62 L87 72 L77 79 L65 75 L55 84 L43 80 L32 87 L21 81 L12 78 Z"/></clipPath>
+                  <pattern id="atlas-grid" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M5 0H0V5" fill="none" stroke="#dce9ee" strokeOpacity=".16" strokeWidth=".18"/></pattern>
                 </defs>
-                <path d="M7 68 L13 59 L11 48 L17 42 L20 31 L31 27 L38 19 L50 17 L58 22 L70 17 L80 24 L91 33 L86 43 L92 53 L84 62 L87 72 L77 79 L65 75 L55 84 L43 80 L32 87 L21 81 L12 78 Z" fill="#c3b184" stroke="#695638" strokeWidth="1.5" strokeLinejoin="round"/>
-                <g clipPath="url(#raigadPlateau)" fill="none" stroke="#8b7652" strokeOpacity=".42" strokeWidth=".38">
-                  <path d="M0 20 Q17 13 29 23 T54 22 T79 22 T105 18"/><path d="M0 25 Q17 18 29 28 T54 27 T79 27 T105 23"/>
-                  <path d="M0 31 Q17 24 29 34 T54 33 T79 33 T105 29"/><path d="M0 72 Q16 65 29 74 T55 73 T81 73 T105 68"/>
-                  <path d="M0 78 Q16 71 29 80 T55 79 T81 79 T105 74"/><path d="M0 84 Q16 77 29 86 T55 85 T81 85 T105 80"/>
-                  <path d="M14 0 Q25 18 19 35 T25 65 T14 105"/><path d="M20 0 Q31 18 25 35 T31 65 T20 105"/>
-                  <path d="M77 0 Q68 18 74 35 T68 65 T81 105"/><path d="M84 0 Q75 18 81 35 T75 65 T88 105"/>
+                <rect width="100" height="100" fill="#8ba6ad" fillOpacity=".22"/>
+                <rect width="100" height="100" fill="url(#atlas-grid)"/>
+                <g fill="none" stroke="#d8e2d9" strokeOpacity=".44" strokeWidth=".42">
+                  <path d="M-5 9 Q12 1 26 10 T55 8 T82 12 T108 6"/><path d="M-5 14 Q12 6 26 15 T55 13 T82 17 T108 11"/>
+                  <path d="M-5 20 Q12 12 26 21 T55 19 T82 23 T108 17"/><path d="M-5 80 Q12 72 26 81 T55 79 T82 83 T108 77"/>
+                  <path d="M-5 86 Q12 78 26 87 T55 85 T82 89 T108 83"/><path d="M-5 92 Q12 84 26 93 T55 91 T82 95 T108 89"/>
+                  <path d="M8 -5 Q17 14 11 32 T18 67 T8 105"/><path d="M14 -5 Q23 14 17 32 T24 67 T14 105"/>
+                  <path d="M84 -5 Q75 14 81 32 T74 67 T86 105"/><path d="M91 -5 Q82 14 88 32 T81 67 T93 105"/>
                 </g>
-                <g fill="none" stroke="#5c4930" strokeWidth="1.05" strokeLinejoin="round">
-                  <path d="M17 66 L22 55 L20 43 L29 35 L40 31 L53 28 L66 29 L78 35 L82 46 L78 58 L83 67 L73 75 L60 72 L49 78 L37 74 L25 78 Z"/>
-                  <path d="M23 64 L28 55 L26 45 L34 39 L43 36 L55 34 L66 35 L74 40 L77 48 L73 58 L77 66 L69 70 L59 68 L49 73 L38 69 L28 73 Z" strokeDasharray="1.1 .8" strokeWidth=".5"/>
-                  <path d="M35 48 L43 42 L53 42 L61 46 L64 55 L58 63 L47 65 L38 59 Z" strokeWidth=".55"/>
+                <g fill="none" stroke="#4e8c9b" strokeWidth="2.2" strokeLinecap="round" opacity=".95">
+                  <path d="M65 -4 C52 12 77 23 61 37 S45 54 59 67 S68 85 49 104"/>
+                  <path d="M-4 35 C14 30 21 44 32 52 S42 63 52 68"/>
                 </g>
-                <g fill="#8a714b" stroke="#59452d" strokeWidth=".35">
-                  <path d="M18 62 l5 -3 4 3 -1 6 -6 2 -3 -3z"/><path d="M71 32 l5 -2 4 4 -2 5 -6 1 -3 -4z"/>
-                  <path d="M67 67 l6 -2 4 4 -3 5 -6 0 -3 -3z"/><path d="M34 29 l4 -3 5 2 -1 5 -5 2 -4 -2z"/>
+                <g fill="none" stroke="#a8d0d4" strokeWidth=".65" opacity=".9"><path d="M65 -4 C52 12 77 23 61 37 S45 54 59 67 S68 85 49 104"/><path d="M-4 35 C14 30 21 44 32 52 S42 63 52 68"/></g>
+                <g fill="#354e43" fillOpacity=".7" stroke="#d1ded4" strokeOpacity=".45" strokeWidth=".35">
+                  <path d="M3 18l10-8 13 4 4 12-8 11-15-2z"/><path d="M4 57l13-9 12 4 4 15-11 13-14-6z"/>
+                  <path d="M72 10l13-5 11 10-5 13-14 2-9-9z"/><path d="M75 59l14-7 10 9-4 17-15 5-9-12z"/>
+                  <path d="M31 82l10-7 13 5 2 13-13 8-12-7z"/>
                 </g>
-                <g fill="#6b5538" stroke="#806746" strokeWidth=".28">
-                  <rect x="43" y="48" width="5" height="4"/><rect x="49" y="48" width="5" height="4"/><rect x="55" y="48" width="5" height="4"/>
-                  <rect x="43" y="54" width="5" height="4"/><rect x="49" y="54" width="5" height="4"/><rect x="55" y="54" width="5" height="4"/>
+                <g fill="none" stroke="#b8c8bd" strokeWidth=".45" strokeDasharray="1.1 1.2" opacity=".8">
+                  <path d="M0 44 Q22 34 36 42 T70 42 T100 36"/><path d="M0 50 Q22 40 36 48 T70 48 T100 42"/>
+                  <path d="M0 56 Q22 46 36 54 T70 54 T100 48"/><path d="M26 0 Q35 18 29 35 T36 70 T28 100"/>
                 </g>
-                <g fill="none" stroke="#79532f" strokeWidth=".85" strokeDasharray="1.2 .8">
-                  <path d="M17 66 Q25 64 29 57 T42 51 L48 54 L56 50 L66 44 L74 48"/>
-                  <path d="M48 54 L50 43 L57 36 L67 30"/><path d="M49 56 L43 65 L36 71"/>
+                <g fill="#e7eef0" fillOpacity=".92" fontSize="2.8" fontWeight="600" letterSpacing=".2">
+                  <text x="7" y="26">WESTERN FOREST</text><text x="73" y="39">RIVERLAND</text>
+                  <text x="6" y="88">CULTURAL VALLEY</text><text x="61" y="91">SOUTHERN GRASSLANDS</text>
+                  <text x="39" y="7">NORTH RIDGE</text><text x="42" y="57">RAIGAD FORT</text>
                 </g>
-                <g fill="#4e412d" fontSize="2.55" fontWeight="600" letterSpacing=".15">
-                  <text x="27" y="46">BAZAAR PETH</text><text x="43" y="40">RAJSABHA</text><text x="57" y="61">JAGDISHWAR</text>
-                  <text x="67" y="25">GANGASAGAR</text><text x="9" y="74">MAHA DARWAJA</text><text x="68" y="78">HIRKANI BURUJ</text>
-                  <text x="36" y="19">TAKMAK TOK</text>
+                <g transform="translate(50 49)">
+                  <path d="M-10 -8 L-5 -13 L4 -13 L11 -7 L13 3 L8 11 L-3 13 L-12 7 L-14 -2 Z" fill="#75634d" fillOpacity=".9" stroke="#e7c99a" strokeWidth="1.1"/>
+                  <path d="M-7 -5 L-3 -9 L4 -9 L8 -4 L9 3 L4 7 L-4 7 L-9 2 Z" fill="none" stroke="#d8c39b" strokeWidth=".7"/>
+                  <path d="M-3 -2h6v5h-6z" fill="#d5bd91"/>
                 </g>
-                <g stroke="#59452d" fill="none" strokeWidth=".6"><path d="M91 7 V18 M88 11 L91 7 L94 11"/><circle cx="91" cy="7" r="3.2"/></g>
-                <text x="89.7" y="22" fill="#59452d" fontSize="3">N</text>
-                <path d="M5 91 L18 91 M5 89 V93 M18 89 V93" stroke="#6b5538" strokeWidth=".6"/><text x="5" y="96" fill="#6b5538" fontSize="2.4">SCHEMATIC SCALE</text>
+                <g stroke="#edf5f4" fill="none" strokeWidth=".7"><path d="M92 7V18 M89 11L92 7L95 11"/><circle cx="92" cy="7" r="3.1"/></g>
+                <text x="90.8" y="22" fill="#eef5f7" fontSize="3">N</text>
+                <path d="M5 92H25 M5 90V94 M25 90V94" stroke="#eef5f7" strokeWidth=".6"/><text x="5" y="97" fill="#eef5f7" fontSize="2.5">0 — 5,000 METRES</text>
               </svg>
               <div className="absolute left-[45%] top-[5%] rounded-sm border border-[#806746]/50 bg-[#d8c49b]/90 px-2 py-1 text-[7px] font-bold uppercase tracking-[.12em] text-[#6e5838]">Citadel</div>
-              {MAP_DESTINATIONS.map((point, index) => <button key={point.id} type="button" title={"Ride to " + point.label} aria-label={"Ride to " + point.label} onClick={() => handleNavigate({ id: point.id, label: point.label, x: point.worldX, z: point.worldZ })} className="group absolute z-10 -translate-x-1/2 -translate-y-1/2 outline-none" style={{ left: point.x + "%", top: point.y + "%" }}>
-                <span className={"mx-auto grid h-7 w-7 place-items-center rounded-full border-2 text-[9px] font-bold shadow-md transition duration-200 group-hover:scale-125 md:h-9 md:w-9 " + (autoTarget?.id === point.id ? "border-[#fff2d5] bg-[#b64b22] text-white ring-2 ring-[#b64b22]/30" : visited.includes(point.id) ? "border-[#6f4e2e] bg-[#a27b43] text-white" : "border-[#755b36] bg-[#eee0bd] text-[#49351e] group-hover:bg-[#e87522] group-hover:text-white")}>{String(index + 1).padStart(2,"0")}</span>
-                <span className="mt-1 block whitespace-nowrap rounded-sm border border-[#806746]/45 bg-[#eadbb8]/95 px-1.5 py-1 text-[7px] font-semibold text-[#49351e] shadow-sm md:text-[8px]">{point.label}</span>
+              {MAP_DESTINATIONS.map((point, index) => <button key={point.id} type="button" title={"Teleport to " + point.label} aria-label={"Teleport to " + point.label} onClick={() => handleNavigate({ id: point.id, label: point.label, x: point.worldX, z: point.worldZ })} className="group absolute z-10 -translate-x-1/2 -translate-y-1/2 outline-none" style={{ left: point.x + "%", top: point.y + "%" }}>
+                <span className={"mx-auto grid h-7 w-7 place-items-center rounded-full border-2 text-[9px] font-bold shadow-md transition duration-200 group-hover:scale-125 md:h-9 md:w-9 " + (autoTarget?.id === point.id ? "border-white bg-[#3c6573] text-white ring-2 ring-white/30" : visited.includes(point.id) ? "border-white/70 bg-[#678a91] text-white" : "border-white/60 bg-[#e6eef0]/90 text-[#263e48] group-hover:bg-[#91b7c0] group-hover:text-[#17303a]")}>{String(index + 1).padStart(2,"0")}</span>
+                <span className="mt-1 block whitespace-nowrap rounded-sm border border-white/35 bg-[#243b46]/80 px-1.5 py-1 text-[7px] font-semibold text-white shadow-sm md:text-[8px]">{point.label}</span>
               </button>)}
-              <div className="absolute bottom-2 left-2 rounded-sm border border-[#806746]/40 bg-[#eadbb8]/90 px-2 py-1 text-[7px] uppercase tracking-[.13em] text-[#755b36]">OMKARVERSE · Field map</div>
+              <div className="absolute bottom-2 left-2 rounded-sm border border-white/25 bg-[#243b46]/70 px-2 py-1 text-[7px] uppercase tracking-[.13em] text-white">OMKARVERSE · Field map</div>
               <div className="absolute bottom-2 right-2 rounded-sm border border-[#806746]/40 bg-[#eadbb8]/90 px-2 py-1 text-[7px] uppercase tracking-[.13em] text-[#755b36]">Scale · Illustrative</div>
             </div>
-            <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[8px] text-[#755b36]"><span>● Undiscovered</span><span className="text-[#8a6035]">● Discovered</span><span className="text-[#b64b22]">● Current destination</span><span className="ml-auto uppercase tracking-[.14em]">Select a numbered marker to ride</span></div>
+            <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[8px] text-[#755b36]"><span>● Undiscovered</span><span className="text-[#8a6035]">● Discovered</span><span className="text-[#b64b22]">● Current destination</span><span className="ml-auto uppercase tracking-[.14em]">Select a marker to teleport</span></div>
           </section>
           <section className="flex min-h-0 flex-col gap-3 md:overflow-y-auto md:pr-1">
             <div className="flex items-center justify-between"><h3 className="text-[10px] uppercase tracking-[.2em] text-[#d6a46a]">Destinations</h3><span className="text-[10px] tabular-nums text-[#e87522]">{visited.length} / 7 discovered</span></div>
@@ -3424,7 +3427,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
               <span className="min-w-0 flex-1"><span className="block truncate text-[11px] font-medium text-[#f4f0e8]">{point.label}</span><span className="mt-1 block text-[8px] uppercase tracking-[.12em] text-[#e9ddc7]/40">{visited.includes(point.id) ? "Discovered" : "Undiscovered"}</span></span>
               <span className="text-sm text-[#d6a46a]">↗</span>
             </button>)}
-            {autoTarget ? <div className="mt-auto rounded-lg border border-[#e87522]/30 bg-[#e87522]/[.07] p-3"><p className="text-[8px] uppercase tracking-[.18em] text-[#d6a46a]">Active journey</p><p className="mt-1 text-sm text-[#f4f0e8]">{autoTarget.label}</p><p className="mt-1 text-[9px] leading-4 text-[#e9ddc7]/55">Horse is travelling to this landmark. Manual movement cancels navigation.</p><button type="button" onClick={handleCancelAuto} className="mt-3 w-full rounded-md border border-[#e87522]/40 px-3 py-2 text-[9px] uppercase tracking-[.15em] hover:bg-[#e87522]/10">Cancel journey</button></div> : <p className="mt-auto rounded-lg border border-white/10 bg-white/[.025] p-3 text-[9px] leading-4 text-[#e9ddc7]/50">Select a destination to begin a guided ride. Explore each location to unlock its discovery.</p>}
+            {autoTarget ? <div className="mt-auto rounded-lg border border-[#e87522]/30 bg-[#e87522]/[.07] p-3"><p className="text-[8px] uppercase tracking-[.18em] text-[#d6a46a]">Active journey</p><p className="mt-1 text-sm text-[#f4f0e8]">{autoTarget.label}</p><p className="mt-1 text-[9px] leading-4 text-[#e9ddc7]/55">The horse has arrived at this landmark.</p><button type="button" onClick={handleCancelAuto} className="mt-3 w-full rounded-md border border-[#e87522]/40 px-3 py-2 text-[9px] uppercase tracking-[.15em] hover:bg-[#e87522]/10">Cancel journey</button></div> : <p className="mt-auto rounded-lg border border-white/10 bg-white/[.025] p-3 text-[9px] leading-4 text-[#e9ddc7]/50">Select a destination to teleport instantly. Discover each region and explore its local landscape.</p>}
           </section>
         </div>
       </aside>
@@ -3442,7 +3445,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
         </div>
       </div>}
     </div>
-    {autoTarget && <div className="pointer-events-auto absolute bottom-24 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-full border border-[#d6a46a]/40 bg-[#101915]/90 px-4 py-2 text-[9px] uppercase tracking-[.13em] text-[#e9ddc7] shadow-xl backdrop-blur-xl"><span className="h-2 w-2 animate-pulse rounded-full bg-[#e87522]"/><span>Riding to {autoTarget.label}</span><button type="button" onClick={handleCancelAuto} className="ml-1 rounded-full border border-white/20 px-2 py-1 text-[8px] hover:border-[#e87522]">Cancel</button></div>}
+    {autoTarget && <div className="pointer-events-auto absolute bottom-24 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-full border border-[#d6a46a]/40 bg-[#101915]/90 px-4 py-2 text-[9px] uppercase tracking-[.13em] text-[#e9ddc7] shadow-xl backdrop-blur-xl"><span className="h-2 w-2 animate-pulse rounded-full bg-[#e87522]"/><span>At {autoTarget.label}</span><button type="button" onClick={handleCancelAuto} className="ml-1 rounded-full border border-white/20 px-2 py-1 text-[8px] hover:border-[#e87522]">Cancel</button></div>}
     {helpOpen && <aside aria-label="Keyboard and controller controls" className="pointer-events-auto absolute right-4 top-16 z-50 w-[min(22rem,calc(100vw-2rem))] rounded-2xl border border-[#d6a46a]/35 bg-[#101915]/95 p-5 text-[#e9ddc7] shadow-2xl backdrop-blur-2xl md:right-5 md:top-28">
       <div className="flex items-start justify-between"><div><p className="text-[9px] uppercase tracking-[.22em] text-[#d6a46a]">Field guide</p><h2 className="mt-1 font-display text-xl text-[#f4f0e8]">How to ride</h2></div><button type="button" aria-label="Close controls" onClick={() => setHelpOpen(false)} className="rounded-full border border-white/15 px-3 py-1 text-xs hover:border-[#e87522]">×</button></div>
       <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-[10px]">
