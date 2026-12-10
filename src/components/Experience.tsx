@@ -1051,8 +1051,9 @@ function Horse({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCa
         waypoint = route.points[route.index];
         distance = Math.hypot(waypoint.x - root.current.position.x, waypoint.z - root.current.position.z);
       }
-      const finalDistance = Math.hypot(autoTarget.x - root.current.position.x, autoTarget.z - root.current.position.z);
-      if (finalDistance < 1.45) {
+      const destination = route.points[route.points.length - 1] ?? { x: autoTarget.x, z: autoTarget.z };
+      const finalDistance = Math.hypot(destination.x - root.current.position.x, destination.z - root.current.position.z);
+      if (finalDistance < 1.2) {
         autoPath.current = null;
         autoArrivedId.current = autoTarget.id;
         onArrive(autoTarget.id);
@@ -2641,7 +2642,7 @@ const MAP_DESTINATIONS = [
 ] as const;
 
 function findRidingPath(startX: number, startZ: number, endX: number, endZ: number): Array<{ x: number; z: number }> {
-  const step = 1.25, minX = -21.25, minZ = -42.5, width = 35, height = 80;
+  const step = 1.0, minX = -21, minZ = -42, width = 43, height = 100;
   const toCell = (x: number, z: number) => ({
     x: THREE.MathUtils.clamp(Math.round((x - minX) / step), 0, width - 1),
     z: THREE.MathUtils.clamp(Math.round((z - minZ) / step), 0, height - 1)
@@ -2651,23 +2652,30 @@ function findRidingPath(startX: number, startZ: number, endX: number, endZ: numb
   const blocked = (gx: number, gz: number, allowStart = false) => {
     if (gx < 0 || gx >= width || gz < 0 || gz >= height) return true;
     const x = minX + gx * step, z = minZ + gz * step;
-    if (z > RAMPART_CORRIDOR.minZ && z < RAMPART_CORRIDOR.maxZ && (x < RAMPART_CORRIDOR.minX + .35 || x > RAMPART_CORRIDOR.maxX - .35)) return true;
+    if (z > RAMPART_CORRIDOR.minZ && z < RAMPART_CORRIDOR.maxZ && (x < RAMPART_CORRIDOR.minX + .3 || x > RAMPART_CORRIDOR.maxX - .3)) return true;
     if (allowStart) return false;
-    return WORLD_OBSTACLES.some((obstacle) => Math.hypot(x - obstacle.x, z - obstacle.z) < obstacle.radius + .82);
+    return WORLD_OBSTACLES.some((obstacle) => Math.hypot(x - obstacle.x, z - obstacle.z) < obstacle.radius + .72);
   };
   const queue = [toIndex(start.x, start.z)];
   const previous = new Int32Array(width * height).fill(-1);
   const seen = new Uint8Array(width * height);
   const startIndex = queue[0];
   seen[startIndex] = 1;
+  const goalIndex = toIndex(goal.x, goal.z);
   const directions = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]] as const;
   let found = -1;
+  let nearest = startIndex;
+  let nearestDistance = Math.hypot(start.x - goal.x, start.z - goal.z);
   for (let cursor = 0; cursor < queue.length; cursor++) {
     const current = queue[cursor];
-    if (current === toIndex(goal.x, goal.z)) { found = current; break; }
     const gx = current % width, gz = Math.floor(current / width);
+    const distanceToGoal = Math.hypot(gx - goal.x, gz - goal.z);
+    if (distanceToGoal < nearestDistance) { nearest = current; nearestDistance = distanceToGoal; }
+    if (current === goalIndex) { found = current; break; }
     for (const [dx, dz] of directions) {
-      const nx = gx + dx, nz = gz + dz, next = toIndex(nx, nz);
+      const nx = gx + dx, nz = gz + dz;
+      if (nx < 0 || nx >= width || nz < 0 || nz >= height) continue;
+      const next = toIndex(nx, nz);
       if (seen[next] || blocked(nx, nz)) continue;
       if (dx !== 0 && dz !== 0 && (blocked(gx + dx, gz) || blocked(gx, gz + dz))) continue;
       seen[next] = 1;
@@ -2675,13 +2683,11 @@ function findRidingPath(startX: number, startZ: number, endX: number, endZ: numb
       queue.push(next);
     }
   }
-  if (found < 0) return [{ x: endX, z: endZ }];
+  if (found < 0) found = nearest;
   const cells: number[] = [];
   for (let at = found; at !== startIndex && at >= 0; at = previous[at]) cells.push(at);
   cells.reverse();
-  const path = cells.map((index) => ({ x: minX + (index % width) * step, z: minZ + Math.floor(index / width) * step }));
-  path.push({ x: endX, z: endZ });
-  return path;
+  return cells.map((index) => ({ x: minX + (index % width) * step, z: minZ + Math.floor(index / width) * step }));
 }
 
 function World({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCancelAuto, cameraOrbit, cameraZoom, profile }: { controls: Controls; onNear: (slug: string | null) => void; onZone: (zone: SoundZone) => void; onCollect: (id: string) => void; autoTarget: NavigationTarget | null; onArrive: (id: string) => void; onCancelAuto: () => void; cameraOrbit: { x: number; y: number }; cameraZoom: number; profile: GraphicsProfile }) {
