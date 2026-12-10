@@ -9,7 +9,6 @@ import { JyotibaInteriorCamera, JyotibaTempleExterior, JyotibaTempleInterior, Sa
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
-import { SSAOPass } from "three/addons/postprocessing/SSAOPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { AssetModel } from "@/components/AssetModel";
 import { CulturalWada } from "@/components/CulturalWada";
@@ -2955,10 +2954,10 @@ function findRidingPath(startX: number, startZ: number, endX: number, endZ: numb
   return cells.map((index) => ({ x: minX + (index % width) * step, z: minZ + Math.floor(index / width) * step }));
 }
 
-function SeasonalWeather({ season }: { season: "monsoon" | "winter" | "spring" | "summer" }) {
+function SeasonalWeather({ season, profile }: { season: "monsoon" | "winter" | "spring" | "summer"; profile: GraphicsProfile }) {
   const particles = useRef<THREE.InstancedMesh>(null);
   const dummy = useMemo(() => new THREE.Object3D(), []);
-  const count = 112;
+  const count = profile === "high" ? 112 : profile === "balanced" ? 64 : 32;
   const palette = {
     monsoon: { color: "#a9c7d0", sky: "#9bb8c2", ground: "#34483c", speed: 8.2, opacity: .42 },
     winter: { color: "#e2e8df", sky: "#c4d4d8", ground: "#59645a", speed: 1.65, opacity: .8 },
@@ -3231,7 +3230,7 @@ function RegionalLandscape() {
   ], []);
   return <group>
     <SahyadriTreeField trees={forestTrees} />
-    <instancedMesh ref={grassRef} args={[undefined, undefined, grass.length]} frustumCulled={false}>
+    <instancedMesh ref={grassRef} args={[undefined, undefined, grass.length]}>
       <coneGeometry args={[.42, 1, 4]} />
       <meshStandardMaterial roughness={1} vertexColors />
     </instancedMesh>
@@ -3291,12 +3290,11 @@ function World({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCa
     <pointLight position={[-3.2, 3.4, -8.8]} color="#f0b77d" intensity={5.5} distance={19} decay={2} />
     <pointLight position={[3.8, 2.6, -8.2]} color="#d69a68" intensity={2.1} distance={13} decay={2} />
     <CinematicAtmosphere />
-    <SeasonalWeather season={season} />
+    <SeasonalWeather season={season} profile={profile} />
     {/* The rendered heightfield is also the physical ground surface for the horse controller. */}
     <RigidBody type="fixed" colliders="trimesh">
-      <Terrain segments={56} />
+      <Terrain segments={112} />
     </RigidBody>
-    <Terrain segments={140} />
     <GroundCover />
     <SahyadriForestFauna center={[-92, 76]} size={56} />
     <JyotibaTempleExterior position={[58, terrainHeight(58, -80) - .1, -80]} />
