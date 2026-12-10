@@ -1,28 +1,33 @@
-# OMKARVERSE: SAHYADRI — RAIGAD FORT
+# OMKARVERSE: RAIGAD — Interactive Digital Heritage Experience
 
-**Rooted in Heritage. Driven by Curiosity. Built for the Future.**
+OMKARVERSE is a tourist-first interactive 3D interpretation of Raigad Fort, Maharashtra. The personal portfolio, project destinations and unrelated Jyotiba/Sahyadri showcase content are being retired from the visitor experience.
 
-An immersive portfolio world whose defining historical setting is Raigad Fort, Maharashtra. The experience combines a research-led interpretation of Raigad's documented landmarks with clearly fictional portfolio installations. It is not a surveyed reconstruction or a historical simulation.
+## Current implementation
 
-## Current milestone: playable entrance prototype
+- Next.js, React, TypeScript, Three.js and React Three Fiber.
+- Third-person exploration controls with keyboard, touch and gamepad input.
+- Procedural Raigad Maha Darwaja gateway kit and interpretive rampart scene.
+- Visitor-map destinations for Maha Darwaja, Raj Sabha/Simhasana, Nagarkhana Darwaja, Bazar Peth, Gangasagar Lake, Jagdishwar Temple, Chhatrapati Shivaji Maharaj Samadhi, Hirkani Buruj, Takmak Tok, Palkhi Darwaja, Meena Darwaja, Hatti Talav and Ashtapradhan Wada.
+- Initial heritage guide cards and cliff-edge safety notes.
+- Adaptive graphics profiles, instanced tree batches, simplified terrain collision and opt-in renderer telemetry at `?diagnostics=1`.
+- Former portfolio routes redirect to the Raigad experience.
 
-- Next.js App Router, React and TypeScript
-- Three.js through React Three Fiber and Drei
-- Cinematic Raigad Fort-inspired entrance prototype; its current gateway, bastions and terrain remain procedural greybox elements and are not yet verified architectural reconstructions
-- Procedural horse prototype with idle movement and animated legs
-- Third-person follow camera
-- Keyboard riding controls: **W / A / S / D** or arrow keys to ride and steer, **Shift** to gallop, **Space** to brake, **R** to reset
-- Touch controls for mobile browsers, including hold-to-gallop and hold-to-stop
-- Three project strongholds for ProxyAI, Smart Village Management System and Interview Coach; ride close to a landmark and press **E** or use the on-screen prompt to open its case study
-- Dedicated Projects archive, individual case-study routes, About, Journey and Contact pages
-- Responsive mobile navigation, keyboard skip link and WebGL fallback message
-- Responsive landing page, keyboard-accessible project dialog and reduced-motion CSS handling
+**Accuracy status:** this is an interpretive prototype, not a photogrammetric or surveyed reconstruction. The two user-supplied maps are layout references only. Current map coordinates, terrain and architecture require calibration against authoritative survey plans, elevation data, ASI documentation and on-site imagery. Do not describe the current 3D model as an exact replica.
 
-The horse and architecture are currently procedural prototypes. They are not final production assets. The terrain is a generated mesh, not a surveyed or historically accurate landscape. Horse movement now samples the procedural terrain height and smoothly adjusts the rider's vertical position. This is basic height-following, not a full physics simulation; robust collision handling, gamepad support and full animation rigs remain future work.
+## Performance strategy
 
-See `docs/research/raigad-reference-register.md` and `docs/sahyadri-fort-environment-production-spec.md` for the research baseline and production acceptance rules.
+1. Stream terrain and architecture as independent precinct/terrain tiles.
+2. Use multiple LODs for terrain, walls, buildings, trees and props.
+3. Instance repeated masonry, battlements, trees, paving and lamps.
+4. Bake static lighting and reserve dynamic shadows for nearby hero objects.
+5. Compress geometry with Meshopt/Draco and textures with KTX2/Basis.
+6. Load the current area and nearby ring first; unload distant content.
+7. Profile CPU/GPU frame time, draw calls, triangles, texture memory and load stalls on real devices.
+8. Adapt render scale, shadows, foliage and effects using rolling frame-time measurements and hysteresis.
 
-## Run locally
+A database is not required for smooth rendering. Static GLB, KTX2, audio and guide JSON can be served from the app or a CDN. A CMS/database is useful only if editors need to update multilingual descriptions, visitor notices, events or analytics without redeploying. It will not increase FPS; never query a database per frame.
+
+## Local development
 
 Requirements: Node.js 20.9+ and npm.
 
@@ -31,41 +36,22 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000.
+Open http://localhost:3000. Run `npm run typecheck` for TypeScript validation.
 
-Type-check with:
+## Research baseline
 
-```bash
-npm run typecheck
-```
+- [Raigad District Administration — Forts in Raigad District](https://raigad.gov.in/en/tourist-place/forts-in-raigad/)
+- [Maharashtra Tourism — Raigad Fort leaflet](https://maharashtratourism.gov.in/wp-content/uploads/2024/08/MH-Leaflet-Forts-Slides.pdf)
+- [Ministry of Culture / ASI conservation and excavation update (19 Dec 2024)](https://www.pib.gov.in/Pressreleaseshare.aspx?PRID=2086005&lang=2&reg=48)
+- [Zilla Parishad Raigad — Fort photo gallery](https://zpraigad.gov.in/en/gallery/photos/)
+- [Bruno Simon — Performance, Portfolio Devlog 13](https://www.youtube.com/watch?v=EhZwt9P4GP4)
 
-## Roadmap
+## Release acceptance
 
-1. **Foundation and playable entrance** — current milestone; establish the world, movement, camera and first project interaction.
-2. **Horse production asset** — replace the procedural model with a properly rigged, detailed horse and authored gait animations.
-3. **Raigad Fort production** — research the Maha Darwaja approach, Raj Darbar and Nagarkhana Darwaja, Gangasagar Lake, Hirkani Buruj and other documented precincts; then build evidence-led architecture, terrain and trails.
-4. **Project strongholds** — create verified case studies for ProxyAI, Smart Village Management System and Interview Coach.
-5. **Engineering workshop and journey** — present skills, learning milestones and verified achievements.
-6. **Cultural village and final horizon** — add researched Maharashtrian architectural and cultural details, About, resume and contact.
-7. **Polish and release** — audio, accessibility, adaptive quality, performance profiling, SEO and WebGL fallback.
-
-## Visual language
-
-- Fort sandstone: `#B58A60`
-- Saffron: `#E87522`
-- Antique gold: `#C7A15B`
-- Forest green: `#294737`
-- Deep fort green: `#172D25`
-- Parchment: `#E9DDC7`
-
-English is the primary interface language, with Marathi names and cultural details added only after verification.
-
-## Accuracy, licensing and portfolio integrity
-
-Raigad-specific architecture and Marathi text must be researched and checked against official and scholarly references before publication. The current world coordinates and procedural structures are fictional prototypes. Do not invent historical claims or imply that fictional world geography is an exact historical map. Use original, properly licensed or public-domain assets and audio.
-
-Project descriptions, current status, technologies, screenshots, metrics and achievements must be verified before being presented as facts.
-
-## License
-
-MIT. Third-party assets and dependencies remain subject to their own licenses.
+- The visitor journey works on touch, keyboard and gamepad.
+- The first playable area appears before optional high-resolution assets finish downloading.
+- Low-tier devices retain a usable frame rate with reduced effects and geometry.
+- Landmark names, routes and architecture are checked against authoritative records.
+- Cliff-edge areas display safety guidance.
+- External assets have recorded provenance and suitable licences.
+- Documented facts are distinguished from interpretive reconstruction.

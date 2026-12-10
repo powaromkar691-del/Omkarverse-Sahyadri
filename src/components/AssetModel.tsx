@@ -15,6 +15,7 @@ type AssetModelProps = {
   /** Clip name (or distinctive substring) to play with a short cross-fade. */
   animation?: string;
   animationFadeDuration?: number;
+  onLoaded?: () => void;
 };
 
 type BoundaryProps = { children: ReactNode; fallback: ReactNode };
@@ -32,7 +33,7 @@ class ModelErrorBoundary extends Component<BoundaryProps, BoundaryState> {
   }
 }
 
-function LoadedGLB({ src, animation, fadeDuration }: { src: string; animation?: string; fadeDuration: number }) {
+function LoadedGLB({ src, animation, fadeDuration, onLoaded }: { src: string; animation?: string; fadeDuration: number; onLoaded?: () => void }) {
   const gltf = useGLTF(src);
   // SkeletonUtils.clone preserves SkinnedMesh bone bindings; Drei Clone is
   // intended for static scene reuse and is not sufficient for animated rigs.
@@ -40,11 +41,17 @@ function LoadedGLB({ src, animation, fadeDuration }: { src: string; animation?: 
   const group = useRef<THREE.Group>(null);
   const { actions, names } = useAnimations(gltf.animations, group);
 
+  useEffect(() => { onLoaded?.(); }, [gltf, onLoaded]);
+
   useEffect(() => {
     if (!animation) return;
     const requested = animation.trim().toLowerCase();
-    const clipName = names.find((name) => name.toLowerCase() === requested)
-      ?? names.find((name) => name.toLowerCase().includes(requested))
+    const aliases: Record<string, string[]> = {
+      trot: ["walk"], turn: ["walk"], stop: ["idle"], gallop: ["gallop"],
+      walk: ["walk"], idle: ["idle"]
+    };
+    const candidates = aliases[requested] ?? [requested];
+    const clipName = candidates.flatMap((candidate) => names.filter((name) => name.toLowerCase().includes(candidate)))[0]
       ?? names.find((name) => name.toLowerCase().includes("idle"))
       ?? names[0];
     if (!clipName) return;
@@ -69,7 +76,8 @@ export function AssetModel({
   rotation = [0, 0, 0],
   scale = 1,
   animation,
-  animationFadeDuration = .2
+  animationFadeDuration = .2,
+  onLoaded
 }: AssetModelProps) {
   const asset = EXPERIENCE_ASSETS.find((entry) => entry.id === assetId);
   if (!asset || asset.status !== "ready") return <>{children}</>;
@@ -79,7 +87,7 @@ export function AssetModel({
     <group position={position} rotation={rotation} scale={scale}>
       <ModelErrorBoundary key={asset.src} fallback={fallback}>
         <Suspense fallback={fallback}>
-          <LoadedGLB src={asset.src} animation={animation} fadeDuration={animationFadeDuration} />
+          <LoadedGLB src={asset.src} animation={animation} fadeDuration={animationFadeDuration} onLoaded={onLoaded} />
         </Suspense>
       </ModelErrorBoundary>
     </group>

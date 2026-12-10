@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "OMKARVERSE: SAHYADRI",
-  description: "Rooted in Heritage. Driven by Curiosity. Built for the Future. An immersive portfolio journey through a fictional Sahyadri world.",
-  metadataBase: new URL("https://omkarverse-sahyadri.vercel.app"),
+  title: "OMKARVERSE: RAIGAD — Digital Fort Experience",
+  description: "Explore Raigad Fort through an interactive 3D heritage experience: gateways, royal precinct, temples, water systems, bastions and the Sahyadri landscape.",
+  metadataBase: new URL("https://omkarverse-sahyadri-preview.onrender.com"),
   openGraph: {
-    title: "OMKARVERSE: SAHYADRI",
-    description: "An immersive 3D portfolio inspired by the Sahyadri mountains and Maratha heritage.",
+    title: "OMKARVERSE: RAIGAD",
+    description: "An interactive 3D digital heritage experience of Raigad Fort, Maharashtra.",
     type: "website"
   }
 };

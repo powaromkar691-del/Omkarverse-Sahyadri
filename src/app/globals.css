@@ -49,3 +49,73 @@ button { font: inherit; cursor: pointer; }
 @media (max-width:900px) { .identity-grid { grid-template-columns:1fr; } .identity-destinations { max-width:760px; } }
 @media (max-width:560px) { .identity-destinations { grid-template-columns:1fr; } .identity-destination { min-height:160px; } .identity-foot { flex-direction:column; margin-top:2.5rem; } }
 @media (prefers-reduced-motion:reduce) { .identity-destination { transition:none; } .identity-destination:hover { transform:none; } }
+
+/* Original voxel-chunk transition: blocks assemble, then dissolve to reveal the next region. */
+.voxel-transition-cell {
+  display:block;
+  background:linear-gradient(145deg,rgba(117,99,70,.96),rgba(45,61,47,.98));
+  border:1px solid rgba(214,164,106,.12);
+  transform:scale(.02) rotate(8deg);
+  opacity:0;
+  animation:voxelChunkReveal .62s steps(5,end) forwards;
+}
+@keyframes voxelChunkReveal {
+  0% { transform:scale(.02) rotate(8deg); opacity:0; }
+  34% { transform:scale(1) rotate(0); opacity:1; }
+  72% { transform:scale(1) rotate(0); opacity:1; }
+  100% { transform:scale(.02) rotate(-8deg); opacity:0; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .voxel-transition-cell { animation-duration:.01ms; }
+}
+
+
+/* Original Sahyadri gate-reveal transition: a warm aperture opens through the
+   intro, then clears the frame as the playable world takes over. */
+.world-gate-transition {
+  position:absolute; inset:0; z-index:30; overflow:hidden; pointer-events:none;
+  opacity:0; clip-path:circle(0% at 50% 53%);
+  background:
+    radial-gradient(circle at 50% 53%, rgba(231,190,132,.98) 0%, rgba(154,116,79,.94) 11%, rgba(35,54,57,.98) 34%, rgba(12,22,34,1) 72%);
+}
+.world-gate-transition--active {
+  animation: sahyadriGateReveal 1.12s cubic-bezier(.76,0,.18,1) forwards;
+}
+.world-gate-transition__horizon {
+  position:absolute; left:-12%; right:-12%; top:52%; height:1px;
+  background:linear-gradient(90deg,transparent,rgba(244,220,183,.95),transparent);
+  box-shadow:0 0 38px 12px rgba(226,183,128,.28);
+  transform:scaleX(.08); transform-origin:center;
+}
+.world-gate-transition--active .world-gate-transition__horizon {
+  animation: sahyadriHorizonFlash .9s cubic-bezier(.2,.8,.2,1) both;
+}
+.world-gate-transition__core {
+  position:absolute; inset:0; opacity:0;
+  background:radial-gradient(ellipse at 50% 53%,transparent 0%,rgba(5,12,22,.12) 48%,rgba(5,12,22,.72) 100%);
+}
+.world-gate-transition--active .world-gate-transition__core {
+  animation:sahyadriCoreFade 1.12s ease-out both;
+}
+@keyframes sahyadriGateReveal {
+  0% { opacity:0; clip-path:circle(0% at 50% 53%); }
+  12% { opacity:1; }
+  66% { opacity:1; clip-path:circle(92% at 50% 53%); }
+  100% { opacity:0; clip-path:circle(145% at 50% 53%); }
+}
+@keyframes sahyadriHorizonFlash {
+  0% { transform:scaleX(.08); opacity:0; }
+  28% { transform:scaleX(1); opacity:1; }
+  72% { transform:scaleX(1); opacity:.6; }
+  100% { transform:scaleX(1.2); opacity:0; }
+}
+@keyframes sahyadriCoreFade {
+  0%,25% { opacity:0; }
+  52% { opacity:.3; }
+  100% { opacity:0; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .world-gate-transition--active { animation-duration:.01ms; }
+  .world-gate-transition--active .world-gate-transition__horizon,
+  .world-gate-transition--active .world-gate-transition__core { animation-duration:.01ms; }
+}

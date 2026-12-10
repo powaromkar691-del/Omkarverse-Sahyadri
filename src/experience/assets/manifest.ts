@@ -20,28 +20,19 @@ export const EXPERIENCE_ASSETS: readonly ExperienceAsset[] = [
     id: "horse-companion",
     label: "Sahyadri horse companion",
     src: "/models/horse/horse-companion.glb",
-    status: "planned",
+    status: "ready",
     category: "character",
     maxTextureSize: 2048,
-    notes: "Rigged horse with authored idle, walk, trot, gallop, turn and stop clips. Use clip names containing Idle, Walk, Trot, Gallop, Turn and Stop; root motion must be disabled because Rapier owns translation and rotation. Include saddle and bridle as separate materials."
+    notes: "Rigged animated Quaternius horse GLB (CC0 1.0), imported into public/models/horse. Authored clips include Idle, Walk, Gallop, Eating and reactions. Trot/Turn map to Walk; Stop maps to Idle. Rapier owns mount translation and rotation; this model is an interim stylized hero asset, not a photoreal final horse. Saddle, bridle and rider are layered at runtime."
   },
   {
     id: "raigad-gateway",
     label: "Raigad Maha Darwaja gateway kit",
     src: "/models/forts/raigad-gateway-kit.glb",
-    status: "planned",
-    category: "architecture",
-    maxTextureSize: 2048,
-    notes: "Maha Darwaja reference kit: paired unequal bastions (published 75 ft / 65 ft relationship), gateway and paired lotus relief motif based on Maharashtra government publication. Runtime dimensions and relief geometry are interpretive scene units, not surveyed measurements; retain a fictionalized reconstruction label until measured plans and rights-cleared references are obtained."
-  },
-  {
-    id: "wada-architectural-shell",
-    label: "Courtyard Wada architectural shell",
-    src: "/models/culture/wada-architectural-shell.glb",
     status: "ready",
     category: "architecture",
-    maxTextureSize: 1024,
-    notes: "Offline-authored GLB generated from scripts/build-wada-glb.py. Four-wing courtyard shell with a clear entry passage, lime-plaster wall masses, shuttered timber windows, double-leaf doors, raised veranda decks, posts, capitals, brackets, roof planes, terracotta tile courses, ridge caps, verge boards and corner tie joinery. Merged into ten material batches; no external textures. Contemporary regional interpretation, not a measured reconstruction of a named historic wada."
+    maxTextureSize: 2048,
+    notes: "Original procedural GLB authored by scripts/build-raigad-gateway-glb.py. Includes a recessed double-leaf timber gate, individually segmented voussoir arch, ashlar pier courses, paired lotus reliefs, parapet merlons and brass/iron details. Generic CC0 rock PBR maps are applied at runtime. Geometry is interpretive scene scale, not a measured historic reconstruction; keep the fictionalized reconstruction label until measured plans are obtained."
   },
   {
     id: "sahyadri-rocks",

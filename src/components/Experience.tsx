@@ -1,20 +1,24 @@
 "use client";
 
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { CapsuleCollider, CylinderCollider, CuboidCollider, Physics, RigidBody, useRapier, type RapierCollider, type RapierRigidBody } from "@react-three/rapier";
-import { Float, Sparkles, Text } from "@react-three/drei";
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { Environment, Float, Sparkles, Text, useTexture } from "@react-three/drei";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import * as THREE from "three";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { AssetModel } from "@/components/AssetModel";
-import { CulturalWada } from "@/components/CulturalWada";
 import AssetDiagnostics, { RendererTelemetry, type RendererStats } from "@/components/AssetDiagnostics";
 
-type Controls = { forward: boolean; back: boolean; left: boolean; right: boolean; gallop: boolean; stop: boolean; moveX: number; moveY: number };
+type Controls = { forward: boolean; back: boolean; left: boolean; right: boolean; gallop: boolean; stop: boolean; jump: boolean; moveX: number; moveY: number };
 
 type GraphicsProfile = "high" | "balanced" | "performance";
 type SoundZone = "village" | "fort" | "forest" | "mountain";
 
 function getSoundZone(x: number, z: number): SoundZone {
+  if (Math.hypot(x + 92, z - 76) < 31) return "forest";
   if (Math.hypot(x - 14, z + 35) < 27) return "village";
   if (z < -17) return "fort";
   if (z < 7) return "forest";
@@ -27,26 +31,38 @@ function AdaptiveQualityMonitor({ onProfile }: { onProfile: (profile: GraphicsPr
   const cooldown = useRef(0);
   const current = useRef<GraphicsProfile>("balanced");
   useFrame((_, delta) => {
-    const dt = Math.min(delta, .1);
-    elapsed.current += dt;
+    elapsed.current += Math.min(delta, .1);
     frames.current += 1;
-    cooldown.current = Math.max(0, cooldown.current - dt);
-    if (elapsed.current < 2.5) return;
+    cooldown.current = Math.max(0, cooldown.current - delta);
+    if (elapsed.current < 3) return;
     const fps = frames.current / elapsed.current;
     elapsed.current = 0;
     frames.current = 0;
     if (cooldown.current > 0) return;
     let next = current.current;
-    if (fps < 38 && current.current !== "performance") next = "performance";
-    else if (fps < 49 && current.current === "high") next = "balanced";
+    if (fps < 48 && current.current !== "performance") next = "performance";
     else if (fps > 57 && current.current === "performance") next = "balanced";
-    else if (fps > 59 && current.current === "balanced") next = "high";
     if (next !== current.current) {
       current.current = next;
-      cooldown.current = 7;
+      cooldown.current = 12;
       onProfile(next);
     }
   });
+  return null;
+}
+
+function RendererLookDevelopment({ profile }: { profile: GraphicsProfile }) {
+  const { gl } = useThree();
+  useEffect(() => {
+    // Explicit filmic colour management gives future PBR assets a consistent
+    // exposure and output colour-space contract across supported devices.
+    gl.toneMapping = THREE.ACESFilmicToneMapping;
+    gl.toneMappingExposure = profile === "high" ? 1.08 : profile === "balanced" ? 1.02 : .96;
+    gl.outputColorSpace = THREE.SRGBColorSpace;
+    gl.shadowMap.type = THREE.PCFSoftShadowMap;
+    gl.shadowMap.autoUpdate = profile === "high";
+    gl.shadowMap.needsUpdate = profile === "high";
+  }, [gl, profile]);
   return null;
 }
 
@@ -112,8 +128,8 @@ const MAHA_DARWAJA_APPROACH = {
 } as const;
 
 const ENTRANCE_BASTIONS = [
-  { id: "west-bastion", x: -3.55, z: MAHA_DARWAJA_APPROACH.bastionCenterZ, radius: 1.48, height: 7.5 },
-  { id: "east-bastion", x: 3.55, z: MAHA_DARWAJA_APPROACH.bastionCenterZ, radius: 1.48, height: 6.5 }
+  { id: "west-bastion", x: -3.55, z: MAHA_DARWAJA_APPROACH.bastionCenterZ, radius: 2.18, height: 16.5 },
+  { id: "east-bastion", x: 3.55, z: MAHA_DARWAJA_APPROACH.bastionCenterZ, radius: 2.05, height: 14.3 }
 ] as const;
 
 const APPROACH_TREES = [
@@ -129,17 +145,27 @@ const APPROACH_TREES = [
   { x: 11, z: -18, radius: .72, scale: .8 }
 ] as const;
 
-const PROJECT_LANDMARKS: readonly WorldLandmark[] = [
-  { id: "proxyai", x: 0, z: -17, radius: 1.35, title: "PROXYAI", accent: "#e87522" },
-  { id: "smart-village-management", x: -8, z: -26, radius: 1.35, title: "DIGITAL GRAM", accent: "#c7a15b" },
-  { id: "interview-coach", x: 8, z: -26, radius: 1.35, title: "INTERVIEW COACH", accent: "#8aa8c1" }
+const RAIGAD_LANDMARKS: readonly WorldLandmark[] = [
+  { id: "maha-darwaja", x: 0, z: -7, radius: 3.9, title: "MAHA DARWAJA", accent: "#d6a46a" },
+  { id: "raj-sabha", x: 0, z: -31, radius: 4.8, title: "RAJ SABHA · SIMHASANA", accent: "#d6a46a" },
+  { id: "nagarkhana", x: 0, z: -26, radius: 3.8, title: "NAGARKHANA DARWAJA", accent: "#c7a15b" },
+  { id: "bazar-peth", x: -8, z: -22, radius: 4.5, title: "BAZAR PETH", accent: "#b18d60" },
+  { id: "gangasagar", x: -20, z: -16, radius: 5.5, title: "GANGASAGAR LAKE", accent: "#8aa8c1" },
+  { id: "jagdishwar", x: 15, z: -22, radius: 4.8, title: "JAGDISHWAR TEMPLE", accent: "#d6a46a" },
+  { id: "samadhi", x: 18, z: -15, radius: 3.8, title: "CHHATRAPATI SHIVAJI MAHARAJ SAMADHI", accent: "#d6a46a" },
+  { id: "hirkani-buruj", x: -24, z: -6, radius: 5.2, title: "HIRKANI BURUJ", accent: "#9db18a" },
+  { id: "takmak-tok", x: 25, z: -35, radius: 5.2, title: "TAKMAK TOK", accent: "#9fc5d3" },
+  { id: "palkhi-darwaja", x: 9, z: -39, radius: 3.8, title: "PALKHI DARWAJA", accent: "#c7a15b" },
+  { id: "meena-darwaja", x: -10, z: -39, radius: 3.8, title: "MEENA DARWAJA", accent: "#c7a15b" },
+  { id: "hatti-talav", x: -15, z: -24, radius: 3.8, title: "HATTI TALAV", accent: "#8aa8c1" },
+  { id: "ashtapradhan-wada", x: 9, z: -12, radius: 4.0, title: "ASHTAPRADHAN WADA", accent: "#b18d60" }
 ] as const;
 
 const JOURNEY_MARKERS = [
   { id: "ridge-one", x: -4.1, z: 15, title: "LEARN", subtitle: "Curiosity becomes direction", accent: "#c7a15b" },
-  { id: "ridge-two", x: 4.1, z: 26, title: "BUILD", subtitle: "Ideas become systems", accent: "#e87522" },
+  { id: "ridge-two", x: 4.1, z: 26, title: "BUILD", subtitle: "Ideas become systems", accent: "#c48d68" },
   { id: "ridge-three", x: -4.1, z: 37, title: "SHARE", subtitle: "Knowledge moves forward", accent: "#9db18a" },
-  { id: "final-horizon", x: -5.1, z: 50, title: "HORIZON", subtitle: "The next chapter begins here", accent: "#d6a46a" }
+  { id: "final-horizon", x: -5.1, z: 50, title: "HORIZON", subtitle: "The next chapter begins here", accent: "#9fc5d3" }
 ] as const;
 
 const JOURNEY_ROCKS = [
@@ -153,6 +179,8 @@ const JOURNEY_ROCKS = [
   { x: 6.9, z: 47.4, radius: .54, scale: [.78, .5, .8] as const }
 ] as const;
 
+
+
 const JOURNEY_TREES = [
   { x: -8.1, z: 19.6, radius: .48, height: 1.18 },
   { x: 8.2, z: 23.4, radius: .5, height: 1.32 },
@@ -165,7 +193,7 @@ const JOURNEY_TREES = [
 const WORLD_OBSTACLES: readonly WorldObstacle[] = [
   ...ENTRANCE_BASTIONS.map(({ x, z, radius }) => ({ x, z, radius })),
   ...APPROACH_TREES.map(({ x, z, radius }) => ({ x, z, radius })),
-  ...PROJECT_LANDMARKS.map(({ x, z, radius }) => ({ x, z, radius })),
+  ...RAIGAD_LANDMARKS.map(({ x, z, radius }) => ({ x, z, radius })),
   ...JOURNEY_MARKERS.map(({ x, z }) => ({ x, z, radius: .55 })),
   ...JOURNEY_ROCKS.map(({ x, z, radius }) => ({ x, z, radius })),
   ...JOURNEY_TREES.map(({ x, z, radius }) => ({ x, z, radius }))
@@ -280,27 +308,43 @@ function Ridge({ position, scale, color }: { position: [number, number, number];
 }
 
 function Flag({ position, scale = 1 }: { position: [number, number, number]; scale?: number }) {
-  const geometry = useMemo(() => new THREE.PlaneGeometry(.9, .48, 18, 10), []);
+  const geometry = useMemo(() => new THREE.PlaneGeometry(2.4, 1.5, 36, 24), []);
   const base = useMemo(() => Float32Array.from(geometry.attributes.position.array as ArrayLike<number>), [geometry]);
+  const phase = position[0] * .37 + position[2] * .11;
   useFrame(({ clock }) => {
     const attribute = geometry.attributes.position as THREE.BufferAttribute;
-    const t = clock.elapsedTime * 2.1 + position[0] * .37 + position[2] * .11;
+    const time = clock.elapsedTime;
+    const gust = .72 + .28 * Math.sin(time * .31 + phase) + .16 * Math.sin(time * .83 + phase * 1.7);
+    const windDirection = Math.sin(time * .17 + phase) * .24;
     for (let i = 0; i < attribute.count; i++) {
       const x = base[i * 3];
       const y = base[i * 3 + 1];
-      const anchored = THREE.MathUtils.clamp((x + .45) / .9, 0, 1);
-      const wave = Math.sin(t - x * 5.2 + y * 1.8) * .095 * anchored;
-      attribute.setZ(i, wave + Math.sin(t * .63 - x * 2.4) * .035 * anchored);
+      const anchored = THREE.MathUtils.clamp((x + 1.2) / 2.4, 0, 1);
+      const travellingWave = Math.sin(time * (2.15 + gust * .45) - x * 3.35 + y * 1.25 + phase);
+      const secondaryWave = Math.sin(time * 1.37 - x * 6.1 + y * 2.4 + phase * .6);
+      const flutter = Math.sin(time * 7.4 + x * 9.2 + y * 4.3) * .025;
+      const billow = (travellingWave * .27 + secondaryWave * .075 + flutter) * anchored * gust;
+      attribute.setZ(i, billow + windDirection * anchored * .16);
+      attribute.setY(i, y - Math.pow(anchored, 1.7) * (.035 + Math.max(0, -travellingWave) * .025));
     }
     attribute.needsUpdate = true;
     geometry.computeVertexNormals();
   });
   return <group position={position} scale={scale}>
-    <mesh position={[0, 1.35, 0]}><cylinderGeometry args={[.025, .035, 2.7, 8]} /><meshStandardMaterial color="#6d5034" roughness={.9} /></mesh>
-    <mesh geometry={geometry} position={[.45, 2.25, 0]}><meshStandardMaterial color="#e87522" side={THREE.DoubleSide} roughness={1} /></mesh>
+    <mesh position={[0, 2.7, 0]} castShadow><cylinderGeometry args={[.045, .075, 5.4, 10]} /><meshStandardMaterial color="#55402d" roughness={.88} metalness={.18} /></mesh>
+    <mesh position={[0, 5.45, 0]} castShadow><sphereGeometry args={[.105, 12, 10]} /><meshStandardMaterial color="#c5a06a" metalness={.62} roughness={.38} /></mesh>
+    <mesh geometry={geometry} position={[1.2, 4.62, 0]} castShadow>
+      <meshStandardMaterial color="#d66b20" side={THREE.DoubleSide} roughness={.94} metalness={0} />
+    </mesh>
+    {/* Sewn gold-toned hems and a restrained woven border; no invented royal emblem. */}
+    <mesh position={[1.2, 5.37, .018]}><boxGeometry args={[2.38, .035, .018]} /><meshStandardMaterial color="#d4ae72" roughness={.78} metalness={.22} /></mesh>
+    <mesh position={[1.2, 3.87, .018]}><boxGeometry args={[2.38, .035, .018]} /><meshStandardMaterial color="#b78a55" roughness={.82} metalness={.16} /></mesh>
+    <mesh position={[2.39, 4.62, .018]}><boxGeometry args={[.035, 1.48, .018]} /><meshStandardMaterial color="#d4ae72" roughness={.78} metalness={.22} /></mesh>
+    {Array.from({ length: 19 }, (_, index) => <mesh key={index} position={[.12 + index * .12, 5.31, .025]}>
+      <boxGeometry args={[.018, .045, .012]} /><meshStandardMaterial color="#f0d29a" roughness={.9} />
+    </mesh>)}
   </group>;
 }
-
 function Gate({ position }: { position: [number, number, number] }) {
   const archStones = useMemo(() => {
     const count = 13;
@@ -454,33 +498,7 @@ function Gate({ position }: { position: [number, number, number] }) {
     {[-1.65, -1.1, -.55, 0, .55, 1.1, 1.65].map((x, i) => <mesh key={x} position={[x, 3.34, .05]} castShadow>
       <boxGeometry args={[.42, .28, 1.05]} /><meshStandardMaterial color={i % 2 ? "#8d7050" : "#a18461"} roughness={.96} />
     </mesh>)}
-    <Flag position={[-1.7, 3.35, .4]} scale={.75} />
-    <Flag position={[1.7, 3.35, .4]} scale={.75} />
-  </group>;
-}
-
-function ProjectShrine({ position, title, accent = "#e87522" }: { position: [number, number, number]; title: string; accent?: string }) {
-  return <group position={position}>
-    {/* Contemporary project pavilion: a portfolio installation, not historic Raigad architecture. */}
-    <mesh position={[0, .12, 0]} castShadow receiveShadow><boxGeometry args={[3.85, .24, 3.05]} /><meshStandardMaterial color="#4b463b" roughness={1} flatShading /></mesh>
-    <mesh position={[0, .29, 0]} castShadow receiveShadow><boxGeometry args={[3.62, .12, 2.82]} /><meshStandardMaterial color="#8b795f" roughness={.96} /></mesh>
-    <mesh position={[0, .78, 0]} castShadow receiveShadow><boxGeometry args={[3.28, .82, 2.52]} /><meshStandardMaterial color="#66523d" roughness={.94} /></mesh>
-    <mesh position={[0, 1.23, 0]} castShadow><boxGeometry args={[3.58, .13, 2.82]} /><meshStandardMaterial color="#b18d60" roughness={.86} /></mesh>
-    {[-1.38,1.38].map((x)=><group key={x} position={[x,1.15,.1]}>
-      <mesh position={[0,.65,0]} castShadow><boxGeometry args={[.24,1.32,.34]}/><meshStandardMaterial color="#9a8668" roughness={.92}/></mesh>
-      <mesh position={[0,1.34,0]} castShadow><boxGeometry args={[.38,.12,.46]}/><meshStandardMaterial color="#c1a47b" roughness={.82}/></mesh>
-      <mesh position={[0,.22,.18]}><boxGeometry args={[.12,.035,.018]}/><meshStandardMaterial color={accent} emissive={accent} emissiveIntensity={.24}/></mesh>
-    </group>)}
-    <mesh position={[0,1.95,-.52]} castShadow><boxGeometry args={[1.55,.16,1.42]}/><meshStandardMaterial color="#b18d60" roughness={.88}/></mesh>
-    <mesh position={[0,2.34,-.52]} castShadow><boxGeometry args={[1.18,.72,1.08]}/><meshStandardMaterial color="#40372b" roughness={.9}/></mesh>
-    <mesh position={[0,2.34,.035]}><boxGeometry args={[.92,.48,.025]}/><meshStandardMaterial color="#17251e" roughness={.94}/></mesh>
-    <mesh position={[0,2.34,.055]}><boxGeometry args={[.78,.035,.035]}/><meshStandardMaterial color={accent} emissive={accent} emissiveIntensity={.34} metalness={.25}/></mesh>
-    <mesh position={[0,2.86,-.52]} castShadow><coneGeometry args={[.92,.54,4]}/><meshStandardMaterial color={accent} roughness={.74} metalness={.12}/></mesh>
-    <mesh position={[0,3.18,-.52]}><sphereGeometry args={[.1,10,8]}/><meshStandardMaterial color="#d6a46a" metalness={.55} roughness={.38}/></mesh>
-    <mesh position={[0,3.02,.05]}><boxGeometry args={[2.85,.055,.12]}/><meshStandardMaterial color="#b18d60" roughness={.85}/></mesh>
-    <Text position={[0,3.58,.08]} fontSize={title.length > 12 ? .19 : .26} color="#f4e8ce" anchorX="center" outlineWidth={.018} outlineColor="#172d25">{title}</Text>
-    <Text position={[0,.56,1.275]} fontSize={.085} color="#e9ddc7" anchorX="center" outlineWidth={.006} outlineColor="#172d25">ENTER THE CASE STUDY</Text>
-    {[-1,1].map((side)=><group key={side}>{[0,1,2].map((index)=><mesh key={index} position={[side*1.48,.48+index*.22,1.43]}><sphereGeometry args={[.035,8,6]}/><meshStandardMaterial color="#d6a46a" metalness={.6} roughness={.35}/></mesh>)}</group>)}
+    {/* The principal fort flag is mounted above the taller west bastion in the world composition. */}
   </group>;
 }
 
@@ -491,9 +509,9 @@ function JourneyMarker({ position, title, subtitle, accent }: { position: [numbe
     <mesh position={[0, 1.48, 0]} castShadow><boxGeometry args={[1.18, .72, .13]} /><meshStandardMaterial color="#69482f" roughness={.92} /></mesh>
     <mesh position={[0, 1.48, .078]}><boxGeometry args={[1.02, .56, .018]} /><meshStandardMaterial color="#b58a60" roughness={.9} /></mesh>
     <mesh position={[0, 1.48, .092]}><boxGeometry args={[.94, .48, .012]} /><meshStandardMaterial color="#26382d" roughness={.95} /></mesh>
-    <Text position={[0, 1.57, .11]} fontSize={.19} color={accent} anchorX="center" outlineWidth={.008} outlineColor="#172d25">{title}</Text>
+    <Text position={[0, 1.57, .11]} fontSize={.19} color={accent} anchorX="center" outlineWidth={.008} outlineColor="#263747">{title}</Text>
     <mesh position={[0, 2.02, 0]}><boxGeometry args={[1.28, .09, .18]} /><meshStandardMaterial color="#a17a50" roughness={.9} /></mesh>
-    <Text position={[0, 2.28, .02]} fontSize={.105} maxWidth={3.4} color="#e9ddc7" anchorX="center" outlineWidth={.006} outlineColor="#172d25">{subtitle}</Text>
+    <Text position={[0, 2.28, .02]} fontSize={.105} maxWidth={3.4} color="#e9ddc7" anchorX="center" outlineWidth={.006} outlineColor="#263747">{subtitle}</Text>
     <mesh position={[0, .34, .02]}><boxGeometry args={[.7, .035, .66]} /><meshStandardMaterial color={accent} roughness={.9} /></mesh>
   </group>;
 }
@@ -662,7 +680,7 @@ function FinalHorizonObservatoryDetails() {
       <mesh position={[0, 1.82, 0]} castShadow><cylinderGeometry args={[.25, .18, .18, 12]} /><meshStandardMaterial color="#a18b6b" roughness={.82} /></mesh>
       <group position={[0, 1.92, -.08]} rotation={[-.24, 0, -.12]}>
         <mesh castShadow><cylinderGeometry args={[.105, .14, 1.28, 12]} /><meshStandardMaterial color="#8d7049" metalness={.56} roughness={.4} /></mesh>
-        {[-.66,.66].map((z)=><mesh key={z} position={[0,0,z]} rotation={[Math.PI/2,0,0]}><torusGeometry args={[z<0?.14:.19,.025,8,20]}/><meshStandardMaterial color="#d6a46a" metalness={.7} roughness={.32}/></mesh>)}
+        {[-.66,.66].map((z)=><mesh key={z} position={[0,0,z]} rotation={[Math.PI/2,0,0]}><torusGeometry args={[z<0?.14:.19,.025,8,20]}/><meshStandardMaterial color="#9fc5d3" metalness={.7} roughness={.32}/></mesh>)}
         <mesh position={[0,0,-.69]} rotation={[Math.PI/2,0,0]}><circleGeometry args={[.105,20]}/><meshStandardMaterial color="#314b43" emissive="#426b5b" emissiveIntensity={.18}/></mesh>
       </group>
       {[-.24,.24].map(x=><mesh key={x} position={[x,.16,0]} rotation={[0,0,x*1.8]} castShadow><boxGeometry args={[.1,.42,.1]}/><meshStandardMaterial color="#75634c" roughness={.95}/></mesh>)}
@@ -672,15 +690,15 @@ function FinalHorizonObservatoryDetails() {
       <mesh position={[0,.56,0]} castShadow receiveShadow><boxGeometry args={[.72,1.12,.22]}/><meshStandardMaterial color="#655b49" roughness={1} flatShading/></mesh>
       <mesh position={[0,1.15,0]} castShadow><boxGeometry args={[.84,.1,.3]}/><meshStandardMaterial color="#9b8667" roughness={.95}/></mesh>
       <mesh position={[0,.56,.116]}><boxGeometry args={[.48,.012,.012]}/><meshStandardMaterial color="#c7a15b" metalness={.42} roughness={.55}/></mesh>
-      <Text position={[0,.82,.13]} fontSize={.085} color="#e9ddc7" anchorX="center" outlineWidth={.004} outlineColor="#172d25">{side<0?"LEARN":"BUILD"}</Text>
-      <Text position={[0,.56,.13]} fontSize={.055} color="#d6a46a" anchorX="center" outlineWidth={.003} outlineColor="#172d25">{side<0?"STAY CURIOUS":"MAKE IT USEFUL"}</Text>
-      <Text position={[0,.32,.13]} fontSize={.055} color="#e9ddc7" anchorX="center" outlineWidth={.003} outlineColor="#172d25">{side<0?"01":"02"}</Text>
+      <Text position={[0,.82,.13]} fontSize={.085} color="#e9ddc7" anchorX="center" outlineWidth={.004} outlineColor="#263747">{side<0?"LEARN":"BUILD"}</Text>
+      <Text position={[0,.56,.13]} fontSize={.055} color="#9fc5d3" anchorX="center" outlineWidth={.003} outlineColor="#263747">{side<0?"STAY CURIOUS":"MAKE IT USEFUL"}</Text>
+      <Text position={[0,.32,.13]} fontSize={.055} color="#e9ddc7" anchorX="center" outlineWidth={.003} outlineColor="#263747">{side<0?"01":"02"}</Text>
     </group>)}
     <group position={[0,.37,1.92]} rotation={[-Math.PI/2,0,0]}>
       <mesh><ringGeometry args={[.34,.43,32]}/><meshStandardMaterial color="#b18d60" metalness={.55} roughness={.45} side={THREE.DoubleSide}/></mesh>
       <mesh position={[0,0,.008]}><circleGeometry args={[.31,32]}/><meshStandardMaterial color="#514b3e" roughness={1} side={THREE.DoubleSide}/></mesh>
-      {Array.from({length:8},(_,i)=>{const a=i*Math.PI/4;return <mesh key={i} position={[Math.sin(a)*.23,Math.cos(a)*.23,.018]} rotation={[0,0,-a]}><boxGeometry args={[.018,.11,.012]}/><meshStandardMaterial color="#d6a46a" metalness={.48} roughness={.48}/></mesh>;})}
-      <mesh position={[0,0,.025]}><coneGeometry args={[.07,.2,4]}/><meshStandardMaterial color="#e87522"/></mesh>
+      {Array.from({length:8},(_,i)=>{const a=i*Math.PI/4;return <mesh key={i} position={[Math.sin(a)*.23,Math.cos(a)*.23,.018]} rotation={[0,0,-a]}><boxGeometry args={[.018,.11,.012]}/><meshStandardMaterial color="#9fc5d3" metalness={.48} roughness={.48}/></mesh>;})}
+      <mesh position={[0,0,.025]}><coneGeometry args={[.07,.2,4]}/><meshStandardMaterial color="#c48d68"/></mesh>
     </group>
   </group>;
 }
@@ -704,15 +722,15 @@ function FinalHorizonGateway() {
     {/* Contemporary destination architecture: deliberately not presented as a Raigad monument. */}
     <mesh position={[0, 1.52, -.14]}>
       <planeGeometry args={[2.72, 3.04]} />
-      <meshStandardMaterial color="#172d25" emissive="#315443" emissiveIntensity={.24} transparent opacity={.38} side={THREE.DoubleSide} depthWrite={false} />
+      <meshStandardMaterial color="#263747" emissive="#315443" emissiveIntensity={.24} transparent opacity={.38} side={THREE.DoubleSide} depthWrite={false} />
     </mesh>
     <mesh ref={halo} position={[0, 1.78, -.22]}>
       <torusGeometry args={[1.12, .045, 8, 56]} />
-      <meshStandardMaterial color="#d6a46a" emissive="#c78a42" emissiveIntensity={.72} metalness={.35} roughness={.38} />
+      <meshStandardMaterial color="#9fc5d3" emissive="#c78a42" emissiveIntensity={.72} metalness={.35} roughness={.38} />
     </mesh>
     <mesh ref={lightBand} position={[0, 1.78, -.25]}>
       <planeGeometry args={[1.9, 2.55]} />
-      <meshBasicMaterial color="#d6a46a" transparent opacity={.2} depthWrite={false} side={THREE.DoubleSide} />
+      <meshBasicMaterial color="#9fc5d3" transparent opacity={.2} depthWrite={false} side={THREE.DoubleSide} />
     </mesh>
     {[-1, 1].map((side) => <group key={side} position={[side * 1.48, 0, 0]}>
       <mesh position={[0, 1.55, 0]} castShadow receiveShadow>
@@ -725,7 +743,7 @@ function FinalHorizonGateway() {
       </mesh>
       <mesh position={[0, .24, .235]}>
         <boxGeometry args={[.13, .035, .018]} />
-        <meshStandardMaterial color="#d6a46a" metalness={.5} roughness={.45} />
+        <meshStandardMaterial color="#9fc5d3" metalness={.5} roughness={.45} />
       </mesh>
     </group>)}
     <mesh position={[0, 3.1, 0]} castShadow receiveShadow>
@@ -740,12 +758,12 @@ function FinalHorizonGateway() {
       <boxGeometry args={[3.65, .24, .78]} />
       <meshStandardMaterial color="#625a4b" roughness={1} flatShading />
     </mesh>
-    <Text position={[0, 2.08, .035]} fontSize={.235} color="#f4f0e8" anchorX="center" outlineWidth={.012} outlineColor="#172d25">THE NEXT HORIZON</Text>
-    <Text position={[0, 1.72, .04]} fontSize={.105} color="#e9ddc7" anchorX="center" outlineWidth={.006} outlineColor="#172d25">ROOTED IN HERITAGE · BUILT FOR THE FUTURE</Text>
-    <Text position={[0, .52, .27]} fontSize={.1} color="#d6a46a" anchorX="center" outlineWidth={.005} outlineColor="#172d25">A CONTEMPORARY PORTFOLIO WAYFINDER</Text>
+    <Text position={[0, 2.08, .035]} fontSize={.235} color="#f4f0e8" anchorX="center" outlineWidth={.012} outlineColor="#263747">THE NEXT HORIZON</Text>
+    <Text position={[0, 1.72, .04]} fontSize={.105} color="#e9ddc7" anchorX="center" outlineWidth={.006} outlineColor="#263747">ROOTED IN HERITAGE · BUILT FOR THE FUTURE</Text>
+    <Text position={[0, .52, .27]} fontSize={.1} color="#9fc5d3" anchorX="center" outlineWidth={.005} outlineColor="#263747">A CONTEMPORARY PORTFOLIO WAYFINDER</Text>
     {/* Concentric portal reveals, brass joints and threshold inlay add depth without new lights. */}
     {[1.02,.88].map((radius,index)=><mesh key={radius} position={[0,1.78,-.16+index*.012]}><torusGeometry args={[radius,index===0?.018:.009,6,56]}/><meshStandardMaterial color={index===0?"#b18d60":"#e3c18a"} metalness={.62} roughness={.4}/></mesh>)}
-    {Array.from({length:12},(_,i)=>{const a=i/12*Math.PI*2;return <mesh key={i} position={[Math.sin(a)*1.12,1.78+Math.cos(a)*1.12,.018]}><sphereGeometry args={[.035,8,6]}/><meshStandardMaterial color="#d6a46a" metalness={.72} roughness={.32}/></mesh>;})}
+    {Array.from({length:12},(_,i)=>{const a=i/12*Math.PI*2;return <mesh key={i} position={[Math.sin(a)*1.12,1.78+Math.cos(a)*1.12,.018]}><sphereGeometry args={[.035,8,6]}/><meshStandardMaterial color="#9fc5d3" metalness={.72} roughness={.32}/></mesh>;})}
     {[-1,1].map(side=><group key={side} position={[side*1.48,.38,.224]}>{Array.from({length:5},(_,i)=><mesh key={i} position={[0,.34+i*.48,0]}><boxGeometry args={[.38,.018,.012]}/><meshStandardMaterial color="#b18d60" metalness={.36} roughness={.56}/></mesh>)}</group>)}
     <mesh position={[0,.255,.49]} rotation={[-Math.PI/2,0,0]} receiveShadow><ringGeometry args={[.34,.48,32]}/><meshStandardMaterial color="#c7a15b" metalness={.55} roughness={.5} side={THREE.DoubleSide}/></mesh>
 
@@ -958,7 +976,97 @@ function SahyadriJourneyTrail() {
   </group>;
 }
 
-function Horse({ controls, onNear, onZone, root }: { controls: Controls; onNear: (slug: string | null) => void; onZone: (zone: SoundZone) => void; root: React.RefObject<THREE.Group | null> }) {
+function MountedExplorer({ visible }: { visible: boolean }) {
+  const mount = useRef<THREE.Group>(null);
+  const shoulderCape = useRef<THREE.Mesh>(null);
+  const sashTail = useRef<THREE.Mesh>(null);
+  useFrame(({ clock }, delta) => {
+    if (!mount.current || !visible) return;
+    const t = clock.elapsedTime;
+    mount.current.position.y = Math.sin(t * 4.2) * .012;
+    mount.current.rotation.z = Math.sin(t * 2.1) * .008;
+    if (shoulderCape.current) shoulderCape.current.rotation.x = .12 + Math.sin(t * 3.1) * .045;
+    if (sashTail.current) sashTail.current.rotation.z = Math.sin(t * 3.8) * .08;
+  });
+  return <group ref={mount} visible={visible} position={[0, 0, .02]} scale={.82}>
+    {/* Layered Deccan riding coat and seated silhouette */}
+    <mesh position={[0, 1.54, .015]} castShadow><capsuleGeometry args={[.19, .22, 7, 12]} /><meshStandardMaterial color="#244436" roughness={.88} /></mesh>
+    <mesh position={[0, 1.9, -.035]} rotation={[.12, 0, 0]} castShadow><capsuleGeometry args={[.205, .37, 8, 14]} /><meshStandardMaterial color="#1c3b30" roughness={.9} /></mesh>
+    <mesh position={[0, 1.96, -.224]}><boxGeometry args={[.19, .12, .025]} /><meshStandardMaterial color="#9a7046" roughness={.78} /></mesh>
+    <mesh position={[0, 1.99, -.235]}><boxGeometry args={[.025, .2, .012]} /><meshStandardMaterial color="#d0ad70" metalness={.25} roughness={.58} /></mesh>
+    <mesh position={[0, 2.22, -.04]} castShadow><sphereGeometry args={[.145, 18, 14]} /><meshStandardMaterial color="#9b6e50" roughness={.9} /></mesh>
+    {/* Pheta / turban: layered wrapped bands and a small front fold */}
+    <mesh position={[0, 2.34, -.035]} rotation={[.04, 0, 0]} castShadow><sphereGeometry args={[.17, 16, 10]} /><meshStandardMaterial color="#a54c2f" roughness={.86} /></mesh>
+    <mesh position={[0, 2.31, -.18]} rotation={[.08, 0, 0]}><boxGeometry args={[.22, .055, .07]} /><meshStandardMaterial color="#bd6740" roughness={.82} /></mesh>
+    <mesh position={[.11, 2.38, -.02]} rotation={[0, 0, -.5]}><boxGeometry args={[.06, .18, .055]} /><meshStandardMaterial color="#8e3e2b" roughness={.86} /></mesh>
+    {/* Seated legs and dark riding boots */}
+    {[-1, 1].map((side) => <group key={side}>
+      <mesh position={[side * .19, 1.38, .08]} rotation={[0, 0, side * -.46]} castShadow><capsuleGeometry args={[.085, .35, 6, 10]} /><meshStandardMaterial color="#3b3028" roughness={.94} /></mesh>
+      <mesh position={[side * .32, 1.13, -.12]} rotation={[.18, 0, side * -.12]} castShadow><capsuleGeometry args={[.065, .28, 6, 10]} /><meshStandardMaterial color="#241e1a" roughness={.9} /></mesh>
+      <mesh position={[side * .32, 1.02, -.22]} castShadow><boxGeometry args={[.12, .08, .25]} /><meshStandardMaterial color="#211b18" roughness={.9} /></mesh>
+      <mesh position={[side * .22, 1.96, -.18]} rotation={[.38, 0, side * -.2]} castShadow><capsuleGeometry args={[.065, .24, 6, 10]} /><meshStandardMaterial color="#244436" roughness={.9} /></mesh>
+      <mesh position={[side * .15, 1.81, -.37]} rotation={[.5, 0, side * -.08]} castShadow><capsuleGeometry args={[.045, .2, 6, 10]} /><meshStandardMaterial color="#9b6e50" roughness={.9} /></mesh>
+      <mesh position={[side * .14, 1.72, -.46]}><sphereGeometry args={[.055, 10, 8]} /><meshStandardMaterial color="#80563e" roughness={.9} /></mesh>
+    </group>)}
+    {/* Leather saddle, blanket, brass stirrups and reins */}
+    <group position={[0, 0, .12]}>
+      <mesh position={[0, 1.28, 0]} castShadow><boxGeometry args={[.56, .12, .62]} /><meshStandardMaterial color="#5a3022" roughness={.82} /></mesh>
+      <mesh position={[0, 1.2, -.01]}><boxGeometry args={[.68, .07, .74]} /><meshStandardMaterial color="#8a3f2d" roughness={.92} /></mesh>
+      <mesh position={[0, 1.24, -.02]}><boxGeometry args={[.7, .025, .76]} /><meshStandardMaterial color="#c29a61" roughness={.72} /></mesh>
+      {[-1, 1].map((side) => <group key={side}>
+        <mesh position={[side * .35, .98, .04]} rotation={[0, 0, side * -.12]}><boxGeometry args={[.035, .42, .045]} /><meshStandardMaterial color="#3a261e" roughness={.8} /></mesh>
+        <mesh position={[side * .37, .77, .02]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[.105, .018, 6, 16]} /><meshStandardMaterial color="#bd955c" metalness={.62} roughness={.35} /></mesh>
+      </group>)}
+    </group>
+    {/* Hand-fitted leather bridle, brass cheek rings and reins */}
+    <group position={[0, 0, 0]}>
+      {[-1, 1].map((side) => <group key={"bridle-" + side}>
+        <mesh position={[side * .19, 1.58, -.72]} rotation={[.16, 0, side * -.12]} castShadow><boxGeometry args={[.035, .42, .045]} /><meshStandardMaterial color="#38231a" roughness={.78} /></mesh>
+        <mesh position={[side * .17, 1.39, -.91]} rotation={[.18, 0, side * -.08]} castShadow><boxGeometry args={[.035, .045, .28]} /><meshStandardMaterial color="#493023" roughness={.8} /></mesh>
+        <mesh position={[side * .2, 1.61, -.78]}><sphereGeometry args={[.032, 10, 8]} /><meshStandardMaterial color="#c29a61" metalness={.68} roughness={.34} /></mesh>
+      </group>)}
+      <mesh position={[0, 1.82, -.76]}><boxGeometry args={[.39, .045, .04]} /><meshStandardMaterial color="#4b3022" roughness={.8} /></mesh>
+      <mesh position={[0, 1.4, -.99]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[.13, .014, 6, 18]} /><meshStandardMaterial color="#c29a61" metalness={.68} roughness={.34} /></mesh>
+      <mesh position={[-.09, 1.73, -.57]} rotation={[.16, 0, -.12]}><cylinderGeometry args={[.012, .012, .66, 6]} /><meshStandardMaterial color="#3c261b" roughness={.78} /></mesh>
+      <mesh position={[.09, 1.73, -.57]} rotation={[.16, 0, .12]}><cylinderGeometry args={[.012, .012, .66, 6]} /><meshStandardMaterial color="#3c261b" roughness={.78} /></mesh>
+    </group>
+    {/* Layered riding sash, fitted waist belt and embroidered shoulder mantle */}
+    <mesh position={[0,1.73,-.245]} rotation={[0,0,-.42]} castShadow><boxGeometry args={[.105,.72,.045]}/><meshStandardMaterial color="#b47742" roughness={.82}/></mesh>
+    <mesh position={[0,1.47,-.12]} castShadow><boxGeometry args={[.43,.09,.33]}/><meshStandardMaterial color="#3a2920" roughness={.9}/></mesh>
+    <mesh position={[0,1.47,-.302]}><boxGeometry args={[.13,.12,.025]}/><meshStandardMaterial color="#c6a06a" metalness={.58} roughness={.38}/></mesh>
+    <mesh position={[0,1.47,-.32]}><circleGeometry args={[.035,12]}/><meshStandardMaterial color="#5c3824" roughness={.8}/></mesh>
+    <mesh position={[0,1.93,.13]} rotation={[.18,0,0]} ref={shoulderCape} castShadow><boxGeometry args={[.53,.55,.055]}/><meshStandardMaterial color="#17392f" roughness={.94} side={THREE.DoubleSide}/></mesh>
+    <mesh position={[0,1.71,.28]} rotation={[.18,0,0]} ref={sashTail} castShadow><boxGeometry args={[.2,.42,.045]}/><meshStandardMaterial color="#a44f32" roughness={.9}/></mesh>
+    {[-1,1].map(side=><group key={"rider-shoulder-"+side}>
+      <mesh position={[side*.2,2.02,-.015]} rotation={[0,0,side*.22]} castShadow><sphereGeometry args={[.105,12,10]}/><meshStandardMaterial color="#8d704c" metalness={.24} roughness={.62}/></mesh>
+      <mesh position={[side*.2,2.02,-.085]}><torusGeometry args={[.072,.012,5,14]}/><meshStandardMaterial color="#c4a06a" metalness={.62} roughness={.36}/></mesh>
+      <mesh position={[side*.058,2.24,-.163]}><sphereGeometry args={[.018,8,6]}/><meshStandardMaterial color="#211b17" roughness={.9}/></mesh>
+    </group>)}
+    {/* Wrapped turban bands, facial moustache and a small forehead ornament */}
+    <mesh position={[0,2.37,-.035]} rotation={[.04,0,0]}><torusGeometry args={[.145,.027,6,18]}/><meshStandardMaterial color="#d18a55" roughness={.82}/></mesh>
+    <mesh position={[0,2.39,-.16]}><boxGeometry args={[.075,.045,.025]}/><meshStandardMaterial color="#d0ad70" metalness={.45} roughness={.5}/></mesh>
+    {[-1,1].map(side=><mesh key={"moustache-"+side} position={[side*.043,2.17,-.17]} rotation={[0,0,side*.2]}><capsuleGeometry args={[.018,.07,4,7]}/><meshStandardMaterial color="#30221c" roughness={1}/></mesh>)}
+    <mesh position={[0,2.12,-.178]}><sphereGeometry args={[.018,8,6]}/><meshStandardMaterial color="#704a35" roughness={.95}/></mesh>
+    {/* Saddle tooling, stitched blanket piping and side saddlebags */}
+    <mesh position={[0,1.245,-.02]}><boxGeometry args={[.73,.018,.79]}/><meshStandardMaterial color="#d5b77d" roughness={.78}/></mesh>
+    {[-1,1].map(side=><group key={"saddle-detail-"+side}>
+      <mesh position={[side*.365,1.24,-.02]}><boxGeometry args={[.022,.045,.76]}/><meshStandardMaterial color="#d2b47c" roughness={.8}/></mesh>
+      <mesh position={[side*.39,1.16,.2]} castShadow><boxGeometry args={[.19,.25,.22]}/><meshStandardMaterial color="#633a28" roughness={.9}/></mesh>
+      <mesh position={[side*.39,1.03,.2]}><boxGeometry args={[.2,.025,.23]}/><meshStandardMaterial color="#b58b58" metalness={.45} roughness={.48}/></mesh>
+      <mesh position={[side*.24,1.31,-.31]}><torusGeometry args={[.065,.012,5,16]}/><meshStandardMaterial color="#c8a16a" metalness={.6} roughness={.38}/></mesh>
+    </group>)}
+    {/* Bridle browband and noseband with brass rosettes */}
+    <mesh position={[0,1.98,-.79]}><boxGeometry args={[.39,.055,.045]}/><meshStandardMaterial color="#3a2419" roughness={.8}/></mesh>
+    <mesh position={[0,1.98,-.82]}><boxGeometry args={[.31,.018,.012]}/><meshStandardMaterial color="#c6a064" metalness={.62} roughness={.36}/></mesh>
+    <mesh position={[0,1.57,-.98]}><boxGeometry args={[.29,.045,.045]}/><meshStandardMaterial color="#4b3022" roughness={.82}/></mesh>
+    {[-1,1].map(side=><mesh key={"bridle-rosette-"+side} position={[side*.2,1.73,-.8]}><torusGeometry args={[.052,.012,5,14]}/><meshStandardMaterial color="#c6a064" metalness={.65} roughness={.34}/></mesh>)}
+    {/* Scabbard at the rider's left hip */}
+    <mesh position={[-.27, 1.57, .13]} rotation={[.18, 0, -.18]} castShadow><cylinderGeometry args={[.035, .045, .7, 8]} /><meshStandardMaterial color="#3b2119" roughness={.72} /></mesh>
+    <mesh position={[-.28, 1.94, .13]} rotation={[0, 0, -.18]}><boxGeometry args={[.12, .07, .07]} /><meshStandardMaterial color="#b9935a" metalness={.62} roughness={.34} /></mesh>
+  </group>;
+}
+
+function Horse({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCancelAuto, root }: { controls: Controls; onNear: (slug: string | null) => void; onZone: (zone: SoundZone) => void; onCollect: (id: string) => void; autoTarget: NavigationTarget | null; onArrive: (id: string) => void; onCancelAuto: () => void; root: React.RefObject<THREE.Group | null> }) {
   const legs = useRef<THREE.Group[]>([]);
   const knees = useRef<THREE.Group[]>([]);
   const head = useRef<THREE.Group>(null);
@@ -971,8 +1079,11 @@ function Horse({ controls, onNear, onZone, root }: { controls: Controls; onNear:
   const riderForearms = useRef<Array<THREE.Mesh | null>>([]);
   const barrel = useRef<THREE.Group>(null);
   const speed = useRef(0);
+  const autoPath = useRef<{ id: string; points: Array<{ x: number; z: number }>; index: number } | null>(null);
+  const autoArrivedId = useRef<string | null>(null);
   const verticalVelocity = useRef(-1.2);
   const grounded = useRef(false);
+  const jumpHeld = useRef(false);
   const stuckDuration = useRef(0);
   const heading = useRef(0);
   const lastSafe = useRef({ x: 0, z: 2, heading: 0 });
@@ -983,7 +1094,9 @@ function Horse({ controls, onNear, onZone, root }: { controls: Controls; onNear:
   const [near, setNear] = useState<string | null>(null);
   const soundZone = useRef<SoundZone>("forest");
   const [horseAnimation, setHorseAnimation] = useState("Idle");
-
+  const [horseModelLoaded, setHorseModelLoaded] = useState(false);
+  const markHorseModelLoaded = useCallback(() => setHorseModelLoaded(true), []);
+  
   useEffect(() => {
     const controller = world.createCharacterController(.04);
     controller.setApplyImpulsesToDynamicBodies(false);
@@ -999,9 +1112,12 @@ function Horse({ controls, onNear, onZone, root }: { controls: Controls; onNear:
   }, [world]);
 
   useEffect(() => {
-    const reset = () => {
+    const reset = (event?: Event) => {
       if (!root.current) return;
-      const { x, z, heading: safeHeading } = lastSafe.current;
+      const detail = (event as CustomEvent<{ x?: number; z?: number; heading?: number }> | undefined)?.detail;
+      const x = Number.isFinite(detail?.x) ? THREE.MathUtils.clamp(detail!.x!, -137, 137) : lastSafe.current.x;
+      const z = Number.isFinite(detail?.z) ? THREE.MathUtils.clamp(detail!.z!, -137, 137) : lastSafe.current.z;
+      const safeHeading = Number.isFinite(detail?.heading) ? detail!.heading! : lastSafe.current.heading;
       const y = terrainHeight(x, z) + .18;
       root.current.position.set(x, y, z);
       root.current.rotation.set(0, 0, 0);
@@ -1012,29 +1128,75 @@ function Horse({ controls, onNear, onZone, root }: { controls: Controls; onNear:
       grounded.current = false;
     };
     window.addEventListener("horse-reset", reset);
-    return () => window.removeEventListener("horse-reset", reset);
+    window.addEventListener("horse-teleport", reset as EventListener);
+    return () => {
+      window.removeEventListener("horse-reset", reset);
+      window.removeEventListener("horse-teleport", reset as EventListener);
+    };
   }, [root]);
   const gaitPhase = useRef(0);
   useFrame((state, delta) => {
     if (!root.current) return;
     const dt = Math.min(delta, .033);
+    const manualInput = controls.forward || controls.back || controls.left || controls.right || controls.gallop || controls.stop || controls.jump || Math.abs(controls.moveX) > .12 || Math.abs(controls.moveY) > .12;
+    if (!autoTarget) {
+      autoPath.current = null;
+      autoArrivedId.current = null;
+    } else if (autoArrivedId.current !== autoTarget.id && autoPath.current?.id !== autoTarget.id) {
+      const start = root.current.position;
+      autoPath.current = { id: autoTarget.id, points: findRidingPath(start.x, start.z, autoTarget.x, autoTarget.z), index: 0 };
+    }
+    if (manualInput && autoPath.current) {
+      autoPath.current = null;
+      onCancelAuto();
+    }
+    let autoSteering: number | null = null;
+    let autoThrottle = false;
+    if (autoTarget && !manualInput && autoPath.current?.id === autoTarget.id) {
+      const route = autoPath.current;
+      let waypoint = route.points[Math.min(route.index, route.points.length - 1)] ?? { x: autoTarget.x, z: autoTarget.z };
+      let distance = Math.hypot(waypoint.x - root.current.position.x, waypoint.z - root.current.position.z);
+      while (distance < .9 && route.index < route.points.length - 1) {
+        route.index += 1;
+        waypoint = route.points[route.index];
+        distance = Math.hypot(waypoint.x - root.current.position.x, waypoint.z - root.current.position.z);
+      }
+      const destination = route.points[route.points.length - 1] ?? { x: autoTarget.x, z: autoTarget.z };
+      const finalDistance = Math.hypot(destination.x - root.current.position.x, destination.z - root.current.position.z);
+      if (finalDistance < 1.2) {
+        autoPath.current = null;
+        autoArrivedId.current = autoTarget.id;
+        onArrive(autoTarget.id);
+      } else {
+        const desiredHeading = Math.atan2(waypoint.x - root.current.position.x, -(waypoint.z - root.current.position.z));
+        const headingError = Math.atan2(Math.sin(desiredHeading - heading.current), Math.cos(desiredHeading - heading.current));
+        autoSteering = THREE.MathUtils.clamp(headingError * 1.6, -1, 1);
+        autoThrottle = distance > .65;
+      }
+    }
+    const jumpPressed = controls.jump && !jumpHeld.current;
+    jumpHeld.current = controls.jump;
+    if (jumpPressed && grounded.current) {
+      verticalVelocity.current = 6.4;
+      grounded.current = false;
+    }
     const probeX = Math.sin(heading.current);
     const probeZ = -Math.cos(heading.current);
     const gradeAhead = (terrainHeight(root.current.position.x + probeX * 1.25, root.current.position.z + probeZ * 1.25) - terrainHeight(root.current.position.x, root.current.position.z)) / 1.25;
     const slopeSpeedFactor = THREE.MathUtils.clamp(1 - Math.max(0, gradeAhead) * 1.35 - Math.max(0, -gradeAhead) * .3, .58, 1);
     const analogThrottle = THREE.MathUtils.clamp(controls.moveY, -1, 1);
-    const throttle = Math.abs(analogThrottle) > .08 ? analogThrottle : controls.forward ? 1 : controls.back ? -.45 : 0;
-    const desiredSpeed = controls.stop ? 0 : throttle > 0 ? throttle * (controls.gallop ? 8.2 : 3.4) * slopeSpeedFactor : throttle < 0 ? throttle * 3.3 * slopeSpeedFactor : 0;
-    const acceleration = controls.stop ? 10 : desiredSpeed === 0 ? 3.6 : 2.4;
+    const throttle = autoSteering !== null ? (autoThrottle ? 1 : 0) : Math.abs(analogThrottle) > .08 ? analogThrottle : controls.forward ? 1 : controls.back ? -.45 : 0;
+    const desiredSpeed = controls.stop ? 0 : throttle > 0 ? throttle * (autoSteering !== null ? 3.8 : controls.gallop ? 6.2 : 2.8) * slopeSpeedFactor : throttle < 0 ? throttle * 2.5 * slopeSpeedFactor : 0;
+    const acceleration = controls.stop ? 8 : desiredSpeed === 0 ? 4.8 : controls.gallop ? 1.9 : 3.2;
     speed.current = THREE.MathUtils.damp(speed.current, desiredSpeed, acceleration, dt);
 
     // Steering follows the horse's travel direction: reverse steering is inverted.
     const analogSteering = THREE.MathUtils.clamp(controls.moveX, -1, 1);
-    const steering = Math.abs(analogSteering) > .08 ? analogSteering : Number(controls.right) - Number(controls.left);
+    const steering = autoSteering !== null ? autoSteering : Math.abs(analogSteering) > .08 ? analogSteering : Number(controls.right) - Number(controls.left);
     const travelFactor = Math.abs(speed.current) > .15 ? Math.sign(speed.current) : 1;
-    const turnRate = THREE.MathUtils.lerp(.72, 1.55, THREE.MathUtils.clamp(Math.abs(speed.current) / 5, 0, 1));
+    const turnRate = THREE.MathUtils.lerp(.95, 1.42, THREE.MathUtils.clamp(Math.abs(speed.current) / 5, 0, 1));
     heading.current += steering * turnRate * travelFactor * dt;
-    root.current.rotation.y = THREE.MathUtils.damp(root.current.rotation.y, heading.current, 8, dt);
+    root.current.rotation.y = THREE.MathUtils.damp(root.current.rotation.y, heading.current, 11, dt);
 
     const previousX = root.current.position.x;
     const previousZ = root.current.position.z;
@@ -1042,8 +1204,10 @@ function Horse({ controls, onNear, onZone, root }: { controls: Controls; onNear:
     const nextZ = previousZ - Math.cos(heading.current) * speed.current * dt;
     // Rapier's kinematic character controller sweeps the horse capsule
     // through real static colliders and returns a wall-sliding translation.
-    const boundedX = THREE.MathUtils.clamp(nextX, -13, 13);
-    const boundedZ = THREE.MathUtils.clamp(nextZ, -30, 8);
+    // The playable route spans the entrance, village, ridge markers and final lookout.
+    // Keep the controller inside the expanded terrain rather than trapping it at the gate.
+    const boundedX = THREE.MathUtils.clamp(nextX, -138, 138);
+    const boundedZ = THREE.MathUtils.clamp(nextZ, -138, 138);
     const desiredX = boundedX - previousX;
     const desiredZ = boundedZ - previousZ;
     let resolvedX = boundedX;
@@ -1259,13 +1423,7 @@ function Horse({ controls, onNear, onZone, root }: { controls: Controls; onNear:
     }
 
     const landmarks = [
-      { slug: "maha-darwaja", x: MAHA_DARWAJA_APPROACH.gatePosition[0], z: MAHA_DARWAJA_APPROACH.gatePosition[2], range: 3.9 },
-      { slug: "proxyai", x: 0, z: -17, range: 4.8 },
-      { slug: "smart-village-management", x: -8, z: -26, range: 4.8 },
-      { slug: "interview-coach", x: 8, z: -26, range: 4.8 },
-      { slug: "culture", x: 14, z: -35, range: 6.2 },
-      { slug: "journey", x: 4.1, z: 26, range: 5.4 },
-      { slug: "final-horizon", x: -5.1, z: 50, range: 5.6 }
+      ...RAIGAD_LANDMARKS.map(({ id: slug, x, z, radius }) => ({ slug, x, z, range: radius }))
     ];
     const closest = landmarks
       .map((landmark) => ({ slug: landmark.slug, range: landmark.range, distance: Math.hypot(x - landmark.x, z - landmark.z) }))
@@ -1286,7 +1444,7 @@ function Horse({ controls, onNear, onZone, root }: { controls: Controls; onNear:
       <CapsuleCollider ref={physicsCollider} args={[.58, .42]} position={[0, .83, 0]} />
     </RigidBody>
     <group ref={root} position={[0, -1.02, 2]} rotation={[0, 0, 0]} scale={.9}>
-    <AssetModel assetId="horse-companion" animation={horseAnimation} animationFadeDuration={.24}>
+    <AssetModel assetId="horse-companion" animation={horseAnimation} animationFadeDuration={.24} scale={.45} onLoaded={markHorseModelLoaded}>
     {/* A horizontal barrel and distinct shoulder/haunch masses give the
         silhouette an equine profile instead of a vertical capsule shape. */}
     <group ref={barrel} position={[0, .99, 0]} scale={[.36, .34, .72]}>
@@ -1542,6 +1700,7 @@ function Horse({ controls, onNear, onZone, root }: { controls: Controls; onNear:
     </group>
     <mesh position={[0, 2.03, -.83]}><torusGeometry args={[.21, .025, 6, 20]} /><meshStandardMaterial color="#c7a15b" metalness={.5} /></mesh>
     </AssetModel>
+    <MountedExplorer visible={horseModelLoaded} />
     </group>
   </>;
 }
@@ -1681,9 +1840,9 @@ function FollowCamera({ target, galloping, orbit, zoom }: { target: React.RefObj
   return null;
 }
 
-function Terrain() {
+function Terrain({ segments = 140 }: { segments?: number }) {
   const geometry = useMemo(() => {
-    const geo = new THREE.PlaneGeometry(100, 100, 112, 112);
+    const geo = new THREE.PlaneGeometry(280, 280, segments, segments);
     geo.rotateX(-Math.PI / 2);
     const positions = geo.attributes.position as THREE.BufferAttribute;
     const colors = new Float32Array(positions.count * 3);
@@ -1710,13 +1869,13 @@ function Terrain() {
     positions.needsUpdate = true;
     geo.computeVertexNormals();
     return geo;
-  }, []);
+  }, [segments]);
   return <mesh geometry={geometry} receiveShadow><meshStandardMaterial vertexColors roughness={1} /></mesh>;
 }
 
 function GroundCover() {
   const meshRef = useRef<THREE.InstancedMesh>(null);
-  const count = 360;
+  const count = 640;
   const placements = useMemo(() => Array.from({ length: count }, (_, i) => {
     const side = i % 2 ? 1 : -1;
     const x = side * (3.7 + ((i * 37) % 103) / 10);
@@ -1746,6 +1905,672 @@ function GroundCover() {
   </instancedMesh>;
 }
 
+
+type TreePlacement = { x: number; z: number; scale: number };
+
+function SahyadriTreeField({ trees }: { trees: readonly TreePlacement[] }) {
+  const trunks = useRef<THREE.InstancedMesh>(null);
+  const crowns = useRef<THREE.InstancedMesh>(null);
+  useEffect(() => {
+    const trunk = trunks.current;
+    const crown = crowns.current;
+    if (!trunk || !crown) return;
+    const dummy = new THREE.Object3D();
+    const palette = ["#294737", "#35563e", "#213d30", "#3c6043", "#2e4e38"];
+    trees.forEach((tree, index) => {
+      const ground = terrainHeight(tree.x, tree.z);
+      dummy.position.set(tree.x, ground + .88 * tree.scale, tree.z);
+      dummy.rotation.set(0, (index * 2.399) % (Math.PI * 2), 0);
+      dummy.scale.setScalar(tree.scale);
+      dummy.updateMatrix();
+      trunk.setMatrixAt(index, dummy.matrix);
+      dummy.position.set(tree.x, ground + 1.55 * tree.scale, tree.z);
+      dummy.scale.set(1.25 * tree.scale, 1.12 * tree.scale, 1.25 * tree.scale);
+      dummy.updateMatrix();
+      crown.setMatrixAt(index, dummy.matrix);
+      crown.setColorAt(index, new THREE.Color(palette[index % palette.length]));
+    });
+    trunk.instanceMatrix.needsUpdate = true;
+    crown.instanceMatrix.needsUpdate = true;
+    if (crown.instanceColor) crown.instanceColor.needsUpdate = true;
+  }, [trees]);
+  return <group>
+    <instancedMesh ref={trunks} args={[undefined, undefined, trees.length]} castShadow receiveShadow>
+      <cylinderGeometry args={[.105, .23, 1.76, 6]} />
+      <meshStandardMaterial color="#59432f" roughness={1} />
+    </instancedMesh>
+    <instancedMesh ref={crowns} args={[undefined, undefined, trees.length]} castShadow receiveShadow>
+      <icosahedronGeometry args={[1, 1]} />
+      <meshStandardMaterial roughness={1} flatShading />
+    </instancedMesh>
+  </group>;
+}
+
+function ForestEdge() {
+  const trees = useMemo(() => Array.from({ length: 42 }, (_, i) => {
+    const side = i % 2 === 0 ? -1 : 1;
+    const row = Math.floor(i / 14);
+    const slot = i % 14;
+    const x = side * (8.4 + row * 2.35 + ((slot * 19) % 61) / 10);
+    const z = -2.8 - ((slot * 31 + row * 17) % 270) / 10;
+    return { x, z, scale: .48 + ((i * 7) % 11) / 15 };
+  }), []);
+  return <SahyadriTreeField trees={trees} />;
+}
+
+
+
+function ForestUnderstory() {
+  const shrubRef = useRef<THREE.InstancedMesh>(null);
+  const groundRef = useRef<THREE.InstancedMesh>(null);
+  const placements = useMemo(() => Array.from({ length: 280 }, (_, index) => {
+    const side = index % 2 === 0 ? -1 : 1;
+    const band = Math.floor(index / 2) % 3;
+    const slot = Math.floor(index / 6);
+    const x = side * (5.9 + band * 1.18 + ((index * 29) % 37) / 10);
+    const z = -2.4 - ((slot * 47 + index * 13) % 315) / 10;
+    const scale = .22 + ((index * 17) % 10) / 28;
+    return { x, z, scale, yaw: (index * 2.399) % (Math.PI * 2), tone: index % 5 };
+  }), []);
+  useEffect(() => {
+    const shrubs = shrubRef.current;
+    const ground = groundRef.current;
+    if (!shrubs || !ground) return;
+    const dummy = new THREE.Object3D();
+    const shrubPalette = ["#294737", "#35533b", "#3e5c40", "#263f31", "#486346"];
+    const groundPalette = ["#536044", "#626a46", "#766f4b", "#45583c", "#807653"];
+    placements.forEach((item, index) => {
+      const y = terrainHeight(item.x, item.z);
+      dummy.position.set(item.x, y + item.scale * .36, item.z);
+      dummy.rotation.set(.04 * Math.sin(index), item.yaw, .035 * Math.cos(index * .7));
+      dummy.scale.set(item.scale * 1.05, item.scale * .72, item.scale * .9);
+      dummy.updateMatrix();
+      shrubs.setMatrixAt(index, dummy.matrix);
+      shrubs.setColorAt(index, new THREE.Color(shrubPalette[item.tone]));
+      dummy.position.set(item.x - Math.sin(item.yaw) * .12, y + .025, item.z - Math.cos(item.yaw) * .12);
+      dummy.rotation.set(-Math.PI / 2, 0, item.yaw);
+      dummy.scale.set(item.scale * 1.5, item.scale * .72, .035 + (index % 3) * .012);
+      dummy.updateMatrix();
+      ground.setMatrixAt(index, dummy.matrix);
+      ground.setColorAt(index, new THREE.Color(groundPalette[item.tone]));
+    });
+    [shrubs, ground].forEach((mesh) => {
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    });
+  }, [placements]);
+  return <group>
+    <instancedMesh ref={shrubRef} args={[undefined, undefined, placements.length]} castShadow receiveShadow>
+      <icosahedronGeometry args={[1, 1]} />
+      <meshStandardMaterial roughness={1} flatShading />
+    </instancedMesh>
+    <instancedMesh ref={groundRef} args={[undefined, undefined, placements.length]} receiveShadow>
+      <circleGeometry args={[1, 7]} />
+      <meshStandardMaterial roughness={1} />
+    </instancedMesh>
+  </group>;
+}
+
+function CinematicAtmosphere() {
+  const cloudRefs = useRef<Array<THREE.Group | null>>([]);
+  const sunCore = useRef<THREE.Mesh>(null);
+  const sunHalo = useRef<THREE.Mesh>(null);
+  useFrame(({ clock }, delta) => {
+    cloudRefs.current.forEach((cloud, index) => {
+      if (!cloud) return;
+      cloud.position.x += delta * (.12 + index * .035);
+      if (cloud.position.x > 34) cloud.position.x = -34;
+      cloud.position.y += Math.sin(clock.elapsedTime * .12 + index) * delta * .018;
+    });
+    const phase = (clock.elapsedTime / 240) % 1;
+    const daylightProgress = THREE.MathUtils.clamp(phase / .68, 0, 1);
+    const sunHeight = phase <= .68 ? 1 + 15 * Math.sin(Math.PI * daylightProgress) : -3;
+    const sunX = -18 + daylightProgress * 36;
+    if (sunCore.current) {
+      sunCore.current.position.set(sunX, sunHeight, -34);
+      sunCore.current.visible = phase < .74;
+    }
+    if (sunHalo.current) {
+      sunHalo.current.position.set(sunX, sunHeight, -34);
+      sunHalo.current.visible = phase < .74;
+    }
+  });
+  return <group>
+    {/* Sun disc and halo follow the same slow arc as the directional key light. */}
+    <mesh ref={sunCore} position={[-18, 1, -34]}>
+      <sphereGeometry args={[2.25, 24, 16]} />
+      <meshBasicMaterial color="#e8b77c" />
+    </mesh>
+    <mesh ref={sunHalo} position={[-18, 1, -34]} scale={[1.9, 1.9, 1.9]}>
+      <sphereGeometry args={[2.25, 20, 14]} />
+      <meshBasicMaterial color="#d99a62" transparent opacity={.075} depthWrite={false} />
+    </mesh>
+    {/* High, soft cloud banks; deliberately simple for mobile performance */}
+    {[
+      { x: -22, y: 10.5, z: -25, scale: 1.0 },
+      { x: 4, y: 12.5, z: -31, scale: 1.35 },
+      { x: 23, y: 9.5, z: -27, scale: .9 }
+    ].map((cloud, index) => <group key={index} ref={(node) => { cloudRefs.current[index] = node; }} position={[cloud.x, cloud.y, cloud.z]} scale={cloud.scale}>
+      <mesh><sphereGeometry args={[2.2, 12, 8]} /><meshBasicMaterial color="#b6a18a" transparent opacity={.095} depthWrite={false} /></mesh>
+      <mesh position={[1.65, -.2, -.25]} scale={[.85, .7, .8]}><sphereGeometry args={[1.8, 12, 8]} /><meshBasicMaterial color="#c6ad91" transparent opacity={.075} depthWrite={false} /></mesh>
+      <mesh position={[-1.5, -.15, .18]} scale={[.9, .65, .8]}><sphereGeometry args={[1.65, 12, 8]} /><meshBasicMaterial color="#a99179" transparent opacity={.07} depthWrite={false} /></mesh>
+    </group>)}
+    {/* Distant valley haze layers soften the ridge silhouettes */}
+    {[-31, -36, -41, -47, -53, -59, -65].map((z, index) => <mesh key={z} position={[0, 2.2 + index * .42, z]} rotation={[0, 0, 0]} scale={[24 + index * 3.2, 2.8 + index * .34, .18]}>
+      <sphereGeometry args={[1, 20, 10]} />
+      <meshBasicMaterial color={index === 1 ? "#9d9a82" : "#b69b7b"} transparent opacity={.055 - index * .006} depthWrite={false} />
+    </mesh>)}
+  </group>;
+}
+
+function WadaPhysicsBoundary() {
+  const position: [number, number, number] = [14, terrainHeight(14, -35) - .12, -35];
+  return <RigidBody type="fixed" colliders={false} position={position}>
+    {/* Split front wall leaves a central passage; the remaining footprints match the wada perimeter. */}
+    <CuboidCollider args={[1.45, .86, .17]} position={[-2.65, .88, 3.97]} />
+    <CuboidCollider args={[1.45, .86, .17]} position={[2.65, .88, 3.97]} />
+    <CuboidCollider args={[4.08, .86, .17]} position={[0, .88, -4.93]} />
+    <CuboidCollider args={[.17, .86, 4.08]} position={[-4.93, .88, 0]} />
+    <CuboidCollider args={[.17, .86, 4.08]} position={[4.93, .88, 0]} />
+    <CylinderCollider args={[.48, .72]} position={[-2.65, .56, -2.15]} />
+    <CuboidCollider args={[1.08, .34, .26]} position={[2.55, .45, 1.45]} />
+    <CylinderCollider args={[.43, .42]} position={[-2.85, .42, 2.55]} />
+    <CylinderCollider args={[.43, .48]} position={[3.05, .48, -2.55]} />
+    <CuboidCollider args={[.62, .22, .4]} position={[-2.85, .28, 12.15]} />
+    <CuboidCollider args={[2.38, 1.08, 1.98]} position={[-6.35, 1.28, 16.2]} />
+    <CuboidCollider args={[2.58, .28, .58]} position={[-6.35, .55, 18.85]} />
+    <CuboidCollider args={[.88, .38, .2]} position={[-10.15, .48, 16.5]} />
+    <CylinderCollider args={[.82, .5]} position={[-9.35, .58, 19.25]} />
+    <CylinderCollider args={[.29, .48]} position={[-8.4, .48, 19.55]} />
+    <CylinderCollider args={[.29, .48]} position={[-7.5, .48, 19.55]} />
+    <CuboidCollider args={[2.42, .18, 1.84]} position={[8.1, .28, 16.05]} />
+    {[-2.05, 2.05].flatMap((x) => [-1.35, 1.35].map((z) =>
+      <CuboidCollider key={x + ":" + z} args={[.11, 1.48, .11]} position={[8.1 + x, 1.72, 16.05 + z]} />
+    ))}
+  </RigidBody>;
+}
+
+type NavigationTarget = { id: string; label: string; x: number; z: number };
+// A schematic visitor map of the Raigad plateau. Coordinates are scene-layout
+// anchors, not georeferenced survey coordinates; map placement will be calibrated
+// against ASI/site-plan data in the survey phase.
+const MAP_DESTINATIONS = [
+  { id: "maha-darwaja", label: "Maha Darwaja", x: 50, y: 51, worldX: 0, worldZ: -7 },
+  { id: "raj-sabha", label: "Raj Sabha & Simhasana", x: 51, y: 39, worldX: 0, worldZ: -31 },
+  { id: "nagarkhana", label: "Nagarkhana Darwaja", x: 51, y: 43, worldX: 0, worldZ: -26 },
+  { id: "bazar-peth", label: "Bazar Peth", x: 38, y: 47, worldX: -8, worldZ: -22 },
+  { id: "gangasagar", label: "Gangasagar Lake", x: 24, y: 55, worldX: -20, worldZ: -16 },
+  { id: "jagdishwar", label: "Jagdishwar Temple", x: 70, y: 47, worldX: 15, worldZ: -22 },
+  { id: "samadhi", label: "Shivaji Maharaj Samadhi", x: 75, y: 55, worldX: 18, worldZ: -15 },
+  { id: "hirkani-buruj", label: "Hirkani Buruj", x: 16, y: 72, worldX: -24, worldZ: -6 },
+  { id: "takmak-tok", label: "Takmak Tok", x: 86, y: 22, worldX: 25, worldZ: -35 },
+  { id: "palkhi-darwaja", label: "Palkhi Darwaja", x: 65, y: 31, worldX: 9, worldZ: -39 },
+  { id: "meena-darwaja", label: "Meena Darwaja", x: 35, y: 30, worldX: -10, worldZ: -39 },
+  { id: "hatti-talav", label: "Hatti Talav", x: 29, y: 43, worldX: -15, worldZ: -24 },
+  { id: "ashtapradhan-wada", label: "Ashtapradhan Wada", x: 62, y: 61, worldX: 9, worldZ: -12 }
+] as const;
+
+const RAIGAD_GUIDE: Record<string, { era: string; description: string; visitorNote: string }> = {
+"maha-darwaja":{era:"Main fortified entrance",description:"The principal gateway and historic approach into the hilltop fort. Its defensive setting controlled access to the plateau.",visitorNote:"Notice the massive stone gateway and its relationship to the ridge."},
+"raj-sabha":{era:"Royal precinct · 17th century",description:"The royal audience hall contains the place of the throne. The durbar was arranged in relation to the Nagarkhana gateway, with acoustics designed to carry sound toward the throne.",visitorNote:"Observe the alignment between the throne position and Nagarkhana Darwaja."},
+"nagarkhana":{era:"Royal ceremonial gateway",description:"The Nagarkhana Darwaja faces the throne within the royal durbar. Government tourism material describes the acoustic arrangement between doorway and throne.",visitorNote:"Stand in the royal court and notice the visual and acoustic axis."},
+"bazar-peth":{era:"Historic market street",description:"The remains of the fort's market street form part of its excavated and conserved settlement, showing the civic and commercial life of the capital.",visitorNote:"Explore the long street alignment and repeated building plots."},
+"gangasagar":{era:"Water infrastructure",description:"Gangasagar is the artificial lake associated with the fort. Water storage was essential to sustaining a hilltop capital.",visitorNote:"Read the lake alongside the fort's other tanks and water-management features."},
+"jagdishwar":{era:"Sacred precinct",description:"Jagdishwar Temple is one of the major heritage structures on the plateau and part of the fort's religious landscape.",visitorNote:"Approach respectfully. This model is interpretive, not a measured reconstruction."},
+"samadhi":{era:"Memorial precinct",description:"The samadhi of Chhatrapati Shivaji Maharaj is one of Raigad's most significant places of remembrance.",visitorNote:"Treat this as a place of respect and remembrance."},
+"hirkani-buruj":{era:"Cliff-edge bastion",description:"Hirkani Buruj is a celebrated bastion built over a steep cliff and is among the fort's best-known defensive landmarks.",visitorNote:"The real cliff edge is hazardous. Follow site barriers and safety instructions."},
+"takmak-tok":{era:"Cliff-edge viewpoint",description:"Takmak Tok is a dramatic cliff-edge point associated with Raigad's steep natural defenses and expansive views.",visitorNote:"The real viewpoint has serious fall hazards. Follow local safety instructions."},
+"palkhi-darwaja":{era:"Historic royal gateway",description:"Palkhi Darwaja is among the historic structures identified in the ASI conservation programme at Raigad.",visitorNote:"Explore its relationship to the royal precinct and movement routes."},
+"meena-darwaja":{era:"Historic gateway",description:"Meena Darwaja is one of the historic structures identified in the fort's conservation record.",visitorNote:"Its exact dimensions and alignment in this prototype are not survey-verified."},
+"hatti-talav":{era:"Water infrastructure",description:"Hatti Talav is a named water feature in the fort precinct. Tanks and cisterns were vital to the resilience of a hilltop settlement.",visitorNote:"Compare water features with the terrain and settlement areas."},
+"ashtapradhan-wada":{era:"Administrative precinct",description:"ASI excavations at Raigad have revealed residential and administrative structures known as Wadas, including the Ashtapradhan Wada area.",visitorNote:"This marker identifies the precinct; detailed measured reconstruction remains future work."}
+};
+function findRidingPath(startX: number, startZ: number, endX: number, endZ: number): Array<{ x: number; z: number }> {
+  const step = 2.0, minX = -138, minZ = -138, width = 139, height = 139;
+  const toCell = (x: number, z: number) => ({
+    x: THREE.MathUtils.clamp(Math.round((x - minX) / step), 0, width - 1),
+    z: THREE.MathUtils.clamp(Math.round((z - minZ) / step), 0, height - 1)
+  });
+  const toIndex = (x: number, z: number) => z * width + x;
+  const start = toCell(startX, startZ), goal = toCell(endX, endZ);
+  const blocked = (gx: number, gz: number, allowStart = false) => {
+    if (gx < 0 || gx >= width || gz < 0 || gz >= height) return true;
+    const x = minX + gx * step, z = minZ + gz * step;
+    if (z > RAMPART_CORRIDOR.minZ && z < RAMPART_CORRIDOR.maxZ && (x < RAMPART_CORRIDOR.minX + .3 || x > RAMPART_CORRIDOR.maxX - .3)) return true;
+    if (allowStart) return false;
+    return WORLD_OBSTACLES.some((obstacle) => Math.hypot(x - obstacle.x, z - obstacle.z) < obstacle.radius + .72);
+  };
+  const queue = [toIndex(start.x, start.z)];
+  const previous = new Int32Array(width * height).fill(-1);
+  const seen = new Uint8Array(width * height);
+  const startIndex = queue[0];
+  seen[startIndex] = 1;
+  const goalIndex = toIndex(goal.x, goal.z);
+  const directions = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]] as const;
+  let found = -1;
+  let nearest = startIndex;
+  let nearestDistance = Math.hypot(start.x - goal.x, start.z - goal.z);
+  for (let cursor = 0; cursor < queue.length; cursor++) {
+    const current = queue[cursor];
+    const gx = current % width, gz = Math.floor(current / width);
+    const distanceToGoal = Math.hypot(gx - goal.x, gz - goal.z);
+    if (distanceToGoal < nearestDistance) { nearest = current; nearestDistance = distanceToGoal; }
+    if (current === goalIndex) { found = current; break; }
+    for (const [dx, dz] of directions) {
+      const nx = gx + dx, nz = gz + dz;
+      if (nx < 0 || nx >= width || nz < 0 || nz >= height) continue;
+      const next = toIndex(nx, nz);
+      if (seen[next] || blocked(nx, nz)) continue;
+      if (dx !== 0 && dz !== 0 && (blocked(gx + dx, gz) || blocked(gx, gz + dz))) continue;
+      seen[next] = 1;
+      previous[next] = current;
+      queue.push(next);
+    }
+  }
+  if (found < 0) found = nearest;
+  const cells: number[] = [];
+  for (let at = found; at !== startIndex && at >= 0; at = previous[at]) cells.push(at);
+  cells.reverse();
+  return cells.map((index) => ({ x: minX + (index % width) * step, z: minZ + Math.floor(index / width) * step }));
+}
+
+function SeasonalWeather({ season, profile }: { season: "monsoon" | "winter" | "spring" | "summer"; profile: GraphicsProfile }) {
+  const particles = useRef<THREE.InstancedMesh>(null);
+  const dummy = useMemo(() => new THREE.Object3D(), []);
+  const count = profile === "high" ? 112 : profile === "balanced" ? 64 : 32;
+  const palette = {
+    monsoon: { color: "#a9c7d0", sky: "#9bb8c2", ground: "#34483c", speed: 8.2, opacity: .42 },
+    winter: { color: "#e2e8df", sky: "#c4d4d8", ground: "#59645a", speed: 1.65, opacity: .8 },
+    spring: { color: "#e7a6a0", sky: "#e4c6a9", ground: "#526e48", speed: 1.15, opacity: .78 },
+    summer: { color: "#d9b46d", sky: "#e8c18b", ground: "#806343", speed: .72, opacity: .5 }
+  }[season];
+  useFrame(({ clock }) => {
+    const mesh = particles.current;
+    if (!mesh) return;
+    for (let i = 0; i < count; i++) {
+      const seed = i * 12.9898;
+      const x = Math.sin(seed) * 19;
+      const z = ((i * 7.31) % 58) - 29;
+      const drift = Math.sin(clock.elapsedTime * .42 + seed) * (season === "monsoon" ? .12 : .65);
+      let y = ((i * 3.77 - clock.elapsedTime * palette.speed) % 18 + 18) % 18 - 2;
+      if (season === "winter") y = ((i * 3.77 - clock.elapsedTime * palette.speed) % 16 + 16) % 16 - 1;
+      if (season === "spring") y = ((i * 3.77 - clock.elapsedTime * palette.speed) % 13 + 13) % 13 - 1;
+      if (season === "summer") y = ((i * 3.77 + clock.elapsedTime * palette.speed) % 15 + 15) % 15 - 1;
+      dummy.position.set(x + drift, y, z);
+      dummy.rotation.set(clock.elapsedTime * .2 + seed, clock.elapsedTime * .13, clock.elapsedTime * .3 + seed);
+      const size = season === "monsoon" ? .018 : season === "winter" ? .045 : season === "spring" ? .065 : .025;
+      dummy.scale.set(season === "monsoon" ? size : size * 1.3, season === "monsoon" ? .42 : size, size);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+  });
+  return <group>
+    <hemisphereLight args={[palette.sky, palette.ground, season === "monsoon" ? .42 : .3]} />
+    <instancedMesh ref={particles} args={[undefined, undefined, count]} frustumCulled={false}>
+      <boxGeometry args={[1, 1, 1]} />
+      <meshStandardMaterial color={palette.color} transparent opacity={palette.opacity} roughness={1} />
+    </instancedMesh>
+  </group>;
+}
+
+function RaigadPond({ position, size = [4.2, 2.8] }: { position: [number, number, number]; size?: [number, number] }) {
+  const ripples = useRef<Array<THREE.Mesh | null>>([]);
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    ripples.current.forEach((ring, index) => {
+      if (!ring) return;
+      const phase = (t * .12 + index / 3) % 1;
+      const scale = .25 + phase * .9;
+      ring.scale.set(scale, scale, 1);
+      const material = ring.material as THREE.MeshBasicMaterial;
+      material.opacity = (1 - phase) * .2;
+    });
+  });
+  return <group position={position}>
+    <mesh position={[0,-.04,0]} receiveShadow>
+      <boxGeometry args={[size[0] + .72,.3,size[1] + .72]} />
+      <meshStandardMaterial color="#71614d" roughness={1} />
+    </mesh>
+    <mesh position={[0,.12,0]}>
+      <boxGeometry args={[size[0],.055,size[1]]} />
+      <meshStandardMaterial color="#193b43" roughness={.16} metalness={.18} />
+    </mesh>
+    {[-1,1].map((side) => <mesh key={"x"+side} position={[side*(size[0]/2+.13),.22,0]} castShadow>
+      <boxGeometry args={[.24,.25,size[1]+.45]} />
+      <meshStandardMaterial color="#a18a6a" roughness={.96} />
+    </mesh>)}
+    {[-1,1].map((side) => <mesh key={"z"+side} position={[0,.22,side*(size[1]/2+.13)]} castShadow>
+      <boxGeometry args={[size[0]+.45,.25,.24]} />
+      <meshStandardMaterial color="#927b5d" roughness={.96} />
+    </mesh>)}
+    {[0,1,2].map((index) => <mesh key={"ripple"+index} ref={(node) => { ripples.current[index] = node; }} position={[0,.16+index*.002,0]} rotation={[-Math.PI/2,0,0]}>
+      <torusGeometry args={[.7,.012,5,32]} />
+      <meshBasicMaterial color="#b4d8d2" transparent opacity={.16} depthWrite={false} />
+    </mesh>)}
+    <mesh position={[-size[0]*.18,.17,-size[1]*.12]} rotation={[-Math.PI/2,0,-.28]}>
+      <planeGeometry args={[.72,.035]} />
+      <meshBasicMaterial color="#d2e4d7" transparent opacity={.3} depthWrite={false} />
+    </mesh>
+  </group>;
+}
+
+function RaigadCitadel() {
+  const wallPath: [number, number][] = [[-18,-6],[-15,-15],[-6,-18],[7,-17],[17,-10],[19,1],[15,11],[6,17],[-7,16],[-18,8]];
+  const wallSegments = wallPath.map((point, index) => {
+    const next = wallPath[(index + 1) % wallPath.length];
+    const dx = next[0] - point[0], dz = next[1] - point[1];
+    return { x: (point[0] + next[0]) / 2, z: (point[1] + next[1]) / 2, length: Math.hypot(dx, dz), angle: Math.atan2(-dz, dx) };
+  });
+  return <group position={[0, -1.16, -38]}>
+    {/* Irregular plateau enclosure, battered basalt curtain walls and crenellated walkways. */}
+    {wallSegments.map((wall, index) => <group key={index} position={[wall.x, 0, wall.z]} rotation={[0, wall.angle, 0]}>
+      <mesh position={[0, 1.18, 0]} castShadow receiveShadow><boxGeometry args={[wall.length, 2.36, .86]} /><meshStandardMaterial color="#5d5141" roughness={.99} /></mesh>
+      {Array.from({ length: Math.max(2, Math.floor(wall.length / 1.05)) }, (_, block) => <mesh key={block} position={[-wall.length / 2 + .55 + block * 1.05, .34 + (block % 2) * .025, .45]} castShadow receiveShadow>
+        <boxGeometry args={[.98, .62, .16]} /><meshStandardMaterial color={["#78664f","#927b5d","#6c5b48","#9a8465"][(block + index) % 4]} roughness={.98} />
+      </mesh>)}
+      {Array.from({ length: Math.max(2, Math.floor(wall.length / 1.55)) }, (_, merlon) => <mesh key={"m"+merlon} position={[-wall.length / 2 + .8 + merlon * 1.55, 2.52, 0]} castShadow>
+        <boxGeometry args={[.72, .55, 1.02]} /><meshStandardMaterial color="#8e795d" roughness={.98} />
+      </mesh>)}
+    </group>)}
+    {wallPath.filter((_, index) => index % 2 === 0).map(([x,z], index) => <group key={index} position={[x,0,z]}>
+      <mesh position={[0,2.15,0]} castShadow receiveShadow><cylinderGeometry args={[1.12,1.48,4.3,12]} /><meshStandardMaterial color="#625440" roughness={.98} /></mesh>
+      <mesh position={[0,4.35,0]} castShadow><cylinderGeometry args={[1.35,1.35,.28,12]} /><meshStandardMaterial color="#9b8260" roughness={.96} /></mesh>
+      {Array.from({length:8},(_,i)=>{const a=i*Math.PI/4;return <mesh key={i} position={[Math.cos(a)*1.28,4.7,Math.sin(a)*1.28]}><boxGeometry args={[.35,.48,.42]}/><meshStandardMaterial color="#8b7557" roughness={.98}/></mesh>;})}
+    </group>)}
+    {/* Rajsabha plinth and column rhythm, intentionally represented as surviving stonework. */}
+    <mesh position={[0,.28,0]} castShadow receiveShadow><boxGeometry args={[11,.55,8.2]}/><meshStandardMaterial color="#7c6b54" roughness={1}/></mesh>
+    <mesh position={[0,.59,0]} castShadow receiveShadow><boxGeometry args={[10.5,.14,7.8]}/><meshStandardMaterial color="#a18a6b" roughness={.97}/></mesh>
+    {[-4.2,-2.5,-.85,.85,2.5,4.2].flatMap((x)=>[-2.65,2.65].map((z)=> <group key={x+":"+z} position={[x,0,z]}>
+      <mesh position={[0,1.5,0]} castShadow><cylinderGeometry args={[.22,.28,3,8]}/><meshStandardMaterial color="#927b5d" roughness={.96}/></mesh>
+      <mesh position={[0,3.06,0]} castShadow><boxGeometry args={[.58,.18,.58]}/><meshStandardMaterial color="#aa916e" roughness={.94}/></mesh>
+    </group>))}
+    <mesh position={[0,3.28,0]} castShadow><boxGeometry args={[10.2,.28,7.6]}/><meshStandardMaterial color="#756149" roughness={.98}/></mesh>
+    {/* Nagarkhana-like entrance block facing the royal court. */}
+    <group position={[0,0,-8.8]}>
+      <mesh position={[0,2.05,0]} castShadow receiveShadow><boxGeometry args={[5.8,4.1,1.3]}/><meshStandardMaterial color="#675741" roughness={.98}/></mesh>
+      <mesh position={[0,1.6,.68]}><boxGeometry args={[1.65,2.75,.08]}/><meshStandardMaterial color="#251f18" roughness={1}/></mesh>
+      <mesh position={[0,4.18,0]} castShadow><boxGeometry args={[6.2,.32,1.65]}/><meshStandardMaterial color="#a18a68" roughness={.95}/></mesh>
+      {[-2.35,-1.55,-.78,0,.78,1.55,2.35].map((x)=> <mesh key={x} position={[x,4.48,0]} castShadow><boxGeometry args={[.5,.5,1.45]}/><meshStandardMaterial color="#927b5d" roughness={.98}/></mesh>)}
+    </group>
+    {/* Gangasagar and Hatti Talav: separate masonry tanks with restrained animated water. */}
+    <RaigadPond position={[-10.5,.05,-5.8]} size={[4.2,2.8]} />
+    <RaigadPond position={[-15.1,.05,3.8]} size={[2.55,1.8]} />
+    {/* Jagadishwar-inspired stone shrine silhouette on the citadel's eastern court. */}
+    <group position={[11,0,-5.2]}>
+      <mesh position={[0,.25,0]} castShadow><boxGeometry args={[4,.5,4]}/><meshStandardMaterial color="#75634c" roughness={1}/></mesh>
+      <mesh position={[0,1.2,0]} castShadow><boxGeometry args={[2.7,1.5,2.7]}/><meshStandardMaterial color="#897457" roughness={.97}/></mesh>
+      <mesh position={[0,2.5,0]} castShadow><coneGeometry args={[1.55,1.5,8]}/><meshStandardMaterial color="#6d5b45" roughness={.96}/></mesh>
+      <mesh position={[0,3.35,0]}><sphereGeometry args={[.16,12,8]}/><meshStandardMaterial color="#b69a70" metalness={.25} roughness={.6}/></mesh>
+    </group>
+    {/* Bazaar peth: two disciplined rows of stone shop plinths facing a central lane. */}
+    {[-1,1].flatMap((side)=>Array.from({length:5},(_,i)=> <group key={side+":"+i} position={[side*7.2,.05,7+i*2.15]}>
+      <mesh position={[0,.45,0]} castShadow><boxGeometry args={[2.2,.9,1.05]}/><meshStandardMaterial color="#746149" roughness={.98}/></mesh>
+      <mesh position={[0,.96,0]} castShadow><boxGeometry args={[2.45,.14,1.25]}/><meshStandardMaterial color="#a18a68" roughness={.95}/></mesh>
+      <mesh position={[0,1.62,0]} castShadow><boxGeometry args={[.14,1.25,.14]}/><meshStandardMaterial color="#927b5d" roughness={.98}/></mesh>
+    </group>))}
+  </group>;
+}
+
+
+function FlowingRiverMaterial({ tint }: { tint: string }) {
+  const material = useMemo(() => {
+    const mat = new THREE.MeshStandardMaterial({
+      color: tint,
+      roughness: .19,
+      metalness: .12,
+      transparent: true,
+      opacity: .92
+    });
+    mat.onBeforeCompile = (shader) => {
+      shader.uniforms.uRiverTime = { value: 0 };
+      shader.vertexShader = shader.vertexShader.replace(
+        "#include <common>",
+        "#include <common>\nuniform float uRiverTime;"
+      );
+      shader.vertexShader = shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+          float riverWaveA = sin(position.x * 3.2 + position.z * 1.8 - uRiverTime * 1.7);
+          float riverWaveB = sin(position.x * 6.4 - position.z * 2.7 - uRiverTime * 2.35);
+          transformed.y += (riverWaveA * 0.012 + riverWaveB * 0.006);`
+      );
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <common>",
+        "#include <common>\nuniform float uRiverTime;"
+      );
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+          float flowBands = sin(gl_FragCoord.x * 0.035 + gl_FragCoord.y * 0.012 - uRiverTime * 3.4);
+          float fineGlints = smoothstep(0.91, 0.99, sin(gl_FragCoord.x * 0.071 - gl_FragCoord.y * 0.023 - uRiverTime * 4.8));
+          diffuseColor.rgb += vec3(0.045, 0.105, 0.12) * max(0.0, flowBands) * 0.22;
+          diffuseColor.rgb += vec3(0.32, 0.42, 0.39) * fineGlints * 0.16;`
+      );
+      mat.userData.shader = shader;
+    };
+    mat.customProgramCacheKey = () => "sahyadri-river-flow-v1";
+    return mat;
+  }, [tint]);
+  useFrame(({ clock }) => {
+    const shader = material.userData.shader as { uniforms?: { uRiverTime?: { value: number } } } | undefined;
+    if (shader?.uniforms?.uRiverTime) shader.uniforms.uRiverTime.value = clock.elapsedTime;
+  });
+  useEffect(() => () => material.dispose(), [material]);
+  return <primitive object={material} attach="material" />;
+}
+
+function VillageWell({ position, variant = 0 }: { position: [number, number, number]; variant?: number }) {
+  const pulley = useRef<THREE.Group>(null);
+  const bucket = useRef<THREE.Group>(null);
+  const water = useRef<THREE.Mesh>(null);
+  const canopy = useRef<THREE.Group>(null);
+  useFrame(({ clock }, delta) => {
+    const t = clock.elapsedTime;
+    if (pulley.current) pulley.current.rotation.x = t * .38;
+    if (bucket.current) {
+      bucket.current.position.y = 1.28 + Math.sin(t * .72 + variant) * .035;
+      bucket.current.rotation.z = Math.sin(t * .72 + variant) * .035;
+    }
+    if (water.current) {
+      const material = water.current.material as THREE.MeshStandardMaterial;
+      material.opacity = .72 + Math.sin(t * 1.6 + variant) * .07;
+    }
+    if (canopy.current) canopy.current.rotation.y = Math.sin(t * .22 + variant) * .012;
+  });
+  const stones = useMemo(() => Array.from({ length: 18 }, (_, i) => ({
+    angle: (i / 18) * Math.PI * 2,
+    shade: ["#89775e", "#9b896e", "#76664f", "#a18e71"][i % 4],
+    y: .22 + (i % 2) * .28
+  })), []);
+  return <group position={position} scale={1.48}>
+    {/* Broad dressed-stone plinth and concentric masonry courses */}
+    <mesh position={[0,.08,0]} castShadow receiveShadow><cylinderGeometry args={[1.48,1.58,.18,24]}/><meshStandardMaterial color="#5f5749" roughness={1}/></mesh>
+    <mesh position={[0,.26,0]} castShadow receiveShadow><cylinderGeometry args={[1.28,1.38,.24,24]}/><meshStandardMaterial color="#88765e" roughness={.96}/></mesh>
+    <mesh position={[0,.55,0]} castShadow receiveShadow><cylinderGeometry args={[1.04,1.12,.56,24,1,true]}/><meshStandardMaterial color="#8c7a61" roughness={.98} side={THREE.DoubleSide}/></mesh>
+    {stones.map((stone,i)=><mesh key={"well-stone-"+i} position={[Math.cos(stone.angle)*1.08,stone.y,Math.sin(stone.angle)*1.08]} rotation={[0,-stone.angle,0]} castShadow receiveShadow>
+      <boxGeometry args={[.39,.22,.2]}/><meshStandardMaterial color={stone.shade} roughness={.98}/>
+    </mesh>)}
+    <mesh position={[0,.88,0]} castShadow><torusGeometry args={[1.1,.14,8,28]}/><meshStandardMaterial color="#b3a083" roughness={.9}/></mesh>
+    <mesh position={[0,.92,0]}><torusGeometry args={[.86,.035,6,28]}/><meshStandardMaterial color="#6e604d" roughness={1}/></mesh>
+    {/* Deep water shaft with moving highlights */}
+    <mesh position={[0,.48,0]}><cylinderGeometry args={[.88,.88,.035,32]}/><meshStandardMaterial color="#162f38" roughness={.2} metalness={.16}/></mesh>
+    <mesh ref={water} position={[0,.505,0]}><circleGeometry args={[.78,40]}/><meshStandardMaterial color="#438c98" roughness={.16} metalness={.18} transparent opacity={.78}/></mesh>
+    {[.28,.49,.68].map((r,i)=><mesh key={"well-ripple-"+i} position={[0,.515+i*.001,0]} rotation={[-Math.PI/2,0,0]}><torusGeometry args={[r,.009,5,40]}/><meshStandardMaterial color="#9ac6c1" transparent opacity={.22-i*.045} roughness={.22}/></mesh>)}
+    {/* Four carved timber uprights and a tiled pitched canopy */}
+    {[-1,1].flatMap(x=>[-1,1].map(z=><group key={x+":"+z} position={[x*.92,0,z*.72]}>
+      <mesh position={[0,1.48,0]} castShadow><boxGeometry args={[.17,1.42,.17]}/><meshStandardMaterial color="#493326" roughness={.9}/></mesh>
+      <mesh position={[0,.83,0]}><boxGeometry args={[.25,.12,.25]}/><meshStandardMaterial color="#98774f" roughness={.85}/></mesh>
+      <mesh position={[0,2.17,0]}><boxGeometry args={[.28,.12,.28]}/><meshStandardMaterial color="#a08056" roughness={.82}/></mesh>
+    </group>))}
+    <group ref={canopy} position={[0,2.36,0]}>
+      <mesh position={[0,.08,0]} castShadow><coneGeometry args={[1.55,.58,4,1]}/><meshStandardMaterial color="#65513b" roughness={.98} flatShading/></mesh>
+      <mesh position={[0,.29,0]}><coneGeometry args={[.42,.24,4,1]}/><meshStandardMaterial color="#9b7b52" roughness={.94}/></mesh>
+      <mesh position={[0,.47,0]}><sphereGeometry args={[.09,10,8]}/><meshStandardMaterial color="#c0a16d" metalness={.35} roughness={.5}/></mesh>
+      {[-1,1].map(side=><mesh key={side} position={[side*.68,-.16,0]} rotation={[0,0,side*.5]}><boxGeometry args={[.8,.08,.1]}/><meshStandardMaterial color="#8a6b48" roughness={.9}/></mesh>)}
+    </group>
+    {/* Working crossbar, crank, rope and hanging wooden bucket */}
+    <mesh position={[0,2.02,0]}><boxGeometry args={[2.15,.14,.14]}/><meshStandardMaterial color="#4b3425" roughness={.9}/></mesh>
+    <group ref={pulley} position={[0,1.98,-.02]} rotation={[Math.PI/2,0,0]}>
+      <mesh><cylinderGeometry args={[.24,.24,.16,16]}/><meshStandardMaterial color="#78583b" roughness={.88}/></mesh>
+      <mesh><torusGeometry args={[.2,.035,6,20]}/><meshStandardMaterial color="#b18b59" metalness={.3} roughness={.65}/></mesh>
+      {Array.from({length:8},(_,i)=><mesh key={i} rotation={[0,0,i*Math.PI/4]}><boxGeometry args={[.42,.035,.07]}/><meshStandardMaterial color="#65472e" roughness={.9}/></mesh>)}
+    </group>
+    <mesh position={[0,1.45,.02]}><cylinderGeometry args={[.018,.018,.95,7]}/><meshStandardMaterial color="#a58a63" roughness={.9}/></mesh>
+    <mesh position={[0,1.02,.02]}><torusGeometry args={[.17,.014,5,16]}/><meshStandardMaterial color="#a58a63" roughness={.9}/></mesh>
+    <group ref={bucket} position={[0,1.28,.02]}>
+      <mesh castShadow><cylinderGeometry args={[.17,.125,.27,12,1,true]}/><meshStandardMaterial color="#69482f" roughness={.9} side={THREE.DoubleSide}/></mesh>
+      <mesh position={[0,-.14,0]}><cylinderGeometry args={[.13,.13,.035,12]}/><meshStandardMaterial color="#523824" roughness={.9}/></mesh>
+      <mesh position={[0,.13,0]}><torusGeometry args={[.17,.018,5,16]}/><meshStandardMaterial color="#b08a55" metalness={.5} roughness={.45}/></mesh>
+      <mesh position={[0,.1,0]}><torusGeometry args={[.14,.012,5,16]}/><meshStandardMaterial color="#9b774d" roughness={.8}/></mesh>
+    </group>
+    {/* Stone drinking trough and worn stepping slabs */}
+    <mesh position={[1.72,.18,.22]} castShadow><boxGeometry args={[.72,.32,.54]}/><meshStandardMaterial color="#82745e" roughness={.98}/></mesh>
+    <mesh position={[1.72,.36,.22]}><boxGeometry args={[.58,.035,.39]}/><meshStandardMaterial color="#43818a" roughness={.22} metalness={.1}/></mesh>
+    {[-.9,-.3,.3,.9].map((x,i)=><mesh key={"well-paver-"+i} position={[x,.055,1.55]} rotation={[0,(i%2)*.12,0]} receiveShadow><boxGeometry args={[.48,.11,.42]}/><meshStandardMaterial color="#8b7b63" roughness={1}/></mesh>)}
+    {/* Carved corner blocks and brass maker's mark */}
+    {[-1,1].map(side=><mesh key={"well-cap-"+side} position={[side*1.02,.94,0]}><boxGeometry args={[.2,.12,.2]}/><meshStandardMaterial color="#c0a77e" roughness={.9}/></mesh>)}
+    <mesh position={[0,.68,1.105]}><boxGeometry args={[.2,.12,.025]}/><meshStandardMaterial color="#b18d58" metalness={.55} roughness={.42}/></mesh>
+  </group>;
+}
+
+function RegionalLandscape() {
+  const forestTrees = useMemo(() => Array.from({ length: 128 }, (_, i) => {
+    const x = Math.sin(i * 127.1) * 61;
+    const z = Math.cos(i * 311.7) * 61;
+    const nearFort = Math.hypot(x, z + 30) < 20;
+    const nearRiver = Math.abs(x - Math.sin(z * .055) * 19) < 7;
+    return { x, z, scale: .65 + ((i * 17) % 11) / 14, visible: !nearFort && !nearRiver };
+  }).filter((tree) => tree.visible), []);
+  const grass = useMemo(() => Array.from({ length: 1800 }, (_, i) => ({
+    x: Math.sin(i * 78.233) * 66,
+    z: Math.cos(i * 19.193) * 66,
+    h: .12 + ((i * 13) % 10) * .025,
+    yaw: (i * 2.399) % (Math.PI * 2),
+    tint: i % 5
+  })), []);
+  const grassRef = useRef<THREE.InstancedMesh>(null);
+  useEffect(() => {
+    const mesh = grassRef.current;
+    if (!mesh) return;
+    const dummy = new THREE.Object3D();
+    const colors = ["#b2a17c", "#9caa83", "#c0b18c", "#7f927b", "#d0bd91"];
+    grass.forEach((g, i) => {
+      dummy.position.set(g.x, terrainHeight(g.x, g.z) + g.h * .42, g.z);
+      dummy.rotation.set(0, g.yaw, .08 * Math.sin(i));
+      dummy.scale.set(.055, g.h, .055);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+      mesh.setColorAt(i, new THREE.Color(colors[g.tint]));
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  }, [grass]);
+  const river = useMemo(() => {
+    const points = Array.from({ length: 38 }, (_, i) => {
+      const z = -68 + i * 3.65;
+      const x = Math.sin(z * .055) * 19 + 13;
+      return new THREE.Vector3(x, terrainHeight(x, z) + .055, z);
+    });
+    return new THREE.CatmullRomCurve3(points);
+  }, []);
+  const tributary = useMemo(() => new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-64, terrainHeight(-64, 38) + .06, 38),
+    new THREE.Vector3(-43, terrainHeight(-43, 22) + .06, 22),
+    new THREE.Vector3(-25, terrainHeight(-25, 13) + .06, 13),
+    new THREE.Vector3(-7, terrainHeight(-7, 8) + .06, 8),
+    new THREE.Vector3(4, terrainHeight(4, 2) + .06, 2)
+  ]), []);
+  const wells = useMemo(() => [
+    { x: -29, z: 34 }, { x: 31, z: 24 }, { x: 45, z: -36 },
+    { x: -49, z: -23 }, { x: 8, z: 48 }, { x: -14, z: -51 }
+  ], []);
+  return <group>
+    <SahyadriTreeField trees={forestTrees} />
+    <instancedMesh ref={grassRef} args={[undefined, undefined, grass.length]}>
+      <coneGeometry args={[.42, 1, 4]} />
+      <meshStandardMaterial roughness={1} vertexColors />
+    </instancedMesh>
+    {[river, tributary].map((curve, i) => <mesh key={"river-"+i} geometry={new THREE.TubeGeometry(curve, 180, i === 0 ? .52 : .34, 8, false)} receiveShadow>
+      <FlowingRiverMaterial tint={i === 0 ? "#5c9ba8" : "#78aeb5"} />
+    </mesh>)}
+    {wells.map((well, i) => <VillageWell key={"well-"+i} position={[well.x, terrainHeight(well.x, well.z), well.z]} variant={i} />)}
+  </group>;
+}
+
+function ForestWildlife() {
+  const { camera } = useThree();
+  const animals = useMemo(() => Array.from({ length: 12 }, (_, i) => ({
+    id: i, x: -92 + Math.sin(i * 41.7) * 24, z: 76 + Math.cos(i * 17.3) * 24,
+    phase: i * 1.71, speed: .12 + (i % 4) * .035, species: i % 3
+  })), []);
+  const refs = useRef<Array<THREE.Group | null>>([]);
+  useFrame(({ clock }) => {
+    animals.forEach((animal, i) => {
+      const group = refs.current[i];
+      if (!group) return;
+      const dx = camera.position.x - animal.x;
+      const dz = camera.position.z - animal.z;
+      if (dx * dx + dz * dz > 115 * 115) { group.visible = false; return; }
+      group.visible = true;
+      const t = clock.elapsedTime * animal.speed + animal.phase;
+      const wandering = Math.sin(t * .31) * 4.2;
+      const grazing = Math.sin(t * 1.7) * .08;
+      group.position.set(animal.x + wandering, terrainHeight(animal.x + wandering, animal.z + Math.cos(t * .24) * 3.2), animal.z + Math.cos(t * .24) * 3.2);
+      group.rotation.y = Math.atan2(Math.cos(t * .31), -Math.sin(t * .24));
+      group.rotation.z = grazing;
+    });
+  });
+  return <group>
+    {animals.map((animal, i) => <group key={animal.id} ref={(node) => { refs.current[i] = node; }}>
+      <mesh position={[0,.72,0]} castShadow><capsuleGeometry args={[animal.species === 1 ? .27 : .34,.78,4,8]}/><meshStandardMaterial color={animal.species === 1 ? "#76634c" : animal.species === 2 ? "#9b8b70" : "#9c7955"} roughness={.96}/></mesh>
+      <mesh position={[.05,1.22,.28]} rotation={[.25,0,0]} castShadow><sphereGeometry args={[.22,10,8]}/><meshStandardMaterial color="#8e765c" roughness={.95}/></mesh>
+      {[-.2,.2].map((x) => <mesh key={x} position={[x,.3,.02]}><cylinderGeometry args={[.055,.07,.55,6]}/><meshStandardMaterial color="#5a4637"/></mesh>)}
+      {animal.species === 0 && [-1,1].map((side) => <mesh key={side} position={[side*.16,1.55,.24]} rotation={[0,0,side*.25]}><cylinderGeometry args={[.025,.045,.48,5]}/><meshStandardMaterial color="#d4c5a7"/></mesh>)}
+    </group>)}
+  </group>;
+}
+
+function RaigadMashal({ position, rotation = 0 }: { position: [number, number, number]; rotation?: number }) {
+  const flame = useRef<THREE.Group>(null);
+  const glow = useRef<THREE.Mesh>(null);
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    if (flame.current) {
+      flame.current.rotation.z = Math.sin(t * 7.2 + position[0]) * .075;
+      flame.current.scale.set(1 + Math.sin(t * 8.1 + position[2]) * .07, 1 + Math.sin(t * 6.4) * .12, 1);
+    }
+    if (glow.current) {
+      const material = glow.current.material as THREE.MeshBasicMaterial;
+      material.opacity = .2 + (Math.sin(t * 9.5 + position[0]) + 1) * .055;
+    }
+  });
+  return <group position={position} rotation={[0, rotation, 0]}>
+    <mesh position={[0, -.38, 0]} castShadow={false}>
+      <cylinderGeometry args={[.055, .075, .82, 7]} />
+      <meshStandardMaterial color="#443022" roughness={1} />
+    </mesh>
+    <mesh position={[0, .02, 0]}>
+      <cylinderGeometry args={[.14, .11, .12, 8]} />
+      <meshStandardMaterial color="#72502f" metalness={.42} roughness={.55} />
+    </mesh>
+    <group ref={flame} position={[0, .34, 0]}>
+      <mesh>
+        <coneGeometry args={[.105, .42, 7]} />
+        <meshBasicMaterial color="#ff7a1b" />
+      </mesh>
+      <mesh position={[0, -.045, .012]} scale={[.55, .72, .55]}>
+        <coneGeometry args={[.085, .3, 7]} />
+        <meshBasicMaterial color="#ffe0a0" />
+      </mesh>
+    </group>
+    <mesh ref={glow} position={[0, .3, -.025]}>
+      <sphereGeometry args={[.32, 8, 6]} />
+      <meshBasicMaterial color="#ff9a36" transparent opacity={.25} depthWrite={false} />
+    </mesh>
+    <pointLight position={[0, .36, .12]} color="#ff9b45" intensity={1.05} distance={5.2} decay={2} />
+  </group>;
+}
 
 function StoneTrail() {
   const stones = useMemo(() => {
@@ -1803,7 +2628,6 @@ function StoneTrail() {
   return <primitive object={paving} />;
 }
 
-
 function TrailShoulders() {
   const shoulderStones = useMemo(() => {
     const route = new THREE.CatmullRomCurve3(
@@ -1848,11 +2672,11 @@ function TrailShoulders() {
 
 function EntranceBastions() {
   const courseTones = ["#806348", "#927858", "#78634d", "#9a8060", "#887253"];
-  return <group>
+  return <PBRStoneSurface><group>
     {ENTRANCE_BASTIONS.map((bastion) => {
       const height = bastion.height;
-      const topRadius = 1.02;
-      const baseRadius = 1.25;
+      const topRadius = 1.66;
+      const baseRadius = 2.12;
       const parapetY = height - .18;
       const courseHeights = [height * .16, height * .43, height * .7];
       return <group key={bastion.id} position={[bastion.x, -1.2, bastion.z]}>
@@ -1868,26 +2692,26 @@ function EntranceBastions() {
           return <mesh key={course + ":" + index}
             position={[Math.cos(angle) * radius, courseHeight, Math.sin(angle) * radius]}
             rotation={[0, -angle, 0]} castShadow receiveShadow>
-            <boxGeometry args={[.57, .39, .24]} />
+            <boxGeometry args={[.82, .52, .34]} />
             <meshStandardMaterial color={courseTones[(index * 3 + course) % courseTones.length]} roughness={.98} />
           </mesh>;
         }))}
         <mesh position={[0, .2, 0]} castShadow receiveShadow>
-          <cylinderGeometry args={[1.2, 1.3, .34, 16]} />
+          <cylinderGeometry args={[2.04, 2.22, .46, 20]} />
           <meshStandardMaterial color="#8a7358" roughness={.98} />
         </mesh>
         <mesh position={[0, height - .52, 0]} castShadow>
-          <cylinderGeometry args={[1.08, 1.14, .13, 16]} />
+          <cylinderGeometry args={[1.72, 1.82, .2, 20]} />
           <meshStandardMaterial color="#78634d" roughness={.96} />
         </mesh>
         <mesh position={[0, parapetY, 0]} castShadow>
-          <cylinderGeometry args={[1.16, 1.16, .28, 16]} />
+          <cylinderGeometry args={[1.9, 1.9, .34, 20]} />
           <meshStandardMaterial color="#b58a60" roughness={.94} />
         </mesh>
         {Array.from({ length: 10 }, (_, i) => {
           const angle = (i / 10) * Math.PI * 2;
-          return <mesh key={i} position={[Math.cos(angle) * 1.04, height + .12, Math.sin(angle) * 1.04]} rotation={[0, -angle, 0]} castShadow>
-            <boxGeometry args={[.32, .4, .36]} />
+          return <mesh key={i} position={[Math.cos(angle) * 1.78, height + .2, Math.sin(angle) * 1.78]} rotation={[0, -angle, 0]} castShadow>
+            <boxGeometry args={[.52, .62, .58]} />
             <meshStandardMaterial color={i % 2 ? "#927958" : "#9b7955"} roughness={.97} />
           </mesh>;
         })}
@@ -1901,9 +2725,8 @@ function EntranceBastions() {
         </mesh>
       </group>;
     })}
-  </group>;
+  </group></PBRStoneSurface>;
 }
-
 
 function BasaltBlockwork({ side, run, face }: { side: number; run: number; face: "outer" | "inner" }) {
   const blocks = useMemo(() => {
@@ -1971,7 +2794,7 @@ function BasaltBlockwork({ side, run, face }: { side: number; run: number; face:
 
 function RampartWalls() {
   const wallRuns = RAMPART_CORRIDOR.wallRunCenters;
-  return <group>
+  return <PBRStoneSurface><group>
     {[-1, 1].map((side) => <group key={side}>
       {wallRuns.map((z, run) => <group key={z} position={[side * RAMPART_CORRIDOR.visualWallOffset, -1.16 + run * .035, z]}>
         <mesh position={[0, .82, 0]} castShadow receiveShadow>
@@ -2000,13 +2823,12 @@ function RampartWalls() {
         </mesh>)}
       </group>)}
     </group>)}
-  </group>;
+  </group></PBRStoneSurface>;
 }
-
 
 function BastionRampartReturns() {
   const tones = ["#806b52", "#927858", "#78634d", "#9a8060", "#887253"];
-  return <group>
+  return <PBRStoneSurface><group>
     {[-1, 1].map((side) => <group key={side} position={[side * RAMPART_CORRIDOR.returnWallOffset, -1.16, MAHA_DARWAJA_APPROACH.returnWallZ]}>
       {/* A short battered return overlaps both the tower flank and first curtain-wall bay. */}
       <mesh position={[0, .82, 0]} castShadow receiveShadow>
@@ -2031,9 +2853,8 @@ function BastionRampartReturns() {
         <meshStandardMaterial color={index % 2 ? "#927958" : "#a18461"} roughness={.98} />
       </mesh>)}
     </group>)}
-  </group>;
+  </group></PBRStoneSurface>;
 }
-
 
 function StoneSteps() {
   const courses = useMemo(() => Array.from({ length: MAHA_DARWAJA_APPROACH.stepCount }, (_, i) => ({
@@ -2043,7 +2864,7 @@ function StoneSteps() {
     tone: ["#968064", "#88745b", "#a18a6b", "#806d55"][i % 4],
     phase: i % 2 ? .12 : -.08
   })), []);
-  return <group>
+  return <PBRStoneSurface><group>
     {/* Broad dressed treads with separate nosings and dark riser reveals. */}
     {courses.map((step, i) => <group key={i} position={[0, step.y, step.z]}>
       <mesh position={[0, -.075, 0]} castShadow receiveShadow>
@@ -2084,38 +2905,9 @@ function StoneSteps() {
       <boxGeometry args={[2.7, .16, .42]} />
       <meshStandardMaterial color="#b09a79" roughness={.97} />
     </mesh>
-  </group>;
+  </group></PBRStoneSurface>;
 }
 
-function SahyadriTree({ position, scale = 1 }: { position: [number, number, number]; scale?: number }) {
-  const crown = useRef<THREE.Group>(null);
-  const phase = position[0] * .31 + position[2] * .17;
-  useFrame(({ clock }) => {
-    if (!crown.current) return;
-    const breeze = Math.sin(clock.elapsedTime * .58 + phase) * .022;
-    crown.current.rotation.z = breeze;
-    crown.current.rotation.x = Math.cos(clock.elapsedTime * .43 + phase) * .014;
-  });
-  const foliage = [
-    { p: [0, 1.12, 0] as [number, number, number], r: .94, c: "#294737" },
-    { p: [-.53, .78, .16] as [number, number, number], r: .62, c: "#35563e" },
-    { p: [.5, .83, -.13] as [number, number, number], r: .67, c: "#213d30" },
-    { p: [-.12, 1.53, -.18] as [number, number, number], r: .57, c: "#3c6043" },
-    { p: [.18, .52, .38] as [number, number, number], r: .48, c: "#2e4e38" }
-  ];
-  return <group position={position} scale={scale}>
-    <mesh position={[0, .88, 0]} castShadow><cylinderGeometry args={[.105, .23, 1.76, 8]} /><meshStandardMaterial color="#59432f" roughness={1} /></mesh>
-    <mesh position={[0, .16, 0]} castShadow><cylinderGeometry args={[.24, .3, .28, 8]} /><meshStandardMaterial color="#57432f" roughness={1} /></mesh>
-    {[-1, 1].map((side) => <mesh key={side} position={[side * .23, 1.02, .02]} rotation={[0, 0, -side * .58]} castShadow>
-      <cylinderGeometry args={[.045, .075, .78, 6]} /><meshStandardMaterial color="#59432f" roughness={1} />
-    </mesh>)}
-    <group ref={crown} position={[0, 1.08, 0]}>
-      {foliage.map((leaf, index) => <mesh key={index} position={leaf.p} castShadow>
-        <icosahedronGeometry args={[leaf.r, 1]} /><meshStandardMaterial color={leaf.c} roughness={1} flatShading />
-      </mesh>)}
-    </group>
-  </group>;
-}
 
 
 function MountainMass({ position, width, height, depth, color, peaks }: {
@@ -2268,6 +3060,29 @@ function MountainVegetation() {
   </instancedMesh>;
 }
 
+function MeadowHorizon() {
+  const sunRef = useRef<THREE.Mesh>(null);
+  const haloRef = useRef<THREE.Mesh>(null);
+  useFrame(({ clock }) => {
+    const phase = (clock.elapsedTime / 240) % 1;
+    const daylight = THREE.MathUtils.clamp(phase / .68, 0, 1);
+    const x = -38 + daylight * 76;
+    const y = 10 + Math.sin(Math.PI * daylight) * 24;
+    if (sunRef.current) {
+      sunRef.current.position.set(x, y, -72);
+      (sunRef.current.material as THREE.MeshBasicMaterial).opacity = phase < .72 ? .96 : .08;
+    }
+    if (haloRef.current) {
+      haloRef.current.position.set(x, y, -72.2);
+      (haloRef.current.material as THREE.MeshBasicMaterial).opacity = phase < .72 ? .12 : .015;
+    }
+  });
+  return <group>
+    <mesh ref={sunRef}><sphereGeometry args={[3.1, 20, 14]}/><meshBasicMaterial color="#ffd89a" toneMapped={false} transparent opacity={.96}/></mesh>
+    <mesh ref={haloRef}><sphereGeometry args={[5.6, 16, 12]}/><meshBasicMaterial color="#f5c98e" transparent opacity={.12} depthWrite={false}/></mesh>
+  </group>;
+}
+
 function TimeOfDayLighting({ profile }: { profile: GraphicsProfile }) {
   const background = useRef<THREE.Color>(null);
   const fog = useRef<THREE.Fog>(null);
@@ -2321,9 +3136,81 @@ function TimeOfDayLighting({ profile }: { profile: GraphicsProfile }) {
     <fog ref={fog} attach="fog" args={["#182b24", 13, 72]} />
     <ambientLight ref={ambient} intensity={.46} />
     <directionalLight ref={sun} position={[-18, 12, -26]} color="#e4a56f" intensity={.95}
-      castShadow={profile !== "performance"} shadow-mapSize={profile === "high" ? [1024, 1024] : [512, 512]} />
+      castShadow={profile === "high"} shadow-mapSize={[1024, 1024]} shadow-bias={-0.00015} shadow-normalBias={0.035} shadow-camera-far={100} />
     <hemisphereLight ref={sky} args={["#788779", "#4b4938", .7]} />
   </>;
+}
+
+function CinematicPostProcessing({ profile }: { profile: GraphicsProfile }) {
+  const { gl, scene, camera, size } = useThree();
+  const composer = useRef<EffectComposer | null>(null);
+
+  useEffect(() => {
+    if (profile !== "high") {
+      composer.current = null;
+      return;
+    }
+    const pipeline = new EffectComposer(gl);
+    pipeline.setPixelRatio(gl.getPixelRatio());
+    pipeline.setSize(size.width, size.height);
+    pipeline.addPass(new RenderPass(scene, camera));
+    const bloom = new UnrealBloomPass(
+      new THREE.Vector2(size.width, size.height),
+      .14,
+      .34,
+      .9
+    );
+    pipeline.addPass(bloom);
+    pipeline.addPass(new OutputPass());
+    composer.current = pipeline;
+    return () => {
+      pipeline.dispose();
+      composer.current = null;
+    };
+  }, [gl, scene, camera, size.width, size.height, profile]);
+
+  useFrame((_, delta) => {
+    if (composer.current) composer.current.render(delta);
+    else gl.render(scene, camera);
+  }, 1);
+  return null;
+}
+
+function PBRStoneSurface({ children, filterDarkMaterials = false }: { children: ReactNode; filterDarkMaterials?: boolean }) {
+  const root = useRef<THREE.Group>(null);
+  const [albedo, normal, roughness] = useTexture([
+    "/textures/basalt/rock_01_diff_1k.jpg",
+    "/textures/basalt/rock_01_nor_gl_1k.jpg",
+    "/textures/basalt/rock_01_rough_1k.jpg"
+  ]);
+  useEffect(() => {
+    [albedo, normal, roughness].forEach((texture) => {
+      texture.wrapS = THREE.RepeatWrapping;
+      texture.wrapT = THREE.RepeatWrapping;
+      texture.repeat.set(2.4, 2.4);
+      texture.anisotropy = 8;
+      texture.needsUpdate = true;
+    });
+    albedo.colorSpace = THREE.SRGBColorSpace;
+    normal.colorSpace = THREE.NoColorSpace;
+    roughness.colorSpace = THREE.NoColorSpace;
+    root.current?.traverse((object) => {
+      const mesh = object as THREE.Mesh;
+      if (!mesh.isMesh || !mesh.material) return;
+      const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      materials.forEach((material) => {
+        if (!(material instanceof THREE.MeshStandardMaterial)) return;
+        const nonStonePart = /wood|timber|iron|brass|shadow|door/i.test(mesh.name);
+        if (filterDarkMaterials && (nonStonePart || material.color.getHSL({ h: 0, s: 0, l: 0 }).l < .29)) return;
+        material.map = albedo;
+        material.normalMap = normal;
+        material.roughnessMap = roughness;
+        material.normalScale.set(.38, .38);
+        material.needsUpdate = true;
+      });
+    });
+  }, [albedo, normal, roughness, filterDarkMaterials]);
+  return <group ref={root}>{children}</group>;
 }
 
 function RockOutcrops() {
@@ -2425,165 +3312,38 @@ function RockOutcrops() {
   </group>;
 }
 
-function ForestEdge() {
-  const trees = useMemo(() => Array.from({ length: 42 }, (_, i) => {
-    const side = i % 2 === 0 ? -1 : 1;
-    const row = Math.floor(i / 14);
-    const slot = i % 14;
-    const x = side * (8.4 + row * 2.35 + ((slot * 19) % 61) / 10);
-    const z = -2.8 - ((slot * 31 + row * 17) % 270) / 10;
-    return { x, z, scale: .48 + ((i * 7) % 11) / 15 };
-  }), []);
-  return <group>{trees.map((tree, i) => <SahyadriTree key={i} position={[tree.x, terrainHeight(tree.x, tree.z), tree.z]} scale={tree.scale} />)}</group>;
-}
-
-
-
-function ForestUnderstory() {
-  const shrubRef = useRef<THREE.InstancedMesh>(null);
-  const groundRef = useRef<THREE.InstancedMesh>(null);
-  const placements = useMemo(() => Array.from({ length: 216 }, (_, index) => {
-    const side = index % 2 === 0 ? -1 : 1;
-    const band = Math.floor(index / 2) % 3;
-    const slot = Math.floor(index / 6);
-    const x = side * (5.9 + band * 1.18 + ((index * 29) % 37) / 10);
-    const z = -2.4 - ((slot * 47 + index * 13) % 315) / 10;
-    const scale = .22 + ((index * 17) % 10) / 28;
-    return { x, z, scale, yaw: (index * 2.399) % (Math.PI * 2), tone: index % 5 };
-  }), []);
-  useEffect(() => {
-    const shrubs = shrubRef.current;
-    const ground = groundRef.current;
-    if (!shrubs || !ground) return;
-    const dummy = new THREE.Object3D();
-    const shrubPalette = ["#294737", "#35533b", "#3e5c40", "#263f31", "#486346"];
-    const groundPalette = ["#536044", "#626a46", "#766f4b", "#45583c", "#807653"];
-    placements.forEach((item, index) => {
-      const y = terrainHeight(item.x, item.z);
-      dummy.position.set(item.x, y + item.scale * .36, item.z);
-      dummy.rotation.set(.04 * Math.sin(index), item.yaw, .035 * Math.cos(index * .7));
-      dummy.scale.set(item.scale * 1.05, item.scale * .72, item.scale * .9);
-      dummy.updateMatrix();
-      shrubs.setMatrixAt(index, dummy.matrix);
-      shrubs.setColorAt(index, new THREE.Color(shrubPalette[item.tone]));
-      dummy.position.set(item.x - Math.sin(item.yaw) * .12, y + .025, item.z - Math.cos(item.yaw) * .12);
-      dummy.rotation.set(-Math.PI / 2, 0, item.yaw);
-      dummy.scale.set(item.scale * 1.5, item.scale * .72, .035 + (index % 3) * .012);
-      dummy.updateMatrix();
-      ground.setMatrixAt(index, dummy.matrix);
-      ground.setColorAt(index, new THREE.Color(groundPalette[item.tone]));
-    });
-    [shrubs, ground].forEach((mesh) => {
-      mesh.instanceMatrix.needsUpdate = true;
-      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-    });
-  }, [placements]);
-  return <group>
-    <instancedMesh ref={shrubRef} args={[undefined, undefined, placements.length]} castShadow receiveShadow>
-      <icosahedronGeometry args={[1, 1]} />
-      <meshStandardMaterial roughness={1} flatShading />
-    </instancedMesh>
-    <instancedMesh ref={groundRef} args={[undefined, undefined, placements.length]} receiveShadow>
-      <circleGeometry args={[1, 7]} />
-      <meshStandardMaterial roughness={1} />
-    </instancedMesh>
-  </group>;
-}
-
-function CinematicAtmosphere() {
-  const cloudRefs = useRef<Array<THREE.Group | null>>([]);
-  const sunCore = useRef<THREE.Mesh>(null);
-  const sunHalo = useRef<THREE.Mesh>(null);
-  useFrame(({ clock }, delta) => {
-    cloudRefs.current.forEach((cloud, index) => {
-      if (!cloud) return;
-      cloud.position.x += delta * (.12 + index * .035);
-      if (cloud.position.x > 34) cloud.position.x = -34;
-      cloud.position.y += Math.sin(clock.elapsedTime * .12 + index) * delta * .018;
-    });
-    const phase = (clock.elapsedTime / 240) % 1;
-    const daylightProgress = THREE.MathUtils.clamp(phase / .68, 0, 1);
-    const sunHeight = phase <= .68 ? 1 + 15 * Math.sin(Math.PI * daylightProgress) : -3;
-    const sunX = -18 + daylightProgress * 36;
-    if (sunCore.current) {
-      sunCore.current.position.set(sunX, sunHeight, -34);
-      sunCore.current.visible = phase < .74;
-    }
-    if (sunHalo.current) {
-      sunHalo.current.position.set(sunX, sunHeight, -34);
-      sunHalo.current.visible = phase < .74;
-    }
-  });
-  return <group>
-    {/* Sun disc and halo follow the same slow arc as the directional key light. */}
-    <mesh ref={sunCore} position={[-18, 1, -34]}>
-      <sphereGeometry args={[2.25, 24, 16]} />
-      <meshBasicMaterial color="#e8b77c" />
-    </mesh>
-    <mesh ref={sunHalo} position={[-18, 1, -34]} scale={[1.9, 1.9, 1.9]}>
-      <sphereGeometry args={[2.25, 20, 14]} />
-      <meshBasicMaterial color="#d99a62" transparent opacity={.075} depthWrite={false} />
-    </mesh>
-    {/* High, soft cloud banks; deliberately simple for mobile performance */}
-    {[
-      { x: -22, y: 10.5, z: -25, scale: 1.0 },
-      { x: 4, y: 12.5, z: -31, scale: 1.35 },
-      { x: 23, y: 9.5, z: -27, scale: .9 }
-    ].map((cloud, index) => <group key={index} ref={(node) => { cloudRefs.current[index] = node; }} position={[cloud.x, cloud.y, cloud.z]} scale={cloud.scale}>
-      <mesh><sphereGeometry args={[2.2, 12, 8]} /><meshBasicMaterial color="#b6a18a" transparent opacity={.095} depthWrite={false} /></mesh>
-      <mesh position={[1.65, -.2, -.25]} scale={[.85, .7, .8]}><sphereGeometry args={[1.8, 12, 8]} /><meshBasicMaterial color="#c6ad91" transparent opacity={.075} depthWrite={false} /></mesh>
-      <mesh position={[-1.5, -.15, .18]} scale={[.9, .65, .8]}><sphereGeometry args={[1.65, 12, 8]} /><meshBasicMaterial color="#a99179" transparent opacity={.07} depthWrite={false} /></mesh>
-    </group>)}
-    {/* Distant valley haze layers soften the ridge silhouettes */}
-    {[-31, -36, -41, -47, -53, -59, -65].map((z, index) => <mesh key={z} position={[0, 2.2 + index * .42, z]} rotation={[0, 0, 0]} scale={[24 + index * 3.2, 2.8 + index * .34, .18]}>
-      <sphereGeometry args={[1, 20, 10]} />
-      <meshBasicMaterial color={index === 1 ? "#9d9a82" : "#b69b7b"} transparent opacity={.055 - index * .006} depthWrite={false} />
-    </mesh>)}
-  </group>;
-}
-
-function WadaPhysicsBoundary() {
-  const position: [number, number, number] = [14, terrainHeight(14, -35) - .12, -35];
-  return <RigidBody type="fixed" colliders={false} position={position}>
-    {/* Split front wall leaves a central passage; the remaining footprints match the wada perimeter. */}
-    <CuboidCollider args={[1.45, .86, .17]} position={[-2.65, .88, 3.97]} />
-    <CuboidCollider args={[1.45, .86, .17]} position={[2.65, .88, 3.97]} />
-    <CuboidCollider args={[4.08, .86, .17]} position={[0, .88, -4.93]} />
-    <CuboidCollider args={[.17, .86, 4.08]} position={[-4.93, .88, 0]} />
-    <CuboidCollider args={[.17, .86, 4.08]} position={[4.93, .88, 0]} />
-    <CylinderCollider args={[.48, .72]} position={[-2.65, .56, -2.15]} />
-    <CuboidCollider args={[1.08, .34, .26]} position={[2.55, .45, 1.45]} />
-    <CylinderCollider args={[.43, .42]} position={[-2.85, .42, 2.55]} />
-    <CylinderCollider args={[.43, .48]} position={[3.05, .48, -2.55]} />
-    <CuboidCollider args={[.62, .22, .4]} position={[-2.85, .28, 12.15]} />
-    <CuboidCollider args={[2.38, 1.08, 1.98]} position={[-6.35, 1.28, 16.2]} />
-    <CuboidCollider args={[2.58, .28, .58]} position={[-6.35, .55, 18.85]} />
-    <CuboidCollider args={[.88, .38, .2]} position={[-10.15, .48, 16.5]} />
-    <CylinderCollider args={[.82, .5]} position={[-9.35, .58, 19.25]} />
-    <CylinderCollider args={[.29, .48]} position={[-8.4, .48, 19.55]} />
-    <CylinderCollider args={[.29, .48]} position={[-7.5, .48, 19.55]} />
-    <CuboidCollider args={[2.42, .18, 1.84]} position={[8.1, .28, 16.05]} />
-    {[-2.05, 2.05].flatMap((x) => [-1.35, 1.35].map((z) =>
-      <CuboidCollider key={x + ":" + z} args={[.11, 1.48, .11]} position={[8.1 + x, 1.72, 16.05 + z]} />
-    ))}
-  </RigidBody>;
-}
-
-function World({ controls, onNear, onZone, cameraOrbit, cameraZoom, profile }: { controls: Controls; onNear: (slug: string | null) => void; onZone: (zone: SoundZone) => void; cameraOrbit: { x: number; y: number }; cameraZoom: number; profile: GraphicsProfile }) {
+function World({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCancelAuto, cameraOrbit, cameraZoom, profile }: { controls: Controls; onNear: (slug: string | null) => void; onZone: (zone: SoundZone) => void; onCollect: (id: string) => void; autoTarget: NavigationTarget | null; onArrive: (id: string) => void; onCancelAuto: () => void; cameraOrbit: { x: number; y: number }; cameraZoom: number; profile: GraphicsProfile }) {
   const horseRef = useRef<THREE.Group>(null);
+  const [season, setSeason] = useState<"monsoon" | "winter" | "spring" | "summer">("monsoon");
+  const [gatewayLoaded, setGatewayLoaded] = useState(false);
+  const markGatewayLoaded = useCallback(() => setGatewayLoaded(true), []);
+  useEffect(() => {
+    const seasons = ["monsoon", "winter", "spring", "summer"] as const;
+    let index = 0;
+    const timer = window.setInterval(() => { index = (index + 1) % seasons.length; setSeason(seasons[index]); }, 42000);
+    return () => window.clearInterval(timer);
+  }, []);
   return <>
+    <RendererLookDevelopment profile={profile} />
+    <Suspense fallback={null}><Environment files="/hdri/kloppenheim_06_puresky_1k.hdr" background={false} environmentIntensity={0.42} /></Suspense>
+    <CinematicPostProcessing profile={profile} />
     <TimeOfDayLighting profile={profile} />
-    <pointLight position={[-3.2, 3.4, -8.8]} color="#f0b77d" intensity={5.5} distance={19} decay={2} />
-    <pointLight position={[3.8, 2.6, -8.2]} color="#d69a68" intensity={2.1} distance={13} decay={2} />
+    <MeadowHorizon />
+    {/* Warm mashals illuminate the gateways; flames are animated emissive geometry, not costly shadow lights. */}
+    <RaigadMashal position={[-2.55, 2.35, -6.65]} rotation={Math.PI / 2} />
+    <RaigadMashal position={[2.55, 2.35, -6.65]} rotation={-Math.PI / 2} />
+    <RaigadMashal position={[-8.9, 1.15, -43.8]} />
+    <RaigadMashal position={[8.9, 1.15, -43.8]} />
     <CinematicAtmosphere />
+    <SeasonalWeather season={season} profile={profile} />
     {/* The rendered heightfield is also the physical ground surface for the horse controller. */}
     <RigidBody type="fixed" colliders="trimesh">
-      <Terrain />
+      <Terrain segments={112} />
     </RigidBody>
     <GroundCover />
     <ForestUnderstory />
-    <MountainBackdrop />
-    <MountainVegetation />
+    <RegionalLandscape />
+    <ForestWildlife />
     <RockOutcrops />
     <ForestEdge />
     <StoneTrail />
@@ -2593,24 +3353,16 @@ function World({ controls, onNear, onZone, cameraOrbit, cameraZoom, profile }: {
     <BastionRampartReturns />
     <StoneSteps />
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[MAHA_DARWAJA_APPROACH.gatePosition[0], -1.17, MAHA_DARWAJA_APPROACH.gatePosition[2]]}><planeGeometry args={[4.8, 45]} /><meshStandardMaterial color="#8b7458" roughness={1} /></mesh>
-    <Ridge position={[-8, .2, -11]} scale={[5, 7, 4]} color="#314b3b" />
-    <Ridge position={[-4, -.1, -17]} scale={[4, 5, 3]} color="#3c5541" />
-    <Ridge position={[9, .2, -14]} scale={[6, 7.4, 4]} color="#2b4436" />
-    <Ridge position={[13, -.2, -7]} scale={[4, 5.5, 3]} color="#3a5140" />
-    <Ridge position={[-13, -.2, -5]} scale={[4, 5, 3]} color="#263e31" />
-    <AssetModel assetId="raigad-gateway"><Gate position={MAHA_DARWAJA_APPROACH.gatePosition} /></AssetModel>
-    {APPROACH_TREES.map((tree) => <SahyadriTree key={tree.x + ":" + tree.z} position={[tree.x, terrainHeight(tree.x, tree.z), tree.z]} scale={tree.scale} />)}
-    {PROJECT_LANDMARKS.map((landmark) => <ProjectShrine key={landmark.id} position={[landmark.x, terrainHeight(landmark.x, landmark.z), landmark.z]} title={landmark.title} accent={landmark.accent} />)}
-    <CulturalWada position={[14, terrainHeight(14, -35) - .12, -35]} />
-    <SahyadriJourneyTrail />
+    <PBRStoneSurface key={gatewayLoaded ? "gateway-model" : "gateway-fallback"} filterDarkMaterials><AssetModel assetId="raigad-gateway" position={MAHA_DARWAJA_APPROACH.gatePosition} scale={2.8} onLoaded={markGatewayLoaded}><Gate position={[0, 0, 0]} /></AssetModel></PBRStoneSurface>
+    <Flag position={[-3.55, 23.5, MAHA_DARWAJA_APPROACH.bastionCenterZ]} scale={1.72} />
+    <group scale={2.35}><RaigadCitadel /></group>
+    <SahyadriTreeField trees={APPROACH_TREES} />
     <WadaPhysicsBoundary />
-    <Flag position={[-4, -1.2, -5]} scale={.8} />
-    <Flag position={[4, -1.2, -5]} scale={.8} />
     <StaticWorldColliders />
-    <Horse root={horseRef} controls={controls} onNear={onNear} onZone={onZone} />
+    <Horse root={horseRef} controls={controls} onNear={onNear} onZone={onZone} onCollect={onCollect} autoTarget={autoTarget} onArrive={onArrive} onCancelAuto={onCancelAuto} />
     <FollowCamera target={horseRef} galloping={controls.gallop} orbit={cameraOrbit} zoom={cameraZoom} />
-    <Float speed={.35} rotationIntensity={.04} floatIntensity={.1}><mesh position={[-6, 3.5, -12]}><sphereGeometry args={[.8, 20, 16]} /><meshBasicMaterial color="#d6a46a" transparent opacity={.1} /></mesh></Float>
-    {profile !== "performance" && <Sparkles count={profile === "high" ? 70 : 28} scale={[22, 7, 32]} size={1.1} speed={profile === "high" ? .16 : .1} color="#e8c38a" opacity={.42} />}
+    <Float speed={.35} rotationIntensity={.04} floatIntensity={.1}><mesh position={[-6, 3.5, -12]}><sphereGeometry args={[.8, 20, 16]} /><meshBasicMaterial color="#9fc5d3" transparent opacity={.1} /></mesh></Float>
+    {profile === "high" && <Sparkles count={28} scale={[22, 7, 32]} size={1.1} speed={.14} color="#e8c38a" opacity={.42} />}
   </>;
 }
 
@@ -2623,6 +3375,7 @@ function VillageSoundscape({ zone }: { zone: SoundZone }) {
   const birdsRef = useRef<GainNode | null>(null);
   const filterRef = useRef<BiquadFilterNode | null>(null);
   const intervalRef = useRef<number | null>(null);
+  const animalIntervalRef = useRef<number | null>(null);
 
   const start = useCallback(async () => {
     if (typeof window === "undefined" || !("AudioContext" in window)) return;
@@ -2674,6 +3427,28 @@ function VillageSoundscape({ zone }: { zone: SoundZone }) {
         tone.start(now);
         tone.stop(now + .25);
       }, 11500);
+      animalIntervalRef.current = window.setInterval(() => {
+        if (context!.state !== "running" || !birdsRef.current) return;
+        const now = context!.currentTime;
+        const call = context!.createOscillator();
+        const overtone = context!.createOscillator();
+        const envelope = context!.createGain();
+        const tone = 420 + Math.random() * 260;
+        call.type = "triangle";
+        overtone.type = "sine";
+        call.frequency.setValueAtTime(tone, now);
+        call.frequency.exponentialRampToValueAtTime(tone * (zone === "forest" ? .72 : .88), now + .42);
+        overtone.frequency.setValueAtTime(tone * 2.04, now);
+        overtone.frequency.exponentialRampToValueAtTime(tone * 1.52, now + .38);
+        envelope.gain.setValueAtTime(.0001, now);
+        envelope.gain.exponentialRampToValueAtTime(.012, now + .07);
+        envelope.gain.exponentialRampToValueAtTime(.0001, now + .46);
+        call.connect(envelope);
+        overtone.connect(envelope);
+        envelope.connect(birdsRef.current);
+        call.start(now); overtone.start(now);
+        call.stop(now + .48); overtone.stop(now + .48);
+      }, 17300);
     }
     await context.resume();
     setEnabled(true);
@@ -2706,6 +3481,7 @@ function VillageSoundscape({ zone }: { zone: SoundZone }) {
 
   useEffect(() => () => {
     if (intervalRef.current !== null) window.clearInterval(intervalRef.current);
+    if (animalIntervalRef.current !== null) window.clearInterval(animalIntervalRef.current);
     void contextRef.current?.close();
   }, []);
 
@@ -2716,23 +3492,29 @@ function VillageSoundscape({ zone }: { zone: SoundZone }) {
     mountain: "Highlands"
   };
 
-  return <div className="pointer-events-auto absolute right-4 top-4 z-40 flex items-center gap-2 rounded-full border border-[#e9ddc7]/20 bg-[#101915]/80 px-3 py-2 text-[#e9ddc7] shadow-xl backdrop-blur-xl md:right-5 md:top-16">
+  return <div className="pointer-events-auto absolute right-4 top-4 z-40 flex items-center gap-2 rounded-full border border-[#e9ddc7]/20 bg-[#dce8ed]/[.12] backdrop-blur-2xl px-3 py-2 text-[#eef5f7] shadow-xl backdrop-blur-xl md:right-5 md:top-16">
     <span aria-live="polite" className="hidden text-[8px] uppercase tracking-wider text-[#e9ddc7]/55 sm:inline">{labels[zone]}</span>
-    <button type="button" aria-pressed={enabled} onClick={() => { if (enabled) void stop(); else void start(); }} className="text-[9px] uppercase tracking-[.14em] transition hover:text-[#e87522]">
+    <button type="button" aria-pressed={enabled} onClick={() => { if (enabled) void stop(); else void start(); }} className="text-[9px] uppercase tracking-[.14em] transition hover:text-[#c48d68]">
       {enabled ? "Sound · On" : "Sound · Off"}
     </button>
     <label className="flex items-center gap-2" title="Ambient sound volume">
       <span className="text-[8px] uppercase tracking-wider text-[#e9ddc7]/55">Vol</span>
-      <input aria-label="Ambient sound volume" type="range" min="0" max="100" step="5" value={volume} onChange={(event) => setVolume(Number(event.target.value))} className="w-16 accent-[#e87522]" />
+      <input aria-label="Ambient sound volume" type="range" min="0" max="100" step="5" value={volume} onChange={(event) => setVolume(Number(event.target.value))} className="w-16 accent-[#c48d68]" />
     </label>
   </div>;
 }
 
-export default function Experience({ onProject }: { onProject: (slug: string) => void }) {
+export default function Experience() {
   const [diagnosticsEnabled, setDiagnosticsEnabled] = useState(false);
   const [rendererStats, setRendererStats] = useState<RendererStats | null>(null);
   const [qualityMode, setQualityMode] = useState<"auto" | GraphicsProfile>("auto");
   const [autoProfile, setAutoProfile] = useState<GraphicsProfile>("balanced");
+  useEffect(() => {
+    const mobile = window.matchMedia("(max-width: 768px), (pointer: coarse)").matches;
+    const lowCore = (navigator.hardwareConcurrency || 8) <= 4;
+    const lowMemory = ("deviceMemory" in navigator ? Number((navigator as Navigator & { deviceMemory?: number }).deviceMemory) : 8) <= 4;
+    if ((mobile && lowCore) || lowMemory) setAutoProfile("performance");
+  }, []);
   const profile: GraphicsProfile = qualityMode === "auto" ? autoProfile : qualityMode;
   const handleRendererSample = useCallback((stats: RendererStats) => setRendererStats(stats), []);
   useEffect(() => { setDiagnosticsEnabled(new URLSearchParams(window.location.search).get("diagnostics") === "1"); }, []);
@@ -2740,21 +3522,92 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
   const [cameraZoom, setCameraZoom] = useState(1);
   const cameraPointer = useRef<number | null>(null);
   const cameraLast = useRef({ x: 0, y: 0 });
-  const [keys, setKeys] = useState<Controls>({ forward: false, back: false, left: false, right: false, gallop: false, stop: false, moveX: 0, moveY: 0 });
+  const [keys, setKeys] = useState<Controls>({ forward: false, back: false, left: false, right: false, gallop: false, stop: false, jump: false, moveX: 0, moveY: 0 });
   const [near, setNear] = useState<string | null>(null);
+  const [mapOpen, setMapOpen] = useState(false);
+  const [selectedLandmark, setSelectedLandmark] = useState<string | null>(null);
+  const [autoTarget, setAutoTarget] = useState<NavigationTarget | null>(null);
+  const [transitionTarget, setTransitionTarget] = useState<NavigationTarget | null>(null);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [visited, setVisited] = useState<string[]>([]);
+  const [collectedSigils, setCollectedSigils] = useState<string[]>([]);
+  const [discoveryToast, setDiscoveryToast] = useState<string | null>(null);
+  const [trialStartedAt, setTrialStartedAt] = useState<number | null>(null);
+  const [trialElapsed, setTrialElapsed] = useState(0);
+  const [trialComplete, setTrialComplete] = useState(false);
   const [soundZone, setSoundZone] = useState<SoundZone>("forest");
   const [joystickPoint, setJoystickPoint] = useState({ x: 0, y: 0 });
   const joystickRef = useRef<HTMLDivElement>(null);
   const joystickPointer = useRef<number | null>(null);
   const joystickAxes = useRef({ x: 0, y: 0 });
   const [gamepadConnected, setGamepadConnected] = useState(false);
+  const handleNavigate = useCallback((target: NavigationTarget) => {
+    setTransitionTarget(target);
+    setSelectedLandmark(target.id);
+    setMapOpen(false);
+    setHelpOpen(false);
+    setDiscoveryToast(null);
+  }, []);
+  useEffect(() => {
+    if (!transitionTarget) return;
+    const timer = window.setTimeout(() => {
+      setAutoTarget(null);
+      window.dispatchEvent(new CustomEvent("horse-teleport", { detail: { x: transitionTarget.x, z: transitionTarget.z, heading: 0 } }));
+      setVisited((current) => current.includes(transitionTarget.id) ? current : [...current, transitionTarget.id]);
+      setDiscoveryToast("Arrived at " + transitionTarget.label);
+      setTransitionTarget(null);
+    }, 780);
+    return () => window.clearTimeout(timer);
+  }, [transitionTarget]);
+  const handleArrive = useCallback((id: string) => {
+    const target = MAP_DESTINATIONS.find((point) => point.id === id);
+    setAutoTarget(null);
+    setVisited((current) => current.includes(id) ? current : [...current, id]);
+    setDiscoveryToast("Arrived at " + (target?.label ?? "destination"));
+  }, []);
+  const handleCancelAuto = useCallback(() => setAutoTarget(null), []);
+  const handleCollect = useCallback((id: string) => {
+    setCollectedSigils((current) => current.includes(id) ? current : [...current, id]);
+    setDiscoveryToast("Landmark recorded");
+  }, []);
+  const toggleTrial = useCallback(() => {
+    if (trialStartedAt !== null) {
+      setTrialStartedAt(null);
+    } else {
+      setTrialElapsed(0);
+      setTrialComplete(false);
+      setTrialStartedAt(Date.now());
+    }
+  }, [trialStartedAt]);
+  useEffect(() => {
+    if (!near || visited.includes(near)) return;
+    setVisited((current) => current.includes(near) ? current : [...current, near]);
+    const label = MAP_DESTINATIONS.find((point) => point.id === near)?.label ?? "Raigad landmark";
+    setDiscoveryToast("Discovered · " + label);
+  }, [near, visited]);
+  useEffect(() => {
+    if (!discoveryToast) return;
+    const timeout = window.setTimeout(() => setDiscoveryToast(null), 3200);
+    return () => window.clearTimeout(timeout);
+  }, [discoveryToast]);
+  useEffect(() => {
+    if (trialStartedAt === null) return;
+    const timer = window.setInterval(() => setTrialElapsed(Date.now() - trialStartedAt), 100);
+    return () => window.clearInterval(timer);
+  }, [trialStartedAt]);
+  useEffect(() => {
+    if (near !== "final-horizon" || trialStartedAt === null) return;
+    setTrialElapsed(Date.now() - trialStartedAt);
+    setTrialStartedAt(null);
+    setTrialComplete(true);
+  }, [near, trialStartedAt]);
   useEffect(() => {
     const mobile = window.matchMedia("(max-width: 767px)").matches;
     const cores = navigator.hardwareConcurrency || 4;
     const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory || 4;
     setAutoProfile(cores <= 4 || memory <= 4 ? (mobile ? "performance" : "balanced") : mobile ? "balanced" : "high");
   }, []);
-  const gamepadButtons = useRef({ interact: false, reset: false });
+  const gamepadButtons = useRef({ interact: false, reset: false, trial: false });
   const updateJoystick = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
     const bounds = event.currentTarget.getBoundingClientRect();
     const radius = Math.min(bounds.width, bounds.height) * .34;
@@ -2775,12 +3628,16 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
     setKeys((current) => ({ ...current, moveX: 0, moveY: 0 }));
   }, []);
   const setKey = useCallback((key: string, down: boolean) => {
-    const map: Record<string, keyof Controls> = { w: "forward", arrowup: "forward", s: "back", arrowdown: "back", a: "left", arrowleft: "left", d: "right", arrowright: "right", shift: "gallop", " ": "stop" };
+    const map: Record<string, keyof Controls> = { w: "forward", arrowup: "forward", s: "back", arrowdown: "back", a: "left", arrowleft: "left", d: "right", arrowright: "right", shift: "gallop", " ": "stop", j: "jump" };
     const control = map[key.toLowerCase()];
     if (control) setKeys((current) => ({ ...current, [control]: down }));
     if (key.toLowerCase() === "r" && down) window.dispatchEvent(new CustomEvent("horse-reset"));
-    if (key.toLowerCase() === "e" && down && near) onProject(near);
-  }, [near, onProject]);
+    if (key.toLowerCase() === "e" && down && near) setSelectedLandmark(near);
+    if (down && key.toLowerCase() === "m") setMapOpen((open) => !open);
+    if (down && key.toLowerCase() === "t") toggleTrial();
+    if (down && key === "?") setHelpOpen((open) => !open);
+    if (down && key === "Escape") { setMapOpen(false); setHelpOpen(false); setSelectedLandmark(null); }
+  }, [near, toggleTrial]);
   useEffect(() => {
     let frame = 0;
     let previousTime = 0;
@@ -2792,8 +3649,8 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
         wasConnected = Boolean(pad);
         setGamepadConnected(wasConnected);
         if (!pad) {
-          setKeys((current) => ({ ...current, moveX: joystickAxes.current.x, moveY: joystickAxes.current.y, gallop: false, stop: false }));
-          gamepadButtons.current = { interact: false, reset: false };
+          setKeys((current) => ({ ...current, moveX: joystickAxes.current.x, moveY: joystickAxes.current.y, gallop: false, stop: false, jump: false }));
+          gamepadButtons.current = { interact: false, reset: false, trial: false };
         }
       }
       if (pad && time - previousTime >= 1000 / 30) {
@@ -2807,29 +3664,35 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
         const rightX = deadzone(pad.axes[2] ?? 0);
         const rightY = deadzone(pad.axes[3] ?? 0);
         setKeys((current) => {
-          const next = { ...current, moveX, moveY, gallop: Boolean(pad.buttons[2]?.pressed), stop: Boolean(pad.buttons[1]?.pressed) };
-          return current.moveX === next.moveX && current.moveY === next.moveY && current.gallop === next.gallop && current.stop === next.stop ? current : next;
+          const next = { ...current, moveX, moveY, gallop: Boolean(pad.buttons[2]?.pressed), stop: Boolean(pad.buttons[1]?.pressed), jump: Boolean(pad.buttons[4]?.pressed) };
+          return current.moveX === next.moveX && current.moveY === next.moveY && current.gallop === next.gallop && current.stop === next.stop && current.jump === next.jump ? current : next;
         });
         if (dt > 0 && (Math.abs(rightX) > 0 || Math.abs(rightY) > 0)) {
           setCameraOrbit((value) => ({ x: THREE.MathUtils.clamp(value.x - rightX * dt * 1.7, -1.15, 1.15), y: THREE.MathUtils.clamp(value.y + rightY * dt * 1.1, -.18, .72) }));
         }
         const interact = Boolean(pad.buttons[0]?.pressed);
         const reset = Boolean(pad.buttons[3]?.pressed);
-        if (interact && !gamepadButtons.current.interact && near) onProject(near);
+        const trial = Boolean(pad.buttons[9]?.pressed);
+        if (interact && !gamepadButtons.current.interact && near) setSelectedLandmark(near);
         if (reset && !gamepadButtons.current.reset) window.dispatchEvent(new CustomEvent("horse-reset"));
-        gamepadButtons.current = { interact, reset };
+        if (trial && !gamepadButtons.current.trial) toggleTrial();
+        gamepadButtons.current = { interact, reset, trial };
       }
       previousTime = time;
       frame = window.requestAnimationFrame(poll);
     };
     frame = window.requestAnimationFrame(poll);
     return () => window.cancelAnimationFrame(frame);
-  }, [near, onProject]);
+  }, [near, toggleTrial]);
 
   useEffect(() => {
-    const down = (event: KeyboardEvent) => { if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(event.key)) event.preventDefault(); setKey(event.key, true); };
+    const down = (event: KeyboardEvent) => {
+      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(event.key)) event.preventDefault();
+      if (event.repeat && ["m", "M", "?", "Escape", "e", "E", "t", "T"].includes(event.key)) return;
+      setKey(event.key, true);
+    };
     const up = (event: KeyboardEvent) => setKey(event.key, false);
-    const clearControls = () => { setKeys({ forward: false, back: false, left: false, right: false, gallop: false, stop: false, moveX: 0, moveY: 0 }); releaseJoystick(); };
+    const clearControls = () => { setKeys({ forward: false, back: false, left: false, right: false, gallop: false, stop: false, jump: false, moveX: 0, moveY: 0 }); releaseJoystick(); };
     const handleVisibility = () => { if (document.visibilityState !== "visible") clearControls(); };
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
@@ -2842,24 +3705,168 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
       document.removeEventListener("visibilitychange", handleVisibility);
     };
   }, [setKey, releaseJoystick]);
+  const trialSeconds = Math.floor(trialElapsed / 1000);
+  const trialClock = `${String(Math.floor(trialSeconds / 60)).padStart(2, "0")}:${String(trialSeconds % 60).padStart(2, "0")}`;
   return <div className="absolute inset-0">
     <VillageSoundscape zone={soundZone} />
-    <Canvas fallback={<div className="grid h-full place-items-center bg-[#172d25] p-8 text-center text-sm text-[#e9ddc7]/75">This interactive scene needs WebGL. Use the project and journey pages from the navigation instead.</div>} shadows={profile !== "performance"} camera={{ position: [0, 2.5, 10], fov: 48 }} dpr={profile === "high" ? [1, 1.5] : profile === "balanced" ? [0.85, 1.15] : [0.65, 0.9]}>
+    <Canvas fallback={<div className="grid h-full place-items-center bg-[#263747] p-8 text-center text-sm text-[#e9ddc7]/75">This interactive scene needs WebGL. Use the project and journey pages from the navigation instead.</div>} shadows={profile === "high"} camera={{ position: [0, 2.5, 10], fov: 48 }} dpr={profile === "high" ? 0.95 : profile === "balanced" ? 0.78 : 0.62} gl={{ antialias: profile === "high", powerPreference: "high-performance", alpha: false, stencil: false, preserveDrawingBuffer: false }}>
       <Suspense fallback={null}>
         {diagnosticsEnabled && <RendererTelemetry enabled={diagnosticsEnabled} onSample={handleRendererSample} />}
         <Physics gravity={[0, -9.81, 0]} colliders={false}>
           {qualityMode === "auto" && <AdaptiveQualityMonitor onProfile={setAutoProfile} />}
-          <World controls={keys} onNear={setNear} onZone={setSoundZone} cameraOrbit={cameraOrbit} cameraZoom={cameraZoom} profile={profile} />
+          <World controls={keys} onNear={setNear} onZone={setSoundZone} onCollect={handleCollect} autoTarget={autoTarget} onArrive={handleArrive} onCancelAuto={handleCancelAuto} cameraOrbit={cameraOrbit} cameraZoom={cameraZoom} profile={profile} />
         </Physics>
       </Suspense>
     </Canvas>
     <AssetDiagnostics enabled={diagnosticsEnabled} stats={rendererStats} />
+    <div
+      className="pointer-events-auto absolute right-0 top-0 z-10 hidden h-[82%] w-[58%] touch-none md:block"
+      aria-label="Drag to orbit camera; scroll to zoom"
+      onPointerDown={(event) => {
+        if ((event.target as HTMLElement).closest("button, a, input")) return;
+        cameraPointer.current = event.pointerId;
+        cameraLast.current = { x: event.clientX, y: event.clientY };
+        event.currentTarget.setPointerCapture(event.pointerId);
+      }}
+      onPointerMove={(event) => {
+        if (cameraPointer.current !== event.pointerId) return;
+        const dx = event.clientX - cameraLast.current.x;
+        const dy = event.clientY - cameraLast.current.y;
+        cameraLast.current = { x: event.clientX, y: event.clientY };
+        setCameraOrbit((value) => ({ x: THREE.MathUtils.clamp(value.x - dx * .0045, -1.15, 1.15), y: THREE.MathUtils.clamp(value.y + dy * .0032, -.18, .72) }));
+      }}
+      onPointerUp={() => { cameraPointer.current = null; }}
+      onPointerCancel={() => { cameraPointer.current = null; }}
+      onLostPointerCapture={() => { cameraPointer.current = null; }}
+      onWheel={(event) => setCameraZoom((value) => THREE.MathUtils.clamp(value + Math.sign(event.deltaY) * .045, .72, 1.55))}
+    />
+    {(trialStartedAt !== null || trialComplete || trialElapsed > 0) && <div className="pointer-events-none absolute left-1/2 top-16 z-30 -translate-x-1/2 rounded-full border border-white/25 bg-[#111b2b]/80 px-4 py-2 text-center text-[9px] uppercase tracking-[.15em] text-[#e9ddc7] shadow-xl backdrop-blur-xl">
+      <span className="text-[#9fc5d3]">{trialComplete ? "Horizon reached" : trialStartedAt !== null ? "Horizon time trial" : "Trial paused"}</span>
+      <span className="mx-2 text-[#c48d68]">{trialClock}</span>
+      <span className="text-[#e9ddc7]/45">T {trialStartedAt !== null ? "stop" : "restart"}</span>
+    </div>}
+    {selectedLandmark && RAIGAD_GUIDE[selectedLandmark] && <div className="pointer-events-auto absolute inset-0 z-[110] flex items-end justify-center bg-[#071018]/55 p-3 backdrop-blur-sm md:items-center md:p-6">
+      <section role="dialog" aria-modal="true" aria-labelledby="raigad-landmark-title" className="max-h-[82svh] w-full max-w-xl overflow-y-auto rounded-2xl border border-[#d6a46a]/35 bg-[#15231f]/95 p-6 text-[#f4f0e8] shadow-2xl">
+        <div className="flex items-start justify-between gap-4"><div><p className="text-[9px] uppercase tracking-[.24em] text-[#d6a46a]">Raigad heritage guide</p><h2 id="raigad-landmark-title" className="mt-2 font-display text-2xl md:text-3xl">{MAP_DESTINATIONS.find((point) => point.id === selectedLandmark)?.label}</h2><p className="mt-2 text-[10px] uppercase tracking-[.14em] text-[#9fc5d3]">{RAIGAD_GUIDE[selectedLandmark].era}</p></div><button type="button" onClick={() => setSelectedLandmark(null)} aria-label="Close landmark details" className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-white/20 text-xl">×</button></div>
+        <p className="mt-5 text-sm leading-7 text-[#e9ddc7]/85">{RAIGAD_GUIDE[selectedLandmark].description}</p>
+        <div className="mt-5 border-l-2 border-[#d6a46a]/65 pl-4"><p className="text-[9px] uppercase tracking-[.2em] text-[#d6a46a]">What to notice</p><p className="mt-2 text-xs leading-6 text-[#e9ddc7]/65">{RAIGAD_GUIDE[selectedLandmark].visitorNote}</p></div>
+        <p className="mt-5 text-[9px] leading-5 text-[#e9ddc7]/35">Historical notes draw on government and ASI conservation summaries. The current 3D placement is an interpretive prototype, not a measured archaeological reconstruction.</p>
+      </section>
+    </div>}
+    {discoveryToast && <div role="status" aria-live="polite" className="pointer-events-none absolute left-1/2 top-1/2 z-50 -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-white/35 bg-[#dce8ed]/[.16] backdrop-blur-2xl px-6 py-4 text-center text-[#f4f0e8] shadow-2xl backdrop-blur-xl">
+      <span className="block text-[8px] uppercase tracking-[.25em] text-[#9fc5d3]">Landmark discovered</span>
+      <span className="mt-1 block font-display text-xl">{discoveryToast}</span>
+      <span className="mt-1 block text-[9px] uppercase tracking-[.16em] text-[#e9ddc7]/50">{visited.length} of {MAP_DESTINATIONS.length} discoveries</span>
+    </div>}
+    <div className="pointer-events-auto absolute right-4 top-4 z-40 flex items-center gap-2 md:right-5 md:top-16">
+      <button type="button" onClick={() => { setMapOpen((open) => !open); setHelpOpen(false); }} aria-expanded={mapOpen} className="rounded-full border border-[#e9ddc7]/25 bg-[#111b2b]/80 px-4 py-2 text-[9px] uppercase tracking-[.14em] text-[#e9ddc7] backdrop-blur-xl transition hover:border-[#c48d68]/70">Map · M</button>
+      <button type="button" onClick={() => { setHelpOpen((open) => !open); setMapOpen(false); }} aria-expanded={helpOpen} className="rounded-full border border-[#e9ddc7]/25 bg-[#111b2b]/80 px-4 py-2 text-[9px] uppercase tracking-[.14em] text-[#e9ddc7] backdrop-blur-xl transition hover:border-[#c48d68]/70">Controls · ?</button>
+    </div>
+    {mapOpen && <div className="pointer-events-auto fixed inset-2 z-[100] flex items-center justify-center bg-[#101a25]/45 p-2 backdrop-blur-2xl md:inset-4 md:p-4">
+      <aside aria-label="World map and exploration progress" className="flex h-full max-h-[940px] w-full max-w-[1500px] flex-col overflow-hidden rounded-2xl border border-white/25 bg-[#dce8ed]/[.13] text-[#eef5f7] shadow-[0_30px_100px_rgba(0,0,0,.48)] backdrop-blur-2xl animate-[mapEnter_.35s_ease-out]">
+        <header className="flex shrink-0 items-center justify-between gap-4 border-b border-white/10 px-5 py-4 md:px-7">
+          <div><p className="text-[9px] uppercase tracking-[.28em] text-[#9fc5d3]">OMKARVERSE · SAHYADRI</p><h2 className="mt-1 font-display text-xl text-[#f4f0e8] md:text-2xl">Raigad Fort · Visitor Map</h2><p className="mt-1 text-[10px] text-white/65">Schematic landmark layout based on the supplied site-plan references; not a georeferenced survey.</p></div>
+          <button type="button" aria-label="Close map" onClick={() => setMapOpen(false)} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/15 text-xl transition hover:border-[#c48d68] hover:bg-white/5">×</button>
+        </header>
+        <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-y-auto p-3 md:grid-cols-[minmax(0,1fr)_300px] md:overflow-hidden md:p-5">
+          <section className="flex min-h-[390px] flex-col rounded-xl border border-[#9c8058]/50 bg-[#d9e4e8]/[.13] p-3 text-[#eef5f7] shadow-inner backdrop-blur-xl md:min-h-0 md:p-5">
+            <div className="mb-3 flex items-center justify-between gap-3"><span className="text-[9px] font-semibold uppercase tracking-[.2em] text-[#d8e8ee]">Raigad · Fort plateau plan</span><span className="text-[9px] text-white/65">Illustrative site layout · North ↑</span></div>
+            <div className="relative min-h-0 flex-1 overflow-hidden rounded-lg border border-white/25 bg-[#7f9aa2]/[.24] shadow-[inset_0_0_45px_rgba(210,230,238,.12)]">
+              <div className="absolute inset-0 opacity-35" style={{ backgroundImage: "radial-gradient(#d9e9ed 0.7px,transparent 0.7px)", backgroundSize: "8px 8px" }} />
+              <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
+                <defs>
+                  <pattern id="atlas-grid" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M5 0H0V5" fill="none" stroke="#dce9ee" strokeOpacity=".16" strokeWidth=".18"/></pattern>
+                </defs>
+                <rect width="100" height="100" fill="#8ba6ad" fillOpacity=".22"/>
+                <rect width="100" height="100" fill="url(#atlas-grid)"/>
+                <circle cx="13" cy="24" r="10" fill="#2d573c" fillOpacity=".28" stroke="#b9d0a2" strokeOpacity=".9" strokeWidth=".55" strokeDasharray="1.5 1"/>
+                <text x="13" y="24" textAnchor="middle" dominantBaseline="middle" fill="#eff6e9" fontSize="2.2" fontWeight="bold">2 KM FOREST</text>
+                <g fill="none" stroke="#d8e2d9" strokeOpacity=".44" strokeWidth=".42">
+                  <path d="M-5 9 Q12 1 26 10 T55 8 T82 12 T108 6"/><path d="M-5 14 Q12 6 26 15 T55 13 T82 17 T108 11"/>
+                  <path d="M-5 20 Q12 12 26 21 T55 19 T82 23 T108 17"/><path d="M-5 80 Q12 72 26 81 T55 79 T82 83 T108 77"/>
+                  <path d="M-5 86 Q12 78 26 87 T55 85 T82 89 T108 83"/><path d="M-5 92 Q12 84 26 93 T55 91 T82 95 T108 89"/>
+                  <path d="M8 -5 Q17 14 11 32 T18 67 T8 105"/><path d="M14 -5 Q23 14 17 32 T24 67 T14 105"/>
+                  <path d="M84 -5 Q75 14 81 32 T74 67 T86 105"/><path d="M91 -5 Q82 14 88 32 T81 67 T93 105"/>
+                </g>
+                <g fill="none" stroke="#4e8c9b" strokeWidth="2.2" strokeLinecap="round" opacity=".95">
+                  <path d="M65 -4 C52 12 77 23 61 37 S45 54 59 67 S68 85 49 104"/>
+                  <path d="M-4 35 C14 30 21 44 32 52 S42 63 52 68"/>
+                </g>
+                <g fill="none" stroke="#a8d0d4" strokeWidth=".65" opacity=".9"><path d="M65 -4 C52 12 77 23 61 37 S45 54 59 67 S68 85 49 104"/><path d="M-4 35 C14 30 21 44 32 52 S42 63 52 68"/></g>
+                <g fill="#354e43" fillOpacity=".7" stroke="#d1ded4" strokeOpacity=".45" strokeWidth=".35">
+                  <path d="M3 18l10-8 13 4 4 12-8 11-15-2z"/><path d="M4 57l13-9 12 4 4 15-11 13-14-6z"/>
+                  <path d="M72 10l13-5 11 10-5 13-14 2-9-9z"/><path d="M75 59l14-7 10 9-4 17-15 5-9-12z"/>
+                  <path d="M31 82l10-7 13 5 2 13-13 8-12-7z"/>
+                </g>
+                <g fill="none" stroke="#b8c8bd" strokeWidth=".45" strokeDasharray="1.1 1.2" opacity=".8">
+                  <path d="M0 44 Q22 34 36 42 T70 42 T100 36"/><path d="M0 50 Q22 40 36 48 T70 48 T100 42"/>
+                  <path d="M0 56 Q22 46 36 54 T70 54 T100 48"/><path d="M26 0 Q35 18 29 35 T36 70 T28 100"/>
+                </g>
+                <g fill="#e7eef0" fillOpacity=".92" fontSize="2.8" fontWeight="600" letterSpacing=".2">
+                  <text x="7" y="26">WESTERN FOREST</text><text x="73" y="39">RIVERLAND</text>
+                  <text x="6" y="88">CULTURAL VALLEY</text><text x="61" y="91">SOUTHERN GRASSLANDS</text>
+                  <text x="39" y="7">NORTH RIDGE</text><text x="42" y="57">RAIGAD FORT</text>
+                </g>
+                <g transform="translate(50 49)">
+                  <path d="M-10 -8 L-5 -13 L4 -13 L11 -7 L13 3 L8 11 L-3 13 L-12 7 L-14 -2 Z" fill="#75634d" fillOpacity=".9" stroke="#e7c99a" strokeWidth="1.1"/>
+                  <path d="M-7 -5 L-3 -9 L4 -9 L8 -4 L9 3 L4 7 L-4 7 L-9 2 Z" fill="none" stroke="#d8c39b" strokeWidth=".7"/>
+                  <path d="M-3 -2h6v5h-6z" fill="#d5bd91"/>
+                </g>
+                <g stroke="#edf5f4" fill="none" strokeWidth=".7"><path d="M92 7V18 M89 11L92 7L95 11"/><circle cx="92" cy="7" r="3.1"/></g>
+                <text x="90.8" y="22" fill="#eef5f7" fontSize="3">N</text>
+                <path d="M5 92H25 M5 90V94 M25 90V94" stroke="#eef5f7" strokeWidth=".6"/><text x="5" y="97" fill="#eef5f7" fontSize="2.5">ILLUSTRATIVE SITE PLAN</text>
+              </svg>
+              <div className="absolute left-[45%] top-[5%] rounded-sm border border-[#806746]/50 bg-[#d8c49b]/90 px-2 py-1 text-[7px] font-bold uppercase tracking-[.12em] text-[#6e5838]">Royal precinct</div>
+              {MAP_DESTINATIONS.map((point, index) => <button key={point.id} type="button" title={"Teleport to " + point.label} aria-label={"Teleport to " + point.label} onClick={() => handleNavigate({ id: point.id, label: point.label, x: point.worldX, z: point.worldZ })} className="group absolute z-10 -translate-x-1/2 -translate-y-1/2 outline-none" style={{ left: point.x + "%", top: point.y + "%" }}>
+                <span className={"mx-auto grid h-7 w-7 place-items-center rounded-full border-2 text-[9px] font-bold shadow-md transition duration-200 group-hover:scale-125 md:h-9 md:w-9 " + (autoTarget?.id === point.id ? "border-white bg-[#3c6573] text-white ring-2 ring-white/30" : visited.includes(point.id) ? "border-white/70 bg-[#678a91] text-white" : "border-white/60 bg-[#e6eef0]/90 text-[#263e48] group-hover:bg-[#91b7c0] group-hover:text-[#17303a]")}>{String(index + 1).padStart(2,"0")}</span>
+                <span className="mt-1 block whitespace-nowrap rounded-sm border border-white/35 bg-[#243b46]/80 px-1.5 py-1 text-[7px] font-semibold text-white shadow-sm md:text-[8px]">{point.label}</span>
+              </button>)}
+              <div className="absolute bottom-2 left-2 rounded-sm border border-white/25 bg-[#243b46]/70 px-2 py-1 text-[7px] uppercase tracking-[.13em] text-white">OMKARVERSE · Raigad visitor map</div>
+              <div className="absolute bottom-2 right-2 rounded-sm border border-[#806746]/40 bg-[#eadbb8]/90 px-2 py-1 text-[7px] uppercase tracking-[.13em] text-[#755b36]">Scale · Illustrative</div>
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[8px] text-[#755b36]"><span>● Undiscovered</span><span className="text-[#8a6035]">● Discovered</span><span className="text-[#b64b22]">● Current destination</span><span className="ml-auto uppercase tracking-[.14em]">Select a marker to teleport</span></div>
+          </section>
+          <section className="flex min-h-0 flex-col gap-3 md:overflow-y-auto md:pr-1">
+            <div className="flex items-center justify-between"><h3 className="text-[10px] uppercase tracking-[.2em] text-[#9fc5d3]">Destinations</h3><span className="text-[10px] tabular-nums text-[#c48d68]">{visited.length} / {MAP_DESTINATIONS.length} discovered</span></div>
+            <div className="h-1 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-gradient-to-r from-[#c7a15b] to-[#c48d68] transition-all" style={{ width: (visited.length / 7 * 100) + "%" }} /></div>
+            {MAP_DESTINATIONS.map((point, index) => <button key={point.id} type="button" onClick={() => handleNavigate({ id: point.id, label: point.label, x: point.worldX, z: point.worldZ })} className={"flex w-full items-center gap-3 rounded-lg border p-3 text-left transition duration-200 hover:translate-x-0.5 hover:border-[#c48d68]/60 " + (autoTarget?.id === point.id ? "border-[#c48d68]/70 bg-[#c48d68]/10" : "border-white/10 bg-white/[.025] hover:bg-white/[.05]")}>
+              <span className={"grid h-8 w-8 shrink-0 place-items-center rounded-md border text-[10px] " + (visited.includes(point.id) ? "border-[#9fc5d3]/50 bg-[#a45c2b]/20 text-[#e8c38a]" : "border-white/15 bg-white/5 text-[#e9ddc7]/65")}>{String(index + 1).padStart(2,"0")}</span>
+              <span className="min-w-0 flex-1"><span className="block truncate text-[11px] font-medium text-[#f4f0e8]">{point.label}</span><span className="mt-1 block text-[8px] uppercase tracking-[.12em] text-[#e9ddc7]/40">{visited.includes(point.id) ? "Discovered" : "Undiscovered"}</span></span>
+              <span className="text-sm text-[#9fc5d3]">↗</span>
+            </button>)}
+            {autoTarget ? <div className="mt-auto rounded-lg border border-[#c48d68]/30 bg-[#c48d68]/[.07] p-3"><p className="text-[8px] uppercase tracking-[.18em] text-[#9fc5d3]">Active journey</p><p className="mt-1 text-sm text-[#f4f0e8]">{autoTarget.label}</p><p className="mt-1 text-[9px] leading-4 text-[#e9ddc7]/55">The horse has arrived at this landmark.</p><button type="button" onClick={handleCancelAuto} className="mt-3 w-full rounded-md border border-[#c48d68]/40 px-3 py-2 text-[9px] uppercase tracking-[.15em] hover:bg-[#c48d68]/10">Cancel journey</button></div> : <p className="mt-auto rounded-lg border border-white/10 bg-white/[.025] p-3 text-[9px] leading-4 text-[#e9ddc7]/50">Select a destination to teleport instantly. Discover each region and explore its local landscape.</p>}
+          </section>
+        </div>
+      </aside>
+    </div>}
+    <div aria-live="polite" className={"pointer-events-none fixed inset-0 z-[110] flex items-center justify-center bg-[#080e0b] transition-opacity duration-500 " + (transitionTarget ? "opacity-100" : "opacity-0")}>
+      {transitionTarget && <div className="relative flex h-full w-full flex-col items-center justify-center overflow-hidden bg-[#111b16]">
+        <div className="absolute inset-0 grid grid-cols-9 grid-rows-9">
+          {Array.from({ length: 81 }, (_, index) => <span key={index} className="voxel-transition-cell" style={{ animationDelay: ((index * 17) % 29) * 12 + "ms" }} />)}
+        </div>
+        <div className="relative z-10 flex flex-col items-center border border-[#9fc5d3]/25 bg-[#dce8ed]/[.12] backdrop-blur-xl px-10 py-8 text-center backdrop-blur-sm">
+          <p className="text-[9px] uppercase tracking-[.42em] text-[#9fc5d3]">OMKARVERSE · SAHYADRI</p>
+          <h2 className="mt-4 font-display text-3xl text-[#f4f0e8] md:text-5xl">{transitionTarget.label}</h2>
+          <p className="mt-3 text-[9px] uppercase tracking-[.24em] text-[#e9ddc7]/55">Rebuilding the path · Loading region</p>
+          <div className="mt-7 flex gap-1.5">{Array.from({ length: 7 }, (_, i) => <span key={i} className="h-2 w-2 bg-[#9fc5d3] animate-pulse" style={{ animationDelay: i * 90 + "ms" }} />)}</div>
+        </div>
+      </div>}
+    </div>
+    {autoTarget && <div className="pointer-events-auto absolute bottom-24 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-full border border-[#9fc5d3]/40 bg-[#111b2b]/90 px-4 py-2 text-[9px] uppercase tracking-[.13em] text-[#e9ddc7] shadow-xl backdrop-blur-xl"><span className="h-2 w-2 animate-pulse rounded-full bg-[#c48d68]"/><span>At {autoTarget.label}</span><button type="button" onClick={handleCancelAuto} className="ml-1 rounded-full border border-white/20 px-2 py-1 text-[8px] hover:border-[#c48d68]">Cancel</button></div>}
+    {helpOpen && <aside aria-label="Keyboard and controller controls" className="pointer-events-auto absolute right-4 top-16 z-50 w-[min(22rem,calc(100vw-2rem))] rounded-2xl border border-[#9fc5d3]/35 bg-[#111b2b]/95 p-5 text-[#e9ddc7] shadow-2xl backdrop-blur-2xl md:right-5 md:top-28">
+      <div className="flex items-start justify-between"><div><p className="text-[9px] uppercase tracking-[.22em] text-[#9fc5d3]">Field guide</p><h2 className="mt-1 font-display text-xl text-[#f4f0e8]">How to ride</h2></div><button type="button" aria-label="Close controls" onClick={() => setHelpOpen(false)} className="rounded-full border border-white/15 px-3 py-1 text-xs hover:border-[#c48d68]">×</button></div>
+      <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-[10px]">
+        {[["W / ↑","Ride forward"],["S / ↓","Reverse"],["A / D","Steer"],["SHIFT","Gallop"],["SPACE","Brake"],["J / Pad LB","Jump"],["E","Explore nearby"],["R","Reset to trail"],["M","World map"],["T","Horizon time trial"],["?","This guide"],["Mouse drag","Orbit camera"],["Scroll","Camera zoom"],["Gamepad","Left stick ride"]].map(([key, action]) => <div key={key} className="flex flex-col gap-1"><span className="font-bold tracking-wider text-[#c48d68]">{key}</span><span className="text-[#e9ddc7]/65">{action}</span></div>)}
+      </div>
+      <p className="mt-4 border-t border-white/10 pt-3 text-[9px] leading-4 text-[#e9ddc7]/45">On touchscreens, use the on-screen joystick, Gallop and Stop controls. Drag the upper-right area to orbit the camera.</p>
+    </aside>}
+
     <button
       type="button"
       aria-label={`Graphics quality: ${qualityMode === "auto" ? `Auto, currently ${profile}` : qualityMode}. Change graphics quality`}
       title="Change graphics quality"
       onClick={() => setQualityMode((mode) => mode === "auto" ? "high" : mode === "high" ? "balanced" : mode === "balanced" ? "performance" : "auto")}
-      className="pointer-events-auto absolute left-4 top-4 z-40 rounded-full border border-[#e9ddc7]/25 bg-[#101915]/75 px-3 py-2 text-[9px] uppercase tracking-[.14em] text-[#e9ddc7]/85 backdrop-blur-xl transition hover:border-[#e87522]/70"
+      className="pointer-events-auto absolute left-4 top-4 z-40 rounded-full border border-[#e9ddc7]/25 bg-[#111b2b]/75 px-3 py-2 text-[9px] uppercase tracking-[.14em] text-[#e9ddc7]/85 backdrop-blur-xl transition hover:border-[#c48d68]/70"
     >Graphics · {qualityMode === "auto" ? `Auto / ${profile}` : qualityMode}</button>
     <div
       className="pointer-events-auto absolute right-0 top-0 z-20 h-[58%] w-[42%] touch-none md:hidden"
@@ -2880,9 +3887,9 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
       onPointerCancel={() => { cameraPointer.current = null; }}
       onLostPointerCapture={() => { cameraPointer.current = null; }}
     />
-    {gamepadConnected && <div className="pointer-events-none absolute left-1/2 top-16 z-30 -translate-x-1/2 rounded-full border border-[#c7a15b]/40 bg-[#101915]/75 px-4 py-2 text-center text-[9px] uppercase tracking-[.12em] text-[#e9ddc7]/80 backdrop-blur-xl">Controller connected · Left stick ride · Right stick camera · A explore · X gallop · B stop · Y reset</div>}
-    <div className="pointer-events-none absolute bottom-7 left-1/2 hidden -translate-x-1/2 items-center gap-5 rounded-full border border-[#e9ddc7]/20 bg-[#101915]/65 px-6 py-3 text-[9px] uppercase tracking-[.16em] text-[#e9ddc7]/75 backdrop-blur-xl md:flex">
-      <span><b className="text-[#e87522]">W A S D</b> Ride</span><span><b className="text-[#e87522]">SHIFT</b> Gallop</span><span><b className="text-[#e87522]">SPACE</b> Stop</span><span><b className="text-[#e87522]">R</b> Reset</span><span><b className="text-[#e87522]">E</b> Interact</span>
+    {gamepadConnected && <div className="pointer-events-none absolute left-1/2 top-16 z-30 -translate-x-1/2 rounded-full border border-[#c7a15b]/40 bg-[#111b2b]/75 px-4 py-2 text-center text-[9px] uppercase tracking-[.12em] text-[#e9ddc7]/80 backdrop-blur-xl">Controller connected · Left stick ride · Right stick camera · A explore · LB jump · X gallop · B stop · Y reset · Start trial</div>}
+    <div className="pointer-events-none absolute bottom-7 left-1/2 hidden -translate-x-1/2 items-center gap-5 rounded-full border border-[#e9ddc7]/20 bg-[#dce8ed]/[.12] backdrop-blur-xl px-6 py-3 text-[9px] uppercase tracking-[.16em] text-[#e9ddc7]/75 backdrop-blur-xl md:flex">
+      <span><b className="text-[#c48d68]">W A S D</b> Ride</span><span><b className="text-[#c48d68]">SHIFT</b> Gallop</span><span><b className="text-[#c48d68]">SPACE</b> Stop</span><span><b className="text-[#c48d68]">J</b> Jump</span><span><b className="text-[#c48d68]">R</b> Reset</span><span><b className="text-[#c48d68]">E</b> Interact</span><span><b className="text-[#c48d68]">T</b> Time trial</span>
     </div>
     <div className="pointer-events-auto absolute bottom-6 right-6 z-30 hidden select-none flex-col items-center gap-2 rounded-2xl border border-[#e9ddc7]/20 bg-[#101915]/80 p-3 text-[#f4f0e8] shadow-2xl backdrop-blur-xl md:flex">
       <span className="text-[8px] uppercase tracking-[.18em] text-[#e9ddc7]/65">Ride controls</span>
@@ -2907,7 +3914,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
         ref={joystickRef}
         role="group"
         aria-label="Virtual movement joystick"
-        className="pointer-events-auto relative h-36 w-36 touch-none rounded-full border border-[#e9ddc7]/35 bg-[#101915]/35 shadow-2xl backdrop-blur-sm"
+        className="pointer-events-auto relative h-36 w-36 touch-none rounded-full border border-[#e9ddc7]/35 bg-[#111b2b]/35 shadow-2xl backdrop-blur-sm"
         onPointerDown={(event) => {
           joystickPointer.current = event.pointerId;
           event.currentTarget.setPointerCapture(event.pointerId);
@@ -2923,20 +3930,22 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
         onLostPointerCapture={releaseJoystick}
       >
         <div className="absolute inset-[27%] rounded-full border border-[#e9ddc7]/15" />
-        <div className="absolute left-1/2 top-1/2 h-12 w-12 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#e87522]/70 bg-[#e87522]/30 shadow-lg"
+        <div className="absolute left-1/2 top-1/2 h-12 w-12 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#c48d68]/70 bg-[#c48d68]/30 shadow-lg"
           style={{ transform: `translate(calc(-50% + ${joystickPoint.x * 38}px), calc(-50% + ${joystickPoint.y * 38}px))` }} />
         <span className="absolute bottom-2 left-1/2 -translate-x-1/2 text-[8px] uppercase tracking-widest text-[#e9ddc7]/65">Ride</span>
       </div>
       <div className="pointer-events-auto flex flex-col items-end gap-2">
         <div className="flex gap-2">
+          <button aria-label="Hold to jump" onPointerDown={() => setKeys((v) => ({ ...v, jump: true }))} onPointerUp={() => setKeys((v) => ({ ...v, jump: false }))} onPointerLeave={() => setKeys((v) => ({ ...v, jump: false }))} onPointerCancel={() => setKeys((v) => ({ ...v, jump: false }))} className="mobile-control mobile-control-wide">Jump</button>
           <button aria-label="Hold to gallop" onPointerDown={() => setKeys((v) => ({ ...v, gallop: true }))} onPointerUp={() => setKeys((v) => ({ ...v, gallop: false }))} onPointerLeave={() => setKeys((v) => ({ ...v, gallop: false }))} onPointerCancel={() => setKeys((v) => ({ ...v, gallop: false }))} className="mobile-control mobile-control-wide">Gallop</button>
           <button aria-label="Hold to stop" onPointerDown={() => setKeys((v) => ({ ...v, stop: true }))} onPointerUp={() => setKeys((v) => ({ ...v, stop: false }))} onPointerLeave={() => setKeys((v) => ({ ...v, stop: false }))} onPointerCancel={() => setKeys((v) => ({ ...v, stop: false }))} className="mobile-control mobile-control-wide">Stop</button>
         </div>
+        <button aria-label="Start or stop horizon time trial" onClick={toggleTrial} className="mobile-control mobile-control-wide">Trial</button>
         <button aria-label="Reset horse position" onClick={() => window.dispatchEvent(new CustomEvent("horse-reset"))} className="mobile-control mobile-control-wide">Reset</button>
       </div>
     </div>
-    {near && <button onClick={() => onProject(near)} className="absolute bottom-24 left-1/2 z-30 -translate-x-1/2 rounded-full border border-[#e87522]/60 bg-[#172d25]/90 px-5 py-3 text-xs uppercase tracking-[.15em] text-[#f4f0e8] shadow-xl backdrop-blur-xl">
-      {near === "maha-darwaja" ? "Press E · Enter through Maha Darwaja" : `Press E · Explore ${near === "proxyai" ? "ProxyAI" : near === "smart-village-management" ? "Digital Gram" : near === "culture" ? "Cultural Village" : near === "journey" ? "Sahyadri Journey" : near === "final-horizon" ? "Final Horizon" : "Interview Coach"}`}
+    {near && <button onClick={() => setSelectedLandmark(near)} className="absolute bottom-24 left-1/2 z-30 -translate-x-1/2 rounded-full border border-[#c48d68]/60 bg-[#263747]/90 px-5 py-3 text-xs uppercase tracking-[.15em] text-[#f4f0e8] shadow-xl backdrop-blur-xl">
+      {near === "maha-darwaja" ? "Press E · Discover Maha Darwaja" : `Press E · Discover ${MAP_DESTINATIONS.find((point) => point.id === near)?.label ?? "Raigad landmark"}`}
     </button>}
   </div>;
 }
