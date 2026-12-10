@@ -1,6 +1,6 @@
 "use client";
 
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { CapsuleCollider, CylinderCollider, CuboidCollider, Physics, RigidBody, useRapier, type RapierCollider, type RapierRigidBody } from "@react-three/rapier";
 import { Float, Sparkles, Text } from "@react-three/drei";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
@@ -47,6 +47,20 @@ function AdaptiveQualityMonitor({ onProfile }: { onProfile: (profile: GraphicsPr
       onProfile(next);
     }
   });
+  return null;
+}
+
+function RendererLookDevelopment({ profile }: { profile: GraphicsProfile }) {
+  const { gl } = useThree();
+  useEffect(() => {
+    // Explicit filmic colour management gives future PBR assets a consistent
+    // exposure and output colour-space contract across supported devices.
+    gl.toneMapping = THREE.ACESFilmicToneMapping;
+    gl.toneMappingExposure = profile === "high" ? 1.08 : profile === "balanced" ? 1.02 : .96;
+    gl.outputColorSpace = THREE.SRGBColorSpace;
+    gl.shadowMap.type = THREE.PCFSoftShadowMap;
+    gl.shadowMap.autoUpdate = true;
+  }, [gl, profile]);
   return null;
 }
 
@@ -2448,7 +2462,7 @@ function TimeOfDayLighting({ profile }: { profile: GraphicsProfile }) {
     <fog ref={fog} attach="fog" args={["#182b24", 13, 72]} />
     <ambientLight ref={ambient} intensity={.46} />
     <directionalLight ref={sun} position={[-18, 12, -26]} color="#e4a56f" intensity={.95}
-      castShadow={profile !== "performance"} shadow-mapSize={profile === "high" ? [1024, 1024] : [256, 256]} />
+      castShadow={profile !== "performance"} shadow-mapSize={profile === "high" ? [2048, 2048] : profile === "balanced" ? [1024, 1024] : [512, 512]} shadow-bias={-0.00015} shadow-normalBias={0.035} shadow-camera-far={100} />
     <hemisphereLight ref={sky} args={["#788779", "#4b4938", .7]} />
   </>;
 }
@@ -2970,6 +2984,7 @@ function World({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCa
     return () => window.clearInterval(timer);
   }, []);
   return <>
+    <RendererLookDevelopment profile={profile} />
     <TimeOfDayLighting profile={profile} />
     <MeadowHorizon />
     <pointLight position={[-3.2, 3.4, -8.8]} color="#f0b77d" intensity={5.5} distance={19} decay={2} />
