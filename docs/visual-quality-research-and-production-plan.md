@@ -92,8 +92,8 @@ Every hero asset must include:
 
 ## Current code changes
 
-The entrance currently uses a short opacity/scale fade. The latest branch update adds an original circular gate-aperture reveal with a horizon flash and reduced-motion fallback. This is a transition improvement, not a claim that the 3D asset or rendering work is complete.
+The entrance now uses an original circular gate-aperture reveal with a horizon flash and reduced-motion fallback. The horse hero now loads the locally bundled CC0 Quaternius GLB, maps available clips to the existing Rapier-driven gait states, and layers a runtime rider/saddle treatment over it. This is a first asset integration, not a claim that the final 3D art direction or fort reconstruction is complete.
 
 ## Honest status
 
-The repository still does not contain the production horse GLB or the production Raigad gateway GLB. The current procedural meshes are not Bruno Simon-level art assets. This plan defines the work and acceptance gates needed to reach the intended quality without pretending those missing assets already exist.
+The repository now contains an imported Quaternius horse GLB under CC0 1.0, with source/licence provenance recorded at `public/models/horse/ATTRIBUTION.md`. The asset is a stylized low-poly rig, so it is an interim animated hero asset rather than the final high-detail horse requested. The Raigad gateway GLB, custom basalt kit and production flag asset are still absent. The current procedural gateway and landscape are not Bruno Simon-level art assets. This plan defines the work and acceptance gates needed to reach the intended quality without pretending those missing assets already exist.
