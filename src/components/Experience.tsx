@@ -3744,6 +3744,8 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
                 </defs>
                 <rect width="100" height="100" fill="#8ba6ad" fillOpacity=".22"/>
                 <rect width="100" height="100" fill="url(#atlas-grid)"/>
+                <circle cx="13" cy="24" r="10" fill="#2d573c" fillOpacity=".28" stroke="#b9d0a2" strokeOpacity=".9" strokeWidth=".55" strokeDasharray="1.5 1"/>
+                <text x="13" y="24" textAnchor="middle" dominantBaseline="middle" fill="#eff6e9" fontSize="2.2" fontWeight="bold">2 KM FOREST</text>
                 <g fill="none" stroke="#d8e2d9" strokeOpacity=".44" strokeWidth=".42">
                   <path d="M-5 9 Q12 1 26 10 T55 8 T82 12 T108 6"/><path d="M-5 14 Q12 6 26 15 T55 13 T82 17 T108 11"/>
                   <path d="M-5 20 Q12 12 26 21 T55 19 T82 23 T108 17"/><path d="M-5 80 Q12 72 26 81 T55 79 T82 83 T108 77"/>
