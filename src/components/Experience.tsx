@@ -5,7 +5,7 @@ import { CapsuleCollider, CylinderCollider, CuboidCollider, Physics, RigidBody, 
 import { Environment, Float, Sparkles, Text, useTexture } from "@react-three/drei";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import * as THREE from "three";
-import { JyotibaTempleExterior, JyotibaTempleInterior } from "./SahyadriExpansion";
+import { JyotibaInteriorCamera, JyotibaTempleExterior, JyotibaTempleInterior, SahyadriForestFauna } from "./SahyadriExpansion";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
@@ -3245,7 +3245,7 @@ function RegionalLandscape() {
 
 function ForestWildlife() {
   const animals = useMemo(() => Array.from({ length: 12 }, (_, i) => ({
-    id: i, x: Math.sin(i * 41.7) * 54, z: Math.cos(i * 17.3) * 54,
+    id: i, x: -92 + Math.sin(i * 41.7) * 24, z: 76 + Math.cos(i * 17.3) * 24,
     phase: i * 1.71, speed: .12 + (i % 4) * .035, species: i % 3
   })), []);
   const refs = useRef<Array<THREE.Group | null>>([]);
@@ -3298,8 +3298,9 @@ function World({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCa
       <Terrain />
     </RigidBody>
     <GroundCover />
+    <SahyadriForestFauna center={[-92, 76]} size={56} />
     <JyotibaTempleExterior position={[58, terrainHeight(58, -80) - .1, -80]} />
-    {templeInside && <JyotibaTempleInterior />}
+    {templeInside && <><JyotibaTempleInterior /><JyotibaInteriorCamera /></>}
     <ForestUnderstory />
     <RegionalLandscape />
     <ForestWildlife />
