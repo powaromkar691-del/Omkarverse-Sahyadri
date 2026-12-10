@@ -2742,12 +2742,18 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
   const cameraLast = useRef({ x: 0, y: 0 });
   const [keys, setKeys] = useState<Controls>({ forward: false, back: false, left: false, right: false, gallop: false, stop: false, moveX: 0, moveY: 0 });
   const [near, setNear] = useState<string | null>(null);
+  const [mapOpen, setMapOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [visited, setVisited] = useState<string[]>([]);
   const [soundZone, setSoundZone] = useState<SoundZone>("forest");
   const [joystickPoint, setJoystickPoint] = useState({ x: 0, y: 0 });
   const joystickRef = useRef<HTMLDivElement>(null);
   const joystickPointer = useRef<number | null>(null);
   const joystickAxes = useRef({ x: 0, y: 0 });
   const [gamepadConnected, setGamepadConnected] = useState(false);
+  useEffect(() => {
+    if (near) setVisited((current) => current.includes(near) ? current : [...current, near]);
+  }, [near]);
   useEffect(() => {
     const mobile = window.matchMedia("(max-width: 767px)").matches;
     const cores = navigator.hardwareConcurrency || 4;
@@ -2780,6 +2786,9 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
     if (control) setKeys((current) => ({ ...current, [control]: down }));
     if (key.toLowerCase() === "r" && down) window.dispatchEvent(new CustomEvent("horse-reset"));
     if (key.toLowerCase() === "e" && down && near) onProject(near);
+    if (down && key.toLowerCase() === "m") setMapOpen((open) => !open);
+    if (down && key === "?") setHelpOpen((open) => !open);
+    if (down && key === "Escape") { setMapOpen(false); setHelpOpen(false); }
   }, [near, onProject]);
   useEffect(() => {
     let frame = 0;
@@ -2827,7 +2836,11 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
   }, [near, onProject]);
 
   useEffect(() => {
-    const down = (event: KeyboardEvent) => { if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(event.key)) event.preventDefault(); setKey(event.key, true); };
+    const down = (event: KeyboardEvent) => {
+      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(event.key)) event.preventDefault();
+      if (event.repeat && ["m", "M", "?", "Escape", "e", "E"].includes(event.key)) return;
+      setKey(event.key, true);
+    };
     const up = (event: KeyboardEvent) => setKey(event.key, false);
     const clearControls = () => { setKeys({ forward: false, back: false, left: false, right: false, gallop: false, stop: false, moveX: 0, moveY: 0 }); releaseJoystick(); };
     const handleVisibility = () => { if (document.visibilityState !== "visible") clearControls(); };
@@ -2854,6 +2867,66 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
       </Suspense>
     </Canvas>
     <AssetDiagnostics enabled={diagnosticsEnabled} stats={rendererStats} />
+    <div
+      className="pointer-events-auto absolute right-0 top-0 z-10 hidden h-[82%] w-[58%] touch-none md:block"
+      aria-label="Drag to orbit camera; scroll to zoom"
+      onPointerDown={(event) => {
+        if ((event.target as HTMLElement).closest("button, a, input")) return;
+        cameraPointer.current = event.pointerId;
+        cameraLast.current = { x: event.clientX, y: event.clientY };
+        event.currentTarget.setPointerCapture(event.pointerId);
+      }}
+      onPointerMove={(event) => {
+        if (cameraPointer.current !== event.pointerId) return;
+        const dx = event.clientX - cameraLast.current.x;
+        const dy = event.clientY - cameraLast.current.y;
+        cameraLast.current = { x: event.clientX, y: event.clientY };
+        setCameraOrbit((value) => ({ x: THREE.MathUtils.clamp(value.x - dx * .0045, -1.15, 1.15), y: THREE.MathUtils.clamp(value.y + dy * .0032, -.18, .72) }));
+      }}
+      onPointerUp={() => { cameraPointer.current = null; }}
+      onPointerCancel={() => { cameraPointer.current = null; }}
+      onLostPointerCapture={() => { cameraPointer.current = null; }}
+      onWheel={(event) => setCameraZoom((value) => THREE.MathUtils.clamp(value + Math.sign(event.deltaY) * .045, .72, 1.55))}
+    />
+    <div className="pointer-events-auto absolute right-4 top-4 z-40 flex items-center gap-2 md:right-5 md:top-16">
+      <button type="button" onClick={() => { setMapOpen((open) => !open); setHelpOpen(false); }} aria-expanded={mapOpen} className="rounded-full border border-[#e9ddc7]/25 bg-[#101915]/80 px-4 py-2 text-[9px] uppercase tracking-[.14em] text-[#e9ddc7] backdrop-blur-xl transition hover:border-[#e87522]/70">Map · M</button>
+      <button type="button" onClick={() => { setHelpOpen((open) => !open); setMapOpen(false); }} aria-expanded={helpOpen} className="rounded-full border border-[#e9ddc7]/25 bg-[#101915]/80 px-4 py-2 text-[9px] uppercase tracking-[.14em] text-[#e9ddc7] backdrop-blur-xl transition hover:border-[#e87522]/70">Controls · ?</button>
+    </div>
+    {mapOpen && <aside aria-label="World map and exploration progress" className="pointer-events-auto absolute right-4 top-16 z-50 w-[min(23rem,calc(100vw-2rem))] rounded-2xl border border-[#d6a46a]/35 bg-[#101915]/95 p-5 text-[#e9ddc7] shadow-2xl backdrop-blur-2xl md:right-5 md:top-28">
+      <div className="flex items-start justify-between gap-4">
+        <div><p className="text-[9px] uppercase tracking-[.22em] text-[#d6a46a]">Sahyadri field map</p><h2 className="mt-1 font-display text-xl text-[#f4f0e8]">Explore the world</h2></div>
+        <button type="button" aria-label="Close map" onClick={() => setMapOpen(false)} className="rounded-full border border-white/15 px-3 py-1 text-xs hover:border-[#e87522]">×</button>
+      </div>
+      <div className="mt-4 rounded-xl border border-[#d6a46a]/20 bg-[radial-gradient(ellipse_at_50%_45%,rgba(80,111,79,.38),rgba(16,25,21,.2)_70%)] p-3">
+        <div className="relative mx-auto h-48 max-w-[15rem]">
+          <div className="absolute left-1/2 top-3 h-[88%] w-px -translate-x-1/2 rotate-[12deg] bg-gradient-to-b from-[#d6a46a]/10 via-[#d6a46a]/70 to-[#e87522]/20" />
+          {[
+            { id: "maha-darwaja", label: "Maha Darwaja", x: 50, y: 10 },
+            { id: "proxyai", label: "ProxyAI", x: 50, y: 31 },
+            { id: "smart-village-management", label: "Digital Gram", x: 20, y: 43 },
+            { id: "interview-coach", label: "Interview Coach", x: 80, y: 43 },
+            { id: "culture", label: "Cultural Village", x: 84, y: 67 },
+            { id: "journey", label: "Journey Ridge", x: 67, y: 83 },
+            { id: "final-horizon", label: "Final Horizon", x: 35, y: 94 }
+          ].map((point) => <div key={point.id} className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: point.x + "%", top: point.y + "%" }}>
+            <span className={"block h-3 w-3 rounded-full border " + (visited.includes(point.id) ? "border-[#f4f0e8] bg-[#e87522] shadow-[0_0_12px_#e87522]" : "border-[#d6a46a] bg-[#294737]")} />
+            <span className="absolute left-1/2 top-4 -translate-x-1/2 whitespace-nowrap text-[8px] text-[#e9ddc7]/75">{point.label}</span>
+          </div>)}
+        </div>
+        <p className="mt-2 text-center text-[8px] uppercase tracking-[.14em] text-[#e9ddc7]/40">Illustrative portfolio route · not a surveyed fort map</p>
+      </div>
+      <div className="mt-4 flex items-center justify-between text-[10px] uppercase tracking-[.13em]"><span>Discoveries</span><span className="text-[#e87522]">{visited.length} / 7</span></div>
+      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-gradient-to-r from-[#c7a15b] to-[#e87522] transition-all" style={{ width: (visited.length / 7 * 100) + "%" }} /></div>
+      <p className="mt-3 text-xs leading-5 text-[#e9ddc7]/65">{visited.length >= 7 ? "All world landmarks discovered. The next horizon is yours to define." : "Ride close to a landmark to record it as discovered. Press E when the interaction prompt appears."}</p>
+    </aside>}
+    {helpOpen && <aside aria-label="Keyboard and controller controls" className="pointer-events-auto absolute right-4 top-16 z-50 w-[min(22rem,calc(100vw-2rem))] rounded-2xl border border-[#d6a46a]/35 bg-[#101915]/95 p-5 text-[#e9ddc7] shadow-2xl backdrop-blur-2xl md:right-5 md:top-28">
+      <div className="flex items-start justify-between"><div><p className="text-[9px] uppercase tracking-[.22em] text-[#d6a46a]">Field guide</p><h2 className="mt-1 font-display text-xl text-[#f4f0e8]">How to ride</h2></div><button type="button" aria-label="Close controls" onClick={() => setHelpOpen(false)} className="rounded-full border border-white/15 px-3 py-1 text-xs hover:border-[#e87522]">×</button></div>
+      <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-[10px]">
+        {[["W / ↑","Ride forward"],["S / ↓","Reverse"],["A / D","Steer"],["SHIFT","Gallop"],["SPACE","Brake"],["E","Explore nearby"],["R","Reset to trail"],["M","World map"],["?","This guide"],["Mouse drag","Orbit camera"],["Scroll","Camera zoom"],["Gamepad","Left stick ride"]].map(([key, action]) => <div key={key} className="flex flex-col gap-1"><span className="font-bold tracking-wider text-[#e87522]">{key}</span><span className="text-[#e9ddc7]/65">{action}</span></div>)}
+      </div>
+      <p className="mt-4 border-t border-white/10 pt-3 text-[9px] leading-4 text-[#e9ddc7]/45">On touchscreens, use the on-screen joystick, Gallop and Stop controls. Drag the upper-right area to orbit the camera.</p>
+    </aside>}
+
     <button
       type="button"
       aria-label={`Graphics quality: ${qualityMode === "auto" ? `Auto, currently ${profile}` : qualityMode}. Change graphics quality`}
