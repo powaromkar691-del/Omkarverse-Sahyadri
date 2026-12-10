@@ -5,7 +5,6 @@ import { CapsuleCollider, CylinderCollider, CuboidCollider, Physics, RigidBody, 
 import { Environment, Float, Sparkles, Text, useTexture } from "@react-three/drei";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import * as THREE from "three";
-import { SahyadriForestFauna } from "./SahyadriExpansion";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
@@ -3726,7 +3725,7 @@ export default function Experience() {
         </header>
         <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-y-auto p-3 md:grid-cols-[minmax(0,1fr)_300px] md:overflow-hidden md:p-5">
           <section className="flex min-h-[390px] flex-col rounded-xl border border-[#9c8058]/50 bg-[#d9e4e8]/[.13] p-3 text-[#eef5f7] shadow-inner backdrop-blur-xl md:min-h-0 md:p-5">
-            <div className="mb-3 flex items-center justify-between gap-3"><span className="text-[9px] font-semibold uppercase tracking-[.2em] text-[#d8e8ee]">Sahyadri · Regional topographic atlas</span><span className="text-[9px] text-white/65">10,000 m × 10,000 m · North ↑</span></div>
+            <div className="mb-3 flex items-center justify-between gap-3"><span className="text-[9px] font-semibold uppercase tracking-[.2em] text-[#d8e8ee]">Raigad · Fort plateau plan</span><span className="text-[9px] text-white/65">Illustrative site layout · North ↑</span></div>
             <div className="relative min-h-0 flex-1 overflow-hidden rounded-lg border border-white/25 bg-[#7f9aa2]/[.24] shadow-[inset_0_0_45px_rgba(210,230,238,.12)]">
               <div className="absolute inset-0 opacity-35" style={{ backgroundImage: "radial-gradient(#d9e9ed 0.7px,transparent 0.7px)", backgroundSize: "8px 8px" }} />
               <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
@@ -3772,12 +3771,12 @@ export default function Experience() {
                 <text x="90.8" y="22" fill="#eef5f7" fontSize="3">N</text>
                 <path d="M5 92H25 M5 90V94 M25 90V94" stroke="#eef5f7" strokeWidth=".6"/><text x="5" y="97" fill="#eef5f7" fontSize="2.5">ILLUSTRATIVE SITE PLAN</text>
               </svg>
-              <div className="absolute left-[45%] top-[5%] rounded-sm border border-[#806746]/50 bg-[#d8c49b]/90 px-2 py-1 text-[7px] font-bold uppercase tracking-[.12em] text-[#6e5838]">Citadel</div>
+              <div className="absolute left-[45%] top-[5%] rounded-sm border border-[#806746]/50 bg-[#d8c49b]/90 px-2 py-1 text-[7px] font-bold uppercase tracking-[.12em] text-[#6e5838]">Royal precinct</div>
               {MAP_DESTINATIONS.map((point, index) => <button key={point.id} type="button" title={"Teleport to " + point.label} aria-label={"Teleport to " + point.label} onClick={() => handleNavigate({ id: point.id, label: point.label, x: point.worldX, z: point.worldZ })} className="group absolute z-10 -translate-x-1/2 -translate-y-1/2 outline-none" style={{ left: point.x + "%", top: point.y + "%" }}>
                 <span className={"mx-auto grid h-7 w-7 place-items-center rounded-full border-2 text-[9px] font-bold shadow-md transition duration-200 group-hover:scale-125 md:h-9 md:w-9 " + (autoTarget?.id === point.id ? "border-white bg-[#3c6573] text-white ring-2 ring-white/30" : visited.includes(point.id) ? "border-white/70 bg-[#678a91] text-white" : "border-white/60 bg-[#e6eef0]/90 text-[#263e48] group-hover:bg-[#91b7c0] group-hover:text-[#17303a]")}>{String(index + 1).padStart(2,"0")}</span>
                 <span className="mt-1 block whitespace-nowrap rounded-sm border border-white/35 bg-[#243b46]/80 px-1.5 py-1 text-[7px] font-semibold text-white shadow-sm md:text-[8px]">{point.label}</span>
               </button>)}
-              <div className="absolute bottom-2 left-2 rounded-sm border border-white/25 bg-[#243b46]/70 px-2 py-1 text-[7px] uppercase tracking-[.13em] text-white">OMKARVERSE · Field map</div>
+              <div className="absolute bottom-2 left-2 rounded-sm border border-white/25 bg-[#243b46]/70 px-2 py-1 text-[7px] uppercase tracking-[.13em] text-white">OMKARVERSE · Raigad visitor map</div>
               <div className="absolute bottom-2 right-2 rounded-sm border border-[#806746]/40 bg-[#eadbb8]/90 px-2 py-1 text-[7px] uppercase tracking-[.13em] text-[#755b36]">Scale · Illustrative</div>
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[8px] text-[#755b36]"><span>● Undiscovered</span><span className="text-[#8a6035]">● Discovered</span><span className="text-[#b64b22]">● Current destination</span><span className="ml-auto uppercase tracking-[.14em]">Select a marker to teleport</span></div>
