@@ -2183,7 +2183,7 @@ function RampartWalls() {
 
 function BastionRampartReturns() {
   const tones = ["#806b52", "#927858", "#78634d", "#9a8060", "#887253"];
-  return <group>
+  return <PBRStoneSurface><group>
     {[-1, 1].map((side) => <group key={side} position={[side * RAMPART_CORRIDOR.returnWallOffset, -1.16, MAHA_DARWAJA_APPROACH.returnWallZ]}>
       {/* A short battered return overlaps both the tower flank and first curtain-wall bay. */}
       <mesh position={[0, .82, 0]} castShadow receiveShadow>
@@ -2208,7 +2208,7 @@ function BastionRampartReturns() {
         <meshStandardMaterial color={index % 2 ? "#927958" : "#a18461"} roughness={.98} />
       </mesh>)}
     </group>)}
-  </group>;
+  </group></PBRStoneSurface>;
 }
 
 
