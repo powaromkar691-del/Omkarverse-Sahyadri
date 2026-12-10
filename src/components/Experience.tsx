@@ -2364,8 +2364,8 @@ function FlowingRiverMaterial({ tint }: { tint: string }) {
       shader.uniforms.uRiverTime = { value: 0 };
       shader.vertexShader = shader.vertexShader.replace(
         "#include <common>",
-        "#include <common>
-uniform float uRiverTime;"
+        `#include <common>
+uniform float uRiverTime;`
       );
       shader.vertexShader = shader.vertexShader.replace(
         "#include <begin_vertex>",
@@ -2376,8 +2376,8 @@ uniform float uRiverTime;"
       );
       shader.fragmentShader = shader.fragmentShader.replace(
         "#include <common>",
-        "#include <common>
-uniform float uRiverTime;"
+        `#include <common>
+uniform float uRiverTime;`
       );
       shader.fragmentShader = shader.fragmentShader.replace(
         "#include <color_fragment>",
