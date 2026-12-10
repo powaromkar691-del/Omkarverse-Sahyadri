@@ -366,7 +366,7 @@ function Gate({ position }: { position: [number, number, number] }) {
     });
   }, []);
   const archTones = ["#927858", "#a08766", "#806b52", "#9a8060", "#887253", "#a38a69"];
-  return <PBRStoneSurface filterDarkMaterials><group position={position}>
+  return <group position={position}>
     {/* Deep-set gateway and heavy timber doors */}
     <mesh position={[0, 1.34, -.12]}><boxGeometry args={[2.38, 2.55, .18]} /><meshStandardMaterial color="#211c17" roughness={1} /></mesh>
     {[-1, 1].map((side) => <group key={side} position={[side * 1.48, 1.28, .12]}>
@@ -3119,6 +3119,8 @@ function ForestWildlife() {
 function World({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCancelAuto, cameraOrbit, cameraZoom, profile }: { controls: Controls; onNear: (slug: string | null) => void; onZone: (zone: SoundZone) => void; onCollect: (id: string) => void; autoTarget: NavigationTarget | null; onArrive: (id: string) => void; onCancelAuto: () => void; cameraOrbit: { x: number; y: number }; cameraZoom: number; profile: GraphicsProfile }) {
   const horseRef = useRef<THREE.Group>(null);
   const [season, setSeason] = useState<"monsoon" | "winter" | "spring" | "summer">("monsoon");
+  const [gatewayLoaded, setGatewayLoaded] = useState(false);
+  const markGatewayLoaded = useCallback(() => setGatewayLoaded(true), []);
   useEffect(() => {
     const seasons = ["monsoon", "winter", "spring", "summer"] as const;
     let index = 0;
@@ -3153,7 +3155,7 @@ function World({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCa
     <BastionRampartReturns />
     <StoneSteps />
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[MAHA_DARWAJA_APPROACH.gatePosition[0], -1.17, MAHA_DARWAJA_APPROACH.gatePosition[2]]}><planeGeometry args={[4.8, 45]} /><meshStandardMaterial color="#8b7458" roughness={1} /></mesh>
-    <AssetModel assetId="raigad-gateway"><group scale={2.8}><Gate position={MAHA_DARWAJA_APPROACH.gatePosition} /></group></AssetModel>
+    <PBRStoneSurface key={gatewayLoaded ? "gateway-model" : "gateway-fallback"} filterDarkMaterials><AssetModel assetId="raigad-gateway" position={MAHA_DARWAJA_APPROACH.gatePosition} scale={2.8} onLoaded={markGatewayLoaded}><Gate position={[0, 0, 0]} /></AssetModel></PBRStoneSurface>
     <Flag position={[-3.55, 23.5, MAHA_DARWAJA_APPROACH.bastionCenterZ]} scale={1.72} />
     <group scale={2.35}><RaigadCitadel /></group>
     {APPROACH_TREES.map((tree) => <SahyadriTree key={tree.x + ":" + tree.z} position={[tree.x, terrainHeight(tree.x, tree.z), tree.z]} scale={tree.scale} />)}
