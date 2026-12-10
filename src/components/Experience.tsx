@@ -1021,7 +1021,10 @@ function Horse({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCa
   useEffect(() => {
     const reset = () => {
       if (!root.current) return;
-      const { x, z, heading: safeHeading } = lastSafe.current;
+      const detail = (event as CustomEvent<{ x?: number; z?: number; heading?: number }>).detail;
+      const x = Number.isFinite(detail?.x) ? THREE.MathUtils.clamp(detail!.x!, -67, 67) : lastSafe.current.x;
+      const z = Number.isFinite(detail?.z) ? THREE.MathUtils.clamp(detail!.z!, -67, 67) : lastSafe.current.z;
+      const safeHeading = Number.isFinite(detail?.heading) ? detail!.heading! : lastSafe.current.heading;
       const y = terrainHeight(x, z) + .18;
       root.current.position.set(x, y, z);
       root.current.rotation.set(0, 0, 0);
@@ -1032,7 +1035,11 @@ function Horse({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCa
       grounded.current = false;
     };
     window.addEventListener("horse-reset", reset);
-    return () => window.removeEventListener("horse-reset", reset);
+    window.addEventListener("horse-teleport", reset as EventListener);
+    return () => {
+      window.removeEventListener("horse-reset", reset);
+      window.removeEventListener("horse-teleport", reset as EventListener);
+    };
   }, [root]);
   const gaitPhase = useRef(0);
   useFrame((state, delta) => {
@@ -1106,8 +1113,8 @@ function Horse({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCa
     // through real static colliders and returns a wall-sliding translation.
     // The playable route spans the entrance, village, ridge markers and final lookout.
     // Keep the controller inside the expanded terrain rather than trapping it at the gate.
-    const boundedX = THREE.MathUtils.clamp(nextX, -22, 22);
-    const boundedZ = THREE.MathUtils.clamp(nextZ, -43, 58);
+    const boundedX = THREE.MathUtils.clamp(nextX, -68, 68);
+    const boundedZ = THREE.MathUtils.clamp(nextZ, -68, 68);
     const desiredX = boundedX - previousX;
     const desiredZ = boundedZ - previousZ;
     let resolvedX = boundedX;
@@ -1747,7 +1754,7 @@ function FollowCamera({ target, galloping, orbit, zoom }: { target: React.RefObj
 
 function Terrain() {
   const geometry = useMemo(() => {
-    const geo = new THREE.PlaneGeometry(140, 140, 144, 144);
+    const geo = new THREE.PlaneGeometry(140, 140, 220, 220);
     geo.rotateX(-Math.PI / 2);
     const positions = geo.attributes.position as THREE.BufferAttribute;
     const colors = new Float32Array(positions.count * 3);
@@ -2667,18 +2674,20 @@ function WadaPhysicsBoundary() {
 }
 
 type NavigationTarget = { id: string; label: string; x: number; z: number };
+// 140 scene units represent a 5 km x 5 km region (1 unit ~= 35.7 m).
+// Destination coordinates are distributed across the regional world, not only the fort courtyard.
 const MAP_DESTINATIONS = [
-  { id: "maha-darwaja", label: "Maha Darwaja", x: 16, y: 66, worldX: 0, worldZ: -4.2 },
-  { id: "proxyai", label: "ProxyAI", x: 39, y: 56, worldX: 0, worldZ: -13.8 },
-  { id: "smart-village-management", label: "Digital Gram", x: 48, y: 43, worldX: -3.4, worldZ: -30 },
-  { id: "interview-coach", label: "Interview Coach", x: 61, y: 44, worldX: 3.4, worldZ: -30 },
-  { id: "culture", label: "Cultural Village", x: 76, y: 63, worldX: 10, worldZ: -33 },
-  { id: "journey", label: "Journey Ridge", x: 67, y: 28, worldX: 0, worldZ: 22 },
-  { id: "final-horizon", label: "Final Horizon", x: 82, y: 18, worldX: 0, worldZ: 49 }
+  { id: "maha-darwaja", label: "Maha Darwaja", x: 50, y: 49, worldX: 0, worldZ: -31 },
+  { id: "proxyai", label: "ProxyAI Citadel", x: 52, y: 42, worldX: 4, worldZ: -24 },
+  { id: "smart-village-management", label: "Digital Gram", x: 67, y: 67, worldX: 27, worldZ: 25 },
+  { id: "interview-coach", label: "Interview Coach", x: 78, y: 40, worldX: 39, worldZ: -14 },
+  { id: "culture", label: "Cultural Village", x: 30, y: 73, worldX: -28, worldZ: 32 },
+  { id: "journey", label: "Forest Sanctuary", x: 20, y: 43, worldX: -42, worldZ: -8 },
+  { id: "final-horizon", label: "River Confluence", x: 50, y: 14, worldX: 2, worldZ: 55 }
 ] as const;
 
 function findRidingPath(startX: number, startZ: number, endX: number, endZ: number): Array<{ x: number; z: number }> {
-  const step = 1.0, minX = -21, minZ = -42, width = 43, height = 100;
+  const step = 2.0, minX = -68, minZ = -68, width = 69, height = 69;
   const toCell = (x: number, z: number) => ({
     x: THREE.MathUtils.clamp(Math.round((x - minX) / step), 0, width - 1),
     z: THREE.MathUtils.clamp(Math.round((z - minZ) / step), 0, height - 1)
@@ -2827,6 +2836,107 @@ function RaigadCitadel() {
   </group>;
 }
 
+
+function RegionalLandscape() {
+  const forestTrees = useMemo(() => Array.from({ length: 260 }, (_, i) => {
+    const x = Math.sin(i * 127.1) * 61;
+    const z = Math.cos(i * 311.7) * 61;
+    const nearFort = Math.hypot(x, z + 30) < 20;
+    const nearRiver = Math.abs(x - Math.sin(z * .055) * 19) < 7;
+    return { x, z, scale: .65 + ((i * 17) % 11) / 14, visible: !nearFort && !nearRiver };
+  }).filter((tree) => tree.visible), []);
+  const grass = useMemo(() => Array.from({ length: 1700 }, (_, i) => ({
+    x: Math.sin(i * 78.233) * 66,
+    z: Math.cos(i * 19.193) * 66,
+    h: .12 + ((i * 13) % 10) * .025,
+    yaw: (i * 2.399) % (Math.PI * 2),
+    tint: i % 5
+  })), []);
+  const grassRef = useRef<THREE.InstancedMesh>(null);
+  useEffect(() => {
+    const mesh = grassRef.current;
+    if (!mesh) return;
+    const dummy = new THREE.Object3D();
+    const colors = ["#b2a17c", "#9caa83", "#c0b18c", "#7f927b", "#d0bd91"];
+    grass.forEach((g, i) => {
+      dummy.position.set(g.x, terrainHeight(g.x, g.z) + g.h * .42, g.z);
+      dummy.rotation.set(0, g.yaw, .08 * Math.sin(i));
+      dummy.scale.set(.055, g.h, .055);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+      mesh.setColorAt(i, new THREE.Color(colors[g.tint]));
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  }, [grass]);
+  const river = useMemo(() => {
+    const points = Array.from({ length: 38 }, (_, i) => {
+      const z = -68 + i * 3.65;
+      const x = Math.sin(z * .055) * 19 + 13;
+      return new THREE.Vector3(x, terrainHeight(x, z) + .055, z);
+    });
+    return new THREE.CatmullRomCurve3(points);
+  }, []);
+  const tributary = useMemo(() => new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-64, terrainHeight(-64, 38) + .06, 38),
+    new THREE.Vector3(-43, terrainHeight(-43, 22) + .06, 22),
+    new THREE.Vector3(-25, terrainHeight(-25, 13) + .06, 13),
+    new THREE.Vector3(-7, terrainHeight(-7, 8) + .06, 8),
+    new THREE.Vector3(4, terrainHeight(4, 2) + .06, 2)
+  ]), []);
+  const wells = useMemo(() => [
+    { x: -29, z: 34 }, { x: 31, z: 24 }, { x: 45, z: -36 },
+    { x: -49, z: -23 }, { x: 8, z: 48 }, { x: -14, z: -51 }
+  ], []);
+  return <group>
+    <group>
+      {forestTrees.map((tree, i) => <SahyadriTree key={"regional-tree-"+i} position={[tree.x, terrainHeight(tree.x, tree.z), tree.z]} scale={tree.scale} />)}
+    </group>
+    <instancedMesh ref={grassRef} args={[undefined, undefined, grass.length]} frustumCulled={false}>
+      <coneGeometry args={[.42, 1, 4]} />
+      <meshStandardMaterial roughness={1} vertexColors />
+    </instancedMesh>
+    {[river, tributary].map((curve, i) => <mesh key={"river-"+i} geometry={new THREE.TubeGeometry(curve, 180, i === 0 ? .52 : .34, 8, false)} receiveShadow>
+      <meshStandardMaterial color={i === 0 ? "#5c9ba8" : "#78aeb5"} roughness={.22} metalness={.08} transparent opacity={.9} />
+    </mesh>)}
+    {wells.map((well, i) => <group key={"well-"+i} position={[well.x, terrainHeight(well.x, well.z), well.z]}>
+      <mesh position={[0,.38,0]} castShadow><cylinderGeometry args={[.72,.82,.72,12,1,true]} /><meshStandardMaterial color="#8a7860" roughness={.95} side={THREE.DoubleSide}/></mesh>
+      <mesh position={[0,.72,0]}><torusGeometry args={[.73,.12,6,16]}/><meshStandardMaterial color="#b6a184" roughness={.9}/></mesh>
+      <mesh position={[0,.22,0]}><cylinderGeometry args={[.55,.55,.035,16]}/><meshStandardMaterial color="#367b8a" roughness={.2} metalness={.12}/></mesh>
+      <mesh position={[0,1.25,0]}><boxGeometry args={[1.75,.13,.13]}/><meshStandardMaterial color="#5b4938" roughness={.95}/></mesh>
+      <mesh position={[0,1.03,0]}><cylinderGeometry args={[.035,.035,.52,8]}/><meshStandardMaterial color="#5b4938"/></mesh>
+    </group>)}
+  </group>;
+}
+
+function ForestWildlife() {
+  const animals = useMemo(() => Array.from({ length: 16 }, (_, i) => ({
+    id: i, x: Math.sin(i * 41.7) * 54, z: Math.cos(i * 17.3) * 54,
+    phase: i * 1.71, speed: .12 + (i % 4) * .035, species: i % 3
+  })), []);
+  const refs = useRef<Array<THREE.Group | null>>([]);
+  useFrame(({ clock }) => {
+    animals.forEach((animal, i) => {
+      const group = refs.current[i];
+      if (!group) return;
+      const t = clock.elapsedTime * animal.speed + animal.phase;
+      const wandering = Math.sin(t * .31) * 4.2;
+      const grazing = Math.sin(t * 1.7) * .08;
+      group.position.set(animal.x + wandering, terrainHeight(animal.x + wandering, animal.z + Math.cos(t * .24) * 3.2), animal.z + Math.cos(t * .24) * 3.2);
+      group.rotation.y = Math.atan2(Math.cos(t * .31), -Math.sin(t * .24));
+      group.rotation.z = grazing;
+    });
+  });
+  return <group>
+    {animals.map((animal, i) => <group key={animal.id} ref={(node) => { refs.current[i] = node; }}>
+      <mesh position={[0,.72,0]} castShadow><capsuleGeometry args={[animal.species === 1 ? .27 : .34,.78,4,8]}/><meshStandardMaterial color={animal.species === 1 ? "#76634c" : animal.species === 2 ? "#9b8b70" : "#9c7955"} roughness={.96}/></mesh>
+      <mesh position={[.05,1.22,.28]} rotation={[.25,0,0]} castShadow><sphereGeometry args={[.22,10,8]}/><meshStandardMaterial color="#8e765c" roughness={.95}/></mesh>
+      {[-.2,.2].map((x) => <mesh key={x} position={[x,.3,.02]}><cylinderGeometry args={[.055,.07,.55,6]}/><meshStandardMaterial color="#5a4637"/></mesh>)}
+      {animal.species === 0 && [-1,1].map((side) => <mesh key={side} position={[side*.16,1.55,.24]} rotation={[0,0,side*.25]}><cylinderGeometry args={[.025,.045,.48,5]}/><meshStandardMaterial color="#d4c5a7"/></mesh>)}
+    </group>)}
+  </group>;
+}
+
 function World({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCancelAuto, cameraOrbit, cameraZoom, profile }: { controls: Controls; onNear: (slug: string | null) => void; onZone: (zone: SoundZone) => void; onCollect: (id: string) => void; autoTarget: NavigationTarget | null; onArrive: (id: string) => void; onCancelAuto: () => void; cameraOrbit: { x: number; y: number }; cameraZoom: number; profile: GraphicsProfile }) {
   const horseRef = useRef<THREE.Group>(null);
   const [season, setSeason] = useState<"monsoon" | "winter" | "spring" | "summer">("monsoon");
@@ -2848,6 +2958,8 @@ function World({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCa
     </RigidBody>
     <GroundCover />
     <ForestUnderstory />
+    <RegionalLandscape />
+    <ForestWildlife />
     <MountainBackdrop />
     <MountainVegetation />
     <RockOutcrops />
@@ -2983,7 +3095,7 @@ function VillageSoundscape({ zone }: { zone: SoundZone }) {
     mountain: "Highlands"
   };
 
-  return <div className="pointer-events-auto absolute right-4 top-4 z-40 flex items-center gap-2 rounded-full border border-[#e9ddc7]/20 bg-[#101915]/80 px-3 py-2 text-[#e9ddc7] shadow-xl backdrop-blur-xl md:right-5 md:top-16">
+  return <div className="pointer-events-auto absolute right-4 top-4 z-40 flex items-center gap-2 rounded-full border border-[#e9ddc7]/20 bg-[#dce8ed]/[.12] backdrop-blur-2xl px-3 py-2 text-[#eef5f7] shadow-xl backdrop-blur-xl md:right-5 md:top-16">
     <span aria-live="polite" className="hidden text-[8px] uppercase tracking-wider text-[#e9ddc7]/55 sm:inline">{labels[zone]}</span>
     <button type="button" aria-pressed={enabled} onClick={() => { if (enabled) void stop(); else void start(); }} className="text-[9px] uppercase tracking-[.14em] transition hover:text-[#e87522]">
       {enabled ? "Sound · On" : "Sound · Off"}
@@ -3034,10 +3146,12 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
   useEffect(() => {
     if (!transitionTarget) return;
     const timer = window.setTimeout(() => {
-      setAutoTarget(transitionTarget);
-      setDiscoveryToast("Riding to " + transitionTarget.label);
+      setAutoTarget(null);
+      window.dispatchEvent(new CustomEvent("horse-teleport", { detail: { x: transitionTarget.x, z: transitionTarget.z, heading: 0 } }));
+      setVisited((current) => current.includes(transitionTarget.id) ? current : [...current, transitionTarget.id]);
+      setDiscoveryToast("Arrived at " + transitionTarget.label);
       setTransitionTarget(null);
-    }, 1050);
+    }, 780);
     return () => window.clearTimeout(timer);
   }, [transitionTarget]);
   const handleArrive = useCallback((id: string) => {
@@ -3229,12 +3343,12 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
       onLostPointerCapture={() => { cameraPointer.current = null; }}
       onWheel={(event) => setCameraZoom((value) => THREE.MathUtils.clamp(value + Math.sign(event.deltaY) * .045, .72, 1.55))}
     />
-    {(trialStartedAt !== null || trialComplete || trialElapsed > 0) && <div className="pointer-events-none absolute left-1/2 top-16 z-30 -translate-x-1/2 rounded-full border border-[#d6a46a]/35 bg-[#101915]/80 px-4 py-2 text-center text-[9px] uppercase tracking-[.15em] text-[#e9ddc7] shadow-xl backdrop-blur-xl">
+    {(trialStartedAt !== null || trialComplete || trialElapsed > 0) && <div className="pointer-events-none absolute left-1/2 top-16 z-30 -translate-x-1/2 rounded-full border border-white/25 bg-[#101915]/80 px-4 py-2 text-center text-[9px] uppercase tracking-[.15em] text-[#e9ddc7] shadow-xl backdrop-blur-xl">
       <span className="text-[#d6a46a]">{trialComplete ? "Horizon reached" : trialStartedAt !== null ? "Horizon time trial" : "Trial paused"}</span>
       <span className="mx-2 text-[#e87522]">{trialClock}</span>
       <span className="text-[#e9ddc7]/45">T {trialStartedAt !== null ? "stop" : "restart"}</span>
     </div>}
-    {discoveryToast && <div role="status" aria-live="polite" className="pointer-events-none absolute left-1/2 top-1/2 z-50 -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-[#d6a46a]/50 bg-[#101915]/90 px-6 py-4 text-center text-[#f4f0e8] shadow-2xl backdrop-blur-xl">
+    {discoveryToast && <div role="status" aria-live="polite" className="pointer-events-none absolute left-1/2 top-1/2 z-50 -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-white/35 bg-[#dce8ed]/[.16] backdrop-blur-2xl px-6 py-4 text-center text-[#f4f0e8] shadow-2xl backdrop-blur-xl">
       <span className="block text-[8px] uppercase tracking-[.25em] text-[#d6a46a]">Landmark discovered</span>
       <span className="mt-1 block font-display text-xl">{discoveryToast}</span>
       <span className="mt-1 block text-[9px] uppercase tracking-[.16em] text-[#e9ddc7]/50">{visited.length} of 7 discoveries</span>
@@ -3243,17 +3357,17 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
       <button type="button" onClick={() => { setMapOpen((open) => !open); setHelpOpen(false); }} aria-expanded={mapOpen} className="rounded-full border border-[#e9ddc7]/25 bg-[#101915]/80 px-4 py-2 text-[9px] uppercase tracking-[.14em] text-[#e9ddc7] backdrop-blur-xl transition hover:border-[#e87522]/70">Map · M</button>
       <button type="button" onClick={() => { setHelpOpen((open) => !open); setMapOpen(false); }} aria-expanded={helpOpen} className="rounded-full border border-[#e9ddc7]/25 bg-[#101915]/80 px-4 py-2 text-[9px] uppercase tracking-[.14em] text-[#e9ddc7] backdrop-blur-xl transition hover:border-[#e87522]/70">Controls · ?</button>
     </div>
-    {mapOpen && <div className="pointer-events-auto fixed inset-2 z-[100] flex items-center justify-center bg-[#080e0b]/75 p-2 backdrop-blur-md md:inset-4 md:p-4">
-      <aside aria-label="World map and exploration progress" className="flex h-full max-h-[940px] w-full max-w-[1500px] flex-col overflow-hidden rounded-2xl border border-[#d6a46a]/35 bg-[#101915]/[.98] text-[#e9ddc7] shadow-[0_30px_100px_rgba(0,0,0,.65)] animate-[mapEnter_.35s_ease-out]">
+    {mapOpen && <div className="pointer-events-auto fixed inset-2 z-[100] flex items-center justify-center bg-[#101a25]/45 p-2 backdrop-blur-2xl md:inset-4 md:p-4">
+      <aside aria-label="World map and exploration progress" className="flex h-full max-h-[940px] w-full max-w-[1500px] flex-col overflow-hidden rounded-2xl border border-white/25 bg-[#dce8ed]/[.13] text-[#eef5f7] shadow-[0_30px_100px_rgba(0,0,0,.48)] backdrop-blur-2xl animate-[mapEnter_.35s_ease-out]">
         <header className="flex shrink-0 items-center justify-between gap-4 border-b border-white/10 px-5 py-4 md:px-7">
-          <div><p className="text-[9px] uppercase tracking-[.28em] text-[#d6a46a]">OMKARVERSE · SAHYADRI</p><h2 className="mt-1 font-display text-xl text-[#f4f0e8] md:text-2xl">World navigation</h2><p className="mt-1 text-[10px] text-[#e9ddc7]/50">Choose a landmark. The journey camera and horse transition to that destination.</p></div>
+          <div><p className="text-[9px] uppercase tracking-[.28em] text-[#d6a46a]">OMKARVERSE · SAHYADRI</p><h2 className="mt-1 font-display text-xl text-[#f4f0e8] md:text-2xl">5 × 5 km regional atlas</h2><p className="mt-1 text-[10px] text-white/65">Select a zone to teleport instantly. One scene unit represents approximately 35.7 metres.</p></div>
           <button type="button" aria-label="Close map" onClick={() => setMapOpen(false)} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/15 text-xl transition hover:border-[#e87522] hover:bg-white/5">×</button>
         </header>
         <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-y-auto p-3 md:grid-cols-[minmax(0,1fr)_300px] md:overflow-hidden md:p-5">
-          <section className="flex min-h-[390px] flex-col rounded-xl border border-[#9c8058]/50 bg-[#d8c49b] p-3 text-[#433522] shadow-inner md:min-h-0 md:p-5">
-            <div className="mb-3 flex items-center justify-between gap-3"><span className="text-[9px] font-semibold uppercase tracking-[.2em] text-[#755b36]">Raigad · Fort survey</span><span className="text-[9px] text-[#755b36]/75">North ↑ · Illustrated plan</span></div>
-            <div className="relative min-h-0 flex-1 overflow-hidden rounded-lg border border-[#806746]/50 bg-[#d9c79f] shadow-[inset_0_0_45px_rgba(88,64,35,.16)]">
-              <div className="absolute inset-0 opacity-35" style={{ backgroundImage: "radial-gradient(#7e6747 0.7px,transparent 0.7px)", backgroundSize: "8px 8px" }} />
+          <section className="flex min-h-[390px] flex-col rounded-xl border border-[#9c8058]/50 bg-[#d9e4e8]/[.13] p-3 text-[#eef5f7] shadow-inner backdrop-blur-xl md:min-h-0 md:p-5">
+            <div className="mb-3 flex items-center justify-between gap-3"><span className="text-[9px] font-semibold uppercase tracking-[.2em] text-[#d8e8ee]">Sahyadri · Regional topographic atlas</span><span className="text-[9px] text-white/65">5,000 m × 5,000 m · North ↑</span></div>
+            <div className="relative min-h-0 flex-1 overflow-hidden rounded-lg border border-white/25 bg-[#7f9aa2]/[.24] shadow-[inset_0_0_45px_rgba(210,230,238,.12)]">
+              <div className="absolute inset-0 opacity-35" style={{ backgroundImage: "radial-gradient(#d9e9ed 0.7px,transparent 0.7px)", backgroundSize: "8px 8px" }} />
               <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
                 <defs>
                   <clipPath id="raigadPlateau"><path d="M7 68 L13 59 L11 48 L17 42 L20 31 L31 27 L38 19 L50 17 L58 22 L70 17 L80 24 L91 33 L86 43 L92 53 L84 62 L87 72 L77 79 L65 75 L55 84 L43 80 L32 87 L21 81 L12 78 Z"/></clipPath>
@@ -3320,7 +3434,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
         <div className="absolute inset-0 grid grid-cols-9 grid-rows-9">
           {Array.from({ length: 81 }, (_, index) => <span key={index} className="voxel-transition-cell" style={{ animationDelay: ((index * 17) % 29) * 12 + "ms" }} />)}
         </div>
-        <div className="relative z-10 flex flex-col items-center border border-[#d6a46a]/25 bg-[#101915]/75 px-10 py-8 text-center backdrop-blur-sm">
+        <div className="relative z-10 flex flex-col items-center border border-[#d6a46a]/25 bg-[#dce8ed]/[.12] backdrop-blur-xl px-10 py-8 text-center backdrop-blur-sm">
           <p className="text-[9px] uppercase tracking-[.42em] text-[#d6a46a]">OMKARVERSE · SAHYADRI</p>
           <h2 className="mt-4 font-display text-3xl text-[#f4f0e8] md:text-5xl">{transitionTarget.label}</h2>
           <p className="mt-3 text-[9px] uppercase tracking-[.24em] text-[#e9ddc7]/55">Rebuilding the path · Loading region</p>
@@ -3364,7 +3478,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
       onLostPointerCapture={() => { cameraPointer.current = null; }}
     />
     {gamepadConnected && <div className="pointer-events-none absolute left-1/2 top-16 z-30 -translate-x-1/2 rounded-full border border-[#c7a15b]/40 bg-[#101915]/75 px-4 py-2 text-center text-[9px] uppercase tracking-[.12em] text-[#e9ddc7]/80 backdrop-blur-xl">Controller connected · Left stick ride · Right stick camera · A explore · LB jump · X gallop · B stop · Y reset · Start trial</div>}
-    <div className="pointer-events-none absolute bottom-7 left-1/2 hidden -translate-x-1/2 items-center gap-5 rounded-full border border-[#e9ddc7]/20 bg-[#101915]/65 px-6 py-3 text-[9px] uppercase tracking-[.16em] text-[#e9ddc7]/75 backdrop-blur-xl md:flex">
+    <div className="pointer-events-none absolute bottom-7 left-1/2 hidden -translate-x-1/2 items-center gap-5 rounded-full border border-[#e9ddc7]/20 bg-[#dce8ed]/[.12] backdrop-blur-xl px-6 py-3 text-[9px] uppercase tracking-[.16em] text-[#e9ddc7]/75 backdrop-blur-xl md:flex">
       <span><b className="text-[#e87522]">W A S D</b> Ride</span><span><b className="text-[#e87522]">SHIFT</b> Gallop</span><span><b className="text-[#e87522]">SPACE</b> Stop</span><span><b className="text-[#e87522]">J</b> Jump</span><span><b className="text-[#e87522]">R</b> Reset</span><span><b className="text-[#e87522]">E</b> Interact</span><span><b className="text-[#e87522]">T</b> Time trial</span>
     </div>
     <div className="pointer-events-none absolute left-1/2 top-4 z-30 flex -translate-x-1/2 items-center gap-2 md:hidden">
