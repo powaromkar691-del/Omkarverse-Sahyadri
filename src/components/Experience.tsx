@@ -2597,7 +2597,8 @@ function PBRStoneSurface({ children, filterDarkMaterials = false }: { children: 
       const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
       materials.forEach((material) => {
         if (!(material instanceof THREE.MeshStandardMaterial)) return;
-        if (filterDarkMaterials && material.color.getHSL({ h: 0, s: 0, l: 0 }).l < .29) return;
+        const nonStonePart = /wood|timber|iron|brass|shadow|door/i.test(mesh.name);
+        if (filterDarkMaterials && (nonStonePart || material.color.getHSL({ h: 0, s: 0, l: 0 }).l < .29)) return;
         material.map = albedo;
         material.normalMap = normal;
         material.roughnessMap = roughness;
