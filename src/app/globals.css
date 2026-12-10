@@ -49,3 +49,22 @@ button { font: inherit; cursor: pointer; }
 @media (max-width:900px) { .identity-grid { grid-template-columns:1fr; } .identity-destinations { max-width:760px; } }
 @media (max-width:560px) { .identity-destinations { grid-template-columns:1fr; } .identity-destination { min-height:160px; } .identity-foot { flex-direction:column; margin-top:2.5rem; } }
 @media (prefers-reduced-motion:reduce) { .identity-destination { transition:none; } .identity-destination:hover { transform:none; } }
+
+/* Original voxel-chunk transition: blocks assemble, then dissolve to reveal the next region. */
+.voxel-transition-cell {
+  display:block;
+  background:linear-gradient(145deg,rgba(117,99,70,.96),rgba(45,61,47,.98));
+  border:1px solid rgba(214,164,106,.12);
+  transform:scale(.02) rotate(8deg);
+  opacity:0;
+  animation:voxelChunkReveal .62s steps(5,end) forwards;
+}
+@keyframes voxelChunkReveal {
+  0% { transform:scale(.02) rotate(8deg); opacity:0; }
+  34% { transform:scale(1) rotate(0); opacity:1; }
+  72% { transform:scale(1) rotate(0); opacity:1; }
+  100% { transform:scale(.02) rotate(-8deg); opacity:0; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .voxel-transition-cell { animation-duration:.01ms; }
+}
