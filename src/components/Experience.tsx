@@ -996,11 +996,15 @@ function SahyadriJourneyTrail() {
 
 function MountedExplorer({ visible }: { visible: boolean }) {
   const mount = useRef<THREE.Group>(null);
+  const shoulderCape = useRef<THREE.Mesh>(null);
+  const sashTail = useRef<THREE.Mesh>(null);
   useFrame(({ clock }, delta) => {
     if (!mount.current || !visible) return;
     const t = clock.elapsedTime;
     mount.current.position.y = Math.sin(t * 4.2) * .012;
     mount.current.rotation.z = Math.sin(t * 2.1) * .008;
+    if (shoulderCape.current) shoulderCape.current.rotation.x = .12 + Math.sin(t * 3.1) * .045;
+    if (sashTail.current) sashTail.current.rotation.z = Math.sin(t * 3.8) * .08;
   });
   return <group ref={mount} visible={visible} position={[0, 0, .02]} scale={.82}>
     {/* Layered Deccan riding coat and seated silhouette */}
@@ -1044,6 +1048,36 @@ function MountedExplorer({ visible }: { visible: boolean }) {
       <mesh position={[-.09, 1.73, -.57]} rotation={[.16, 0, -.12]}><cylinderGeometry args={[.012, .012, .66, 6]} /><meshStandardMaterial color="#3c261b" roughness={.78} /></mesh>
       <mesh position={[.09, 1.73, -.57]} rotation={[.16, 0, .12]}><cylinderGeometry args={[.012, .012, .66, 6]} /><meshStandardMaterial color="#3c261b" roughness={.78} /></mesh>
     </group>
+    {/* Layered riding sash, fitted waist belt and embroidered shoulder mantle */}
+    <mesh position={[0,1.73,-.245]} rotation={[0,0,-.42]} castShadow><boxGeometry args={[.105,.72,.045]}/><meshStandardMaterial color="#b47742" roughness={.82}/></mesh>
+    <mesh position={[0,1.47,-.12]} castShadow><boxGeometry args={[.43,.09,.33]}/><meshStandardMaterial color="#3a2920" roughness={.9}/></mesh>
+    <mesh position={[0,1.47,-.302]}><boxGeometry args={[.13,.12,.025]}/><meshStandardMaterial color="#c6a06a" metalness={.58} roughness={.38}/></mesh>
+    <mesh position={[0,1.47,-.32]}><circleGeometry args={[.035,12]}/><meshStandardMaterial color="#5c3824" roughness={.8}/></mesh>
+    <mesh position={[0,1.93,.13]} rotation={[.18,0,0]} ref={shoulderCape} castShadow><boxGeometry args={[.53,.55,.055]}/><meshStandardMaterial color="#17392f" roughness={.94} side={THREE.DoubleSide}/></mesh>
+    <mesh position={[0,1.71,.28]} rotation={[.18,0,0]} ref={sashTail} castShadow><boxGeometry args={[.2,.42,.045]}/><meshStandardMaterial color="#a44f32" roughness={.9}/></mesh>
+    {[-1,1].map(side=><group key={"rider-shoulder-"+side}>
+      <mesh position={[side*.2,2.02,-.015]} rotation={[0,0,side*.22]} castShadow><sphereGeometry args={[.105,12,10]}/><meshStandardMaterial color="#8d704c" metalness={.24} roughness={.62}/></mesh>
+      <mesh position={[side*.2,2.02,-.085]}><torusGeometry args={[.072,.012,5,14]}/><meshStandardMaterial color="#c4a06a" metalness={.62} roughness={.36}/></mesh>
+      <mesh position={[side*.058,2.24,-.163]}><sphereGeometry args={[.018,8,6]}/><meshStandardMaterial color="#211b17" roughness={.9}/></mesh>
+    </group>)}
+    {/* Wrapped turban bands, facial moustache and a small forehead ornament */}
+    <mesh position={[0,2.37,-.035]} rotation={[.04,0,0]}><torusGeometry args={[.145,.027,6,18]}/><meshStandardMaterial color="#d18a55" roughness={.82}/></mesh>
+    <mesh position={[0,2.39,-.16]}><boxGeometry args={[.075,.045,.025]}/><meshStandardMaterial color="#d0ad70" metalness={.45} roughness={.5}/></mesh>
+    {[-1,1].map(side=><mesh key={"moustache-"+side} position={[side*.043,2.17,-.17]} rotation={[0,0,side*.2]}><capsuleGeometry args={[.018,.07,4,7]}/><meshStandardMaterial color="#30221c" roughness={1}/></mesh>)}
+    <mesh position={[0,2.12,-.178]}><sphereGeometry args={[.018,8,6]}/><meshStandardMaterial color="#704a35" roughness={.95}/></mesh>
+    {/* Saddle tooling, stitched blanket piping and side saddlebags */}
+    <mesh position={[0,1.245,-.02]}><boxGeometry args={[.73,.018,.79]}/><meshStandardMaterial color="#d5b77d" roughness={.78}/></mesh>
+    {[-1,1].map(side=><group key={"saddle-detail-"+side}>
+      <mesh position={[side*.365,1.24,-.02]}><boxGeometry args={[.022,.045,.76]}/><meshStandardMaterial color="#d2b47c" roughness={.8}/></mesh>
+      <mesh position={[side*.39,1.16,.2]} castShadow><boxGeometry args={[.19,.25,.22]}/><meshStandardMaterial color="#633a28" roughness={.9}/></mesh>
+      <mesh position={[side*.39,1.03,.2]}><boxGeometry args={[.2,.025,.23]}/><meshStandardMaterial color="#b58b58" metalness={.45} roughness={.48}/></mesh>
+      <mesh position={[side*.24,1.31,-.31]}><torusGeometry args={[.065,.012,5,16]}/><meshStandardMaterial color="#c8a16a" metalness={.6} roughness={.38}/></mesh>
+    </group>)}
+    {/* Bridle browband and noseband with brass rosettes */}
+    <mesh position={[0,1.98,-.79]}><boxGeometry args={[.39,.055,.045]}/><meshStandardMaterial color="#3a2419" roughness={.8}/></mesh>
+    <mesh position={[0,1.98,-.82]}><boxGeometry args={[.31,.018,.012]}/><meshStandardMaterial color="#c6a064" metalness={.62} roughness={.36}/></mesh>
+    <mesh position={[0,1.57,-.98]}><boxGeometry args={[.29,.045,.045]}/><meshStandardMaterial color="#4b3022" roughness={.82}/></mesh>
+    {[-1,1].map(side=><mesh key={"bridle-rosette-"+side} position={[side*.2,1.73,-.8]}><torusGeometry args={[.052,.012,5,14]}/><meshStandardMaterial color="#c6a064" metalness={.65} roughness={.34}/></mesh>)}
     {/* Scabbard at the rider's left hip */}
     <mesh position={[-.27, 1.57, .13]} rotation={[.18, 0, -.18]} castShadow><cylinderGeometry args={[.035, .045, .7, 8]} /><meshStandardMaterial color="#3b2119" roughness={.72} /></mesh>
     <mesh position={[-.28, 1.94, .13]} rotation={[0, 0, -.18]}><boxGeometry args={[.12, .07, .07]} /><meshStandardMaterial color="#b9935a" metalness={.62} roughness={.34} /></mesh>
@@ -3046,8 +3080,8 @@ function FlowingRiverMaterial({ tint }: { tint: string }) {
       shader.fragmentShader = shader.fragmentShader.replace(
         "#include <color_fragment>",
         `#include <color_fragment>
-          float flowBands = sin(vViewPosition.x * 17.0 + vViewPosition.y * 5.0 - uRiverTime * 3.4);
-          float fineGlints = smoothstep(0.91, 0.99, sin(vViewPosition.x * 31.0 - vViewPosition.y * 13.0 - uRiverTime * 4.8));
+          float flowBands = sin(gl_FragCoord.x * 0.035 + gl_FragCoord.y * 0.012 - uRiverTime * 3.4);
+          float fineGlints = smoothstep(0.91, 0.99, sin(gl_FragCoord.x * 0.071 - gl_FragCoord.y * 0.023 - uRiverTime * 4.8));
           diffuseColor.rgb += vec3(0.045, 0.105, 0.12) * max(0.0, flowBands) * 0.22;
           diffuseColor.rgb += vec3(0.32, 0.42, 0.39) * fineGlints * 0.16;`
       );
