@@ -1049,8 +1049,10 @@ function Horse({ controls, onNear, onZone, root }: { controls: Controls; onNear:
     const nextZ = previousZ - Math.cos(heading.current) * speed.current * dt;
     // Rapier's kinematic character controller sweeps the horse capsule
     // through real static colliders and returns a wall-sliding translation.
-    const boundedX = THREE.MathUtils.clamp(nextX, -13, 13);
-    const boundedZ = THREE.MathUtils.clamp(nextZ, -30, 8);
+    // The playable route spans the entrance, village, ridge markers and final lookout.
+    // Keep the controller inside the expanded terrain rather than trapping it at the gate.
+    const boundedX = THREE.MathUtils.clamp(nextX, -22, 22);
+    const boundedZ = THREE.MathUtils.clamp(nextZ, -43, 58);
     const desiredX = boundedX - previousX;
     const desiredZ = boundedZ - previousZ;
     let resolvedX = boundedX;
@@ -1690,7 +1692,7 @@ function FollowCamera({ target, galloping, orbit, zoom }: { target: React.RefObj
 
 function Terrain() {
   const geometry = useMemo(() => {
-    const geo = new THREE.PlaneGeometry(100, 100, 112, 112);
+    const geo = new THREE.PlaneGeometry(140, 140, 144, 144);
     geo.rotateX(-Math.PI / 2);
     const positions = geo.attributes.position as THREE.BufferAttribute;
     const colors = new Float32Array(positions.count * 3);
