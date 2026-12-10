@@ -5,6 +5,11 @@ import { CapsuleCollider, CylinderCollider, CuboidCollider, Physics, RigidBody, 
 import { Environment, Float, Sparkles, Text, useTexture } from "@react-three/drei";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import * as THREE from "three";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import { SSAOPass } from "three/addons/postprocessing/SSAOPass.js";
+import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { AssetModel } from "@/components/AssetModel";
 import { CulturalWada } from "@/components/CulturalWada";
 import AssetDiagnostics, { RendererTelemetry, type RendererStats } from "@/components/AssetDiagnostics";
@@ -2526,6 +2531,48 @@ function TimeOfDayLighting({ profile }: { profile: GraphicsProfile }) {
   </>;
 }
 
+function CinematicPostProcessing({ profile }: { profile: GraphicsProfile }) {
+  const { gl, scene, camera, size } = useThree();
+  const composer = useRef<EffectComposer | null>(null);
+
+  useEffect(() => {
+    if (profile === "performance") {
+      composer.current = null;
+      return;
+    }
+    const pipeline = new EffectComposer(gl);
+    pipeline.setPixelRatio(gl.getPixelRatio());
+    pipeline.setSize(size.width, size.height);
+    pipeline.addPass(new RenderPass(scene, camera));
+    if (profile === "high") {
+      const ao = new SSAOPass(scene, camera, size.width, size.height);
+      ao.kernelRadius = 9;
+      ao.minDistance = .001;
+      ao.maxDistance = .075;
+      pipeline.addPass(ao);
+    }
+    const bloom = new UnrealBloomPass(
+      new THREE.Vector2(size.width, size.height),
+      profile === "high" ? .19 : .1,
+      .38,
+      .88
+    );
+    pipeline.addPass(bloom);
+    pipeline.addPass(new OutputPass());
+    composer.current = pipeline;
+    return () => {
+      pipeline.dispose();
+      composer.current = null;
+    };
+  }, [gl, scene, camera, size.width, size.height, profile]);
+
+  useFrame((_, delta) => {
+    if (composer.current) composer.current.render(delta);
+    else gl.render(scene, camera);
+  }, 1);
+  return null;
+}
+
 function PBRStoneSurface({ children, filterDarkMaterials = false }: { children: ReactNode; filterDarkMaterials?: boolean }) {
   const root = useRef<THREE.Group>(null);
   const [albedo, normal, roughness] = useTexture([
@@ -3081,6 +3128,7 @@ function World({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCa
   return <>
     <RendererLookDevelopment profile={profile} />
     <Suspense fallback={null}><Environment files="/hdri/kloppenheim_06_puresky_1k.hdr" background={false} environmentIntensity={0.42} /></Suspense>
+    <CinematicPostProcessing profile={profile} />
     <TimeOfDayLighting profile={profile} />
     <MeadowHorizon />
     <pointLight position={[-3.2, 3.4, -8.8]} color="#f0b77d" intensity={5.5} distance={19} decay={2} />
