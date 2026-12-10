@@ -153,6 +153,12 @@ const JOURNEY_ROCKS = [
   { x: 6.9, z: 47.4, radius: .54, scale: [.78, .5, .8] as const }
 ] as const;
 
+const SAFFRON_SIGILS = [
+  { id: "seal-of-curiosity", x: 0, z: 10 },
+  { id: "seal-of-craft", x: 0, z: 32 },
+  { id: "seal-of-horizon", x: 0, z: 45 }
+] as const;
+
 const JOURNEY_TREES = [
   { x: -8.1, z: 19.6, radius: .48, height: 1.18 },
   { x: 8.2, z: 23.4, radius: .5, height: 1.32 },
@@ -958,7 +964,7 @@ function SahyadriJourneyTrail() {
   </group>;
 }
 
-function Horse({ controls, onNear, onZone, root }: { controls: Controls; onNear: (slug: string | null) => void; onZone: (zone: SoundZone) => void; root: React.RefObject<THREE.Group | null> }) {
+function Horse({ controls, onNear, onZone, onCollect, root }: { controls: Controls; onNear: (slug: string | null) => void; onZone: (zone: SoundZone) => void; onCollect: (id: string) => void; root: React.RefObject<THREE.Group | null> }) {
   const legs = useRef<THREE.Group[]>([]);
   const knees = useRef<THREE.Group[]>([]);
   const head = useRef<THREE.Group>(null);
@@ -984,6 +990,7 @@ function Horse({ controls, onNear, onZone, root }: { controls: Controls; onNear:
   const [near, setNear] = useState<string | null>(null);
   const soundZone = useRef<SoundZone>("forest");
   const [horseAnimation, setHorseAnimation] = useState("Idle");
+  const collectedSigils = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     const controller = world.createCharacterController(.04);
@@ -1197,6 +1204,13 @@ function Horse({ controls, onNear, onZone, root }: { controls: Controls; onNear:
     // the actual local slope rather than only following a single height value.
     const x = root.current.position.x;
     const z = root.current.position.z;
+    for (const sigil of SAFFRON_SIGILS) {
+      if (collectedSigils.current.has(sigil.id)) continue;
+      if (Math.hypot(x - sigil.x, z - sigil.z) < 1.9) {
+        collectedSigils.current.add(sigil.id);
+        onCollect(sigil.id);
+      }
+    }
     const nextZone = getSoundZone(x, z);
     if (nextZone !== soundZone.current) {
       soundZone.current = nextZone;
@@ -2578,7 +2592,7 @@ function WadaPhysicsBoundary() {
   </RigidBody>;
 }
 
-function World({ controls, onNear, onZone, cameraOrbit, cameraZoom, profile }: { controls: Controls; onNear: (slug: string | null) => void; onZone: (zone: SoundZone) => void; cameraOrbit: { x: number; y: number }; cameraZoom: number; profile: GraphicsProfile }) {
+function World({ controls, onNear, onZone, onCollect, cameraOrbit, cameraZoom, profile }: { controls: Controls; onNear: (slug: string | null) => void; onZone: (zone: SoundZone) => void; onCollect: (id: string) => void; cameraOrbit: { x: number; y: number }; cameraZoom: number; profile: GraphicsProfile }) {
   const horseRef = useRef<THREE.Group>(null);
   return <>
     <TimeOfDayLighting profile={profile} />
@@ -2612,15 +2626,33 @@ function World({ controls, onNear, onZone, cameraOrbit, cameraZoom, profile }: {
     {PROJECT_LANDMARKS.map((landmark) => <ProjectShrine key={landmark.id} position={[landmark.x, terrainHeight(landmark.x, landmark.z), landmark.z]} title={landmark.title} accent={landmark.accent} />)}
     <CulturalWada position={[14, terrainHeight(14, -35) - .12, -35]} />
     <SahyadriJourneyTrail />
+    {SAFFRON_SIGILS.map((sigil, index) => <SaffronSigil key={sigil.id} position={[sigil.x, terrainHeight(sigil.x, sigil.z) + 1.2, sigil.z]} number={index + 1} />)}
     <WadaPhysicsBoundary />
     <Flag position={[-4, -1.2, -5]} scale={.8} />
     <Flag position={[4, -1.2, -5]} scale={.8} />
     <StaticWorldColliders />
-    <Horse root={horseRef} controls={controls} onNear={onNear} onZone={onZone} />
+    <Horse root={horseRef} controls={controls} onNear={onNear} onZone={onZone} onCollect={onCollect} />
     <FollowCamera target={horseRef} galloping={controls.gallop} orbit={cameraOrbit} zoom={cameraZoom} />
     <Float speed={.35} rotationIntensity={.04} floatIntensity={.1}><mesh position={[-6, 3.5, -12]}><sphereGeometry args={[.8, 20, 16]} /><meshBasicMaterial color="#d6a46a" transparent opacity={.1} /></mesh></Float>
     {profile !== "performance" && <Sparkles count={profile === "high" ? 70 : 28} scale={[22, 7, 32]} size={1.1} speed={profile === "high" ? .16 : .1} color="#e8c38a" opacity={.42} />}
   </>;
+}
+
+function SaffronSigil({ position, number }: { position: [number, number, number]; number: number }) {
+  const ring = useRef<THREE.Group>(null);
+  useFrame((state, delta) => {
+    if (!ring.current) return;
+    ring.current.rotation.y += delta * .65;
+    ring.current.position.y = position[1] + Math.sin(state.clock.elapsedTime * 1.8 + number) * .09;
+  });
+  return <group ref={ring} position={position}>
+    <mesh rotation={[Math.PI / 2, 0, 0]}>
+      <torusGeometry args={[.42, .045, 9, 32]} />
+      <meshStandardMaterial color="#e87522" emissive="#b64b12" emissiveIntensity={1.25} metalness={.55} roughness={.3} />
+    </mesh>
+    <mesh><octahedronGeometry args={[.19, 1]} /><meshStandardMaterial color="#f4d39a" emissive="#d6a46a" emissiveIntensity={.9} metalness={.4} roughness={.28} /></mesh>
+    <Sparkles count={7} scale={1.15} size={1.4} speed={.32} color="#f4d39a" />
+  </group>;
 }
 
 function VillageSoundscape({ zone }: { zone: SoundZone }) {
@@ -2744,6 +2776,10 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
   const [autoProfile, setAutoProfile] = useState<GraphicsProfile>("balanced");
   const profile: GraphicsProfile = qualityMode === "auto" ? autoProfile : qualityMode;
   const handleRendererSample = useCallback((stats: RendererStats) => setRendererStats(stats), []);
+  const handleCollect = useCallback((id: string) => {
+    setCollectedSigils((current) => current.includes(id) ? current : [...current, id]);
+    setDiscoveryToast("Saffron seal recovered");
+  }, []);
   useEffect(() => { setDiagnosticsEnabled(new URLSearchParams(window.location.search).get("diagnostics") === "1"); }, []);
   const [cameraOrbit, setCameraOrbit] = useState({ x: 0, y: .12 });
   const [cameraZoom, setCameraZoom] = useState(1);
@@ -2754,6 +2790,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
   const [mapOpen, setMapOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [visited, setVisited] = useState<string[]>([]);
+  const [collectedSigils, setCollectedSigils] = useState<string[]>([]);
   const [discoveryToast, setDiscoveryToast] = useState<string | null>(null);
   const [trialStartedAt, setTrialStartedAt] = useState<number | null>(null);
   const [trialElapsed, setTrialElapsed] = useState(0);
@@ -2913,7 +2950,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
         {diagnosticsEnabled && <RendererTelemetry enabled={diagnosticsEnabled} onSample={handleRendererSample} />}
         <Physics gravity={[0, -9.81, 0]} colliders={false}>
           {qualityMode === "auto" && <AdaptiveQualityMonitor onProfile={setAutoProfile} />}
-          <World controls={keys} onNear={setNear} onZone={setSoundZone} cameraOrbit={cameraOrbit} cameraZoom={cameraZoom} profile={profile} />
+          <World controls={keys} onNear={setNear} onZone={setSoundZone} onCollect={handleCollect} cameraOrbit={cameraOrbit} cameraZoom={cameraZoom} profile={profile} />
         </Physics>
       </Suspense>
     </Canvas>
@@ -2988,6 +3025,9 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
       <p className="mt-4 border-t border-white/10 pt-3 text-[9px] leading-4 text-[#e9ddc7]/45">On touchscreens, use the on-screen joystick, Gallop and Stop controls. Drag the upper-right area to orbit the camera.</p>
     </aside>}
 
+    <div className="pointer-events-none absolute left-4 top-14 z-30 rounded-full border border-[#d6a46a]/25 bg-[#101915]/75 px-3 py-2 text-[8px] uppercase tracking-[.14em] text-[#e9ddc7]/75 backdrop-blur-xl md:left-5 md:top-16">
+      Saffron seals · <span className="text-[#e87522]">{collectedSigils.length}/3</span>
+    </div>
     <button
       type="button"
       aria-label={`Graphics quality: ${qualityMode === "auto" ? `Auto, currently ${profile}` : qualityMode}. Change graphics quality`}
