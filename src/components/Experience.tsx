@@ -2884,7 +2884,20 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
     <div className="pointer-events-none absolute bottom-7 left-1/2 hidden -translate-x-1/2 items-center gap-5 rounded-full border border-[#e9ddc7]/20 bg-[#101915]/65 px-6 py-3 text-[9px] uppercase tracking-[.16em] text-[#e9ddc7]/75 backdrop-blur-xl md:flex">
       <span><b className="text-[#e87522]">W A S D</b> Ride</span><span><b className="text-[#e87522]">SHIFT</b> Gallop</span><span><b className="text-[#e87522]">SPACE</b> Stop</span><span><b className="text-[#e87522]">R</b> Reset</span><span><b className="text-[#e87522]">E</b> Interact</span>
     </div>
-    <div className="pointer-events-none absolute left-1/2 top-4 z-30 flex -translate-x-1/2 items-center gap-2 md:hidden">
+    <div className="pointer-events-auto absolute bottom-6 right-6 z-30 hidden select-none flex-col items-center gap-2 rounded-2xl border border-[#e9ddc7]/20 bg-[#101915]/80 p-3 text-[#f4f0e8] shadow-2xl backdrop-blur-xl md:flex">
+      <span className="text-[8px] uppercase tracking-[.18em] text-[#e9ddc7]/65">Ride controls</span>
+      <button type="button" aria-label="Ride forward" onPointerDown={() => setKeys((v) => ({ ...v, forward: true }))} onPointerUp={() => setKeys((v) => ({ ...v, forward: false }))} onPointerLeave={() => setKeys((v) => ({ ...v, forward: false }))} onPointerCancel={() => setKeys((v) => ({ ...v, forward: false }))} className="mobile-control h-11 w-12">▲</button>
+      <div className="flex gap-2">
+        <button type="button" aria-label="Turn left" onPointerDown={() => setKeys((v) => ({ ...v, left: true }))} onPointerUp={() => setKeys((v) => ({ ...v, left: false }))} onPointerLeave={() => setKeys((v) => ({ ...v, left: false }))} onPointerCancel={() => setKeys((v) => ({ ...v, left: false }))} className="mobile-control h-11 w-12">◀</button>
+        <button type="button" aria-label="Ride backward" onPointerDown={() => setKeys((v) => ({ ...v, back: true }))} onPointerUp={() => setKeys((v) => ({ ...v, back: false }))} onPointerLeave={() => setKeys((v) => ({ ...v, back: false }))} onPointerCancel={() => setKeys((v) => ({ ...v, back: false }))} className="mobile-control h-11 w-12">▼</button>
+        <button type="button" aria-label="Turn right" onPointerDown={() => setKeys((v) => ({ ...v, right: true }))} onPointerUp={() => setKeys((v) => ({ ...v, right: false }))} onPointerLeave={() => setKeys((v) => ({ ...v, right: false }))} onPointerCancel={() => setKeys((v) => ({ ...v, right: false }))} className="mobile-control h-11 w-12">▶</button>
+      </div>
+      <div className="flex gap-2">
+        <button type="button" aria-label="Hold to gallop" onPointerDown={() => setKeys((v) => ({ ...v, gallop: true }))} onPointerUp={() => setKeys((v) => ({ ...v, gallop: false }))} onPointerLeave={() => setKeys((v) => ({ ...v, gallop: false }))} onPointerCancel={() => setKeys((v) => ({ ...v, gallop: false }))} className="mobile-control mobile-control-wide">Gallop</button>
+        <button type="button" aria-label="Stop horse" onPointerDown={() => setKeys((v) => ({ ...v, stop: true }))} onPointerUp={() => setKeys((v) => ({ ...v, stop: false }))} onPointerLeave={() => setKeys((v) => ({ ...v, stop: false }))} onPointerCancel={() => setKeys((v) => ({ ...v, stop: false }))} className="mobile-control mobile-control-wide">Stop</button>
+      </div>
+    </div>
+    <div className="pointer-events-auto absolute left-1/2 top-4 z-30 flex -translate-x-1/2 items-center gap-2 md:hidden">
       <button aria-label="Zoom camera out" onClick={() => setCameraZoom((value) => THREE.MathUtils.clamp(value + .12, .72, 1.55))} className="mobile-control">−</button>
       <button aria-label="Reset camera view" onClick={() => { setCameraOrbit({ x: 0, y: .12 }); setCameraZoom(1); }} className="mobile-control mobile-control-wide">Camera</button>
       <button aria-label="Zoom camera in" onClick={() => setCameraZoom((value) => THREE.MathUtils.clamp(value - .12, .72, 1.55))} className="mobile-control">+</button>
