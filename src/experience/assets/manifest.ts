@@ -20,10 +20,10 @@ export const EXPERIENCE_ASSETS: readonly ExperienceAsset[] = [
     id: "horse-companion",
     label: "Sahyadri horse companion",
     src: "/models/horse/horse-companion.glb",
-    status: "planned",
+    status: "ready",
     category: "character",
     maxTextureSize: 2048,
-    notes: "Rigged horse with authored idle, walk, trot, gallop, turn and stop clips. Use clip names containing Idle, Walk, Trot, Gallop, Turn and Stop; root motion must be disabled because Rapier owns translation and rotation. Include saddle and bridle as separate materials."
+    notes: "Rigged animated Quaternius horse GLB (CC0 1.0), imported into public/models/horse. Authored clips include Idle, Walk, Gallop, Eating and reactions. Trot/Turn map to Walk; Stop maps to Idle. Rapier owns mount translation and rotation; this model is an interim stylized hero asset, not a photoreal final horse. Saddle, bridle and rider are layered at runtime."
   },
   {
     id: "raigad-gateway",
