@@ -2172,7 +2172,7 @@ function SahyadriTree({ position, scale = 1 }: { position: [number, number, numb
     </mesh>)}
     <group ref={crown} position={[0, 1.08, 0]}>
       {foliage.map((leaf, index) => <mesh key={index} position={leaf.p} castShadow>
-        <icosahedronGeometry args={[leaf.r, 1]} /><meshStandardMaterial color={leaf.c} roughness={1} flatShading />
+        <boxGeometry args={[leaf.r * 1.42, leaf.r * 1.08, leaf.r * 1.38]} /><meshStandardMaterial color={leaf.c} roughness={1} flatShading />
       </mesh>)}
     </group>
   </group>;
