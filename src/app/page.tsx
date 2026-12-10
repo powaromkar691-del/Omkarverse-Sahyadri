@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { ArrowUpRight, Github, Linkedin, Map, Sparkles } from "lucide-react";
+import { ArrowUpRight, Github, Linkedin, Sparkles } from "lucide-react";
 
 const Experience = dynamic(() => import("@/components/Experience"), {
   ssr: false,
