@@ -37,10 +37,10 @@ function AdaptiveQualityMonitor({ onProfile }: { onProfile: (profile: GraphicsPr
     frames.current = 0;
     if (cooldown.current > 0) return;
     let next = current.current;
-    if (fps < 38 && current.current !== "performance") next = "performance";
-    else if (fps < 49 && current.current === "high") next = "balanced";
-    else if (fps > 57 && current.current === "performance") next = "balanced";
-    else if (fps > 59 && current.current === "balanced") next = "high";
+    if (fps < 30 && current.current !== "performance") next = "performance";
+    else if (fps < 40 && current.current === "high") next = "balanced";
+    else if (fps > 48 && current.current === "performance") next = "balanced";
+    else if (fps > 56 && current.current === "balanced") next = "high";
     if (next !== current.current) {
       current.current = next;
       cooldown.current = 7;
@@ -1787,7 +1787,7 @@ function Terrain() {
 
 function GroundCover() {
   const meshRef = useRef<THREE.InstancedMesh>(null);
-  const count = 360;
+  const count = 640;
   const placements = useMemo(() => Array.from({ length: count }, (_, i) => {
     const side = i % 2 ? 1 : -1;
     const x = side * (3.7 + ((i * 37) % 103) / 10);
@@ -2569,7 +2569,7 @@ function ForestEdge() {
 function ForestUnderstory() {
   const shrubRef = useRef<THREE.InstancedMesh>(null);
   const groundRef = useRef<THREE.InstancedMesh>(null);
-  const placements = useMemo(() => Array.from({ length: 216 }, (_, index) => {
+  const placements = useMemo(() => Array.from({ length: 280 }, (_, index) => {
     const side = index % 2 === 0 ? -1 : 1;
     const band = Math.floor(index / 2) % 3;
     const slot = Math.floor(index / 6);
@@ -2861,14 +2861,14 @@ function RaigadCitadel() {
 
 
 function RegionalLandscape() {
-  const forestTrees = useMemo(() => Array.from({ length: 82 }, (_, i) => {
+  const forestTrees = useMemo(() => Array.from({ length: 128 }, (_, i) => {
     const x = Math.sin(i * 127.1) * 61;
     const z = Math.cos(i * 311.7) * 61;
     const nearFort = Math.hypot(x, z + 30) < 20;
     const nearRiver = Math.abs(x - Math.sin(z * .055) * 19) < 7;
     return { x, z, scale: .65 + ((i * 17) % 11) / 14, visible: !nearFort && !nearRiver };
   }).filter((tree) => tree.visible), []);
-  const grass = useMemo(() => Array.from({ length: 720 }, (_, i) => ({
+  const grass = useMemo(() => Array.from({ length: 1800 }, (_, i) => ({
     x: Math.sin(i * 78.233) * 66,
     z: Math.cos(i * 19.193) * 66,
     h: .12 + ((i * 13) % 10) * .025,
@@ -2933,7 +2933,7 @@ function RegionalLandscape() {
 }
 
 function ForestWildlife() {
-  const animals = useMemo(() => Array.from({ length: 8 }, (_, i) => ({
+  const animals = useMemo(() => Array.from({ length: 12 }, (_, i) => ({
     id: i, x: Math.sin(i * 41.7) * 54, z: Math.cos(i * 17.3) * 54,
     phase: i * 1.71, speed: .12 + (i % 4) * .035, species: i % 3
   })), []);
@@ -2984,7 +2984,6 @@ function World({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCa
     <ForestUnderstory />
     <RegionalLandscape />
     <ForestWildlife />
-    <MeadowHorizon />
     <RockOutcrops />
     <VoxelOutcrops />
     <ForestEdge />
@@ -3158,7 +3157,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
     const mobile = window.matchMedia("(max-width: 768px), (pointer: coarse)").matches;
     const lowCore = (navigator.hardwareConcurrency || 8) <= 4;
     const lowMemory = ("deviceMemory" in navigator ? Number((navigator as Navigator & { deviceMemory?: number }).deviceMemory) : 8) <= 4;
-    if (mobile || lowCore || lowMemory) setAutoProfile("performance");
+    if ((mobile && lowCore) || lowMemory) setAutoProfile("performance");
   }, []);
   const profile: GraphicsProfile = qualityMode === "auto" ? autoProfile : qualityMode;
   const handleRendererSample = useCallback((stats: RendererStats) => setRendererStats(stats), []);
@@ -3360,7 +3359,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
   const trialClock = `${String(Math.floor(trialSeconds / 60)).padStart(2, "0")}:${String(trialSeconds % 60).padStart(2, "0")}`;
   return <div className="absolute inset-0">
     <VillageSoundscape zone={soundZone} />
-    <Canvas fallback={<div className="grid h-full place-items-center bg-[#263747] p-8 text-center text-sm text-[#e9ddc7]/75">This interactive scene needs WebGL. Use the project and journey pages from the navigation instead.</div>} shadows={profile === "high"} camera={{ position: [0, 2.5, 10], fov: 48 }} dpr={profile === "high" ? [0.85, 1.1] : profile === "balanced" ? [0.65, 0.85] : [0.5, 0.7]} gl={{ antialias: false, powerPreference: "high-performance", alpha: false }}>
+    <Canvas fallback={<div className="grid h-full place-items-center bg-[#263747] p-8 text-center text-sm text-[#e9ddc7]/75">This interactive scene needs WebGL. Use the project and journey pages from the navigation instead.</div>} shadows={profile !== "performance"} camera={{ position: [0, 2.5, 10], fov: 48 }} dpr={profile === "high" ? [1, 1.5] : profile === "balanced" ? [0.85, 1.15] : [0.7, 0.9]} gl={{ antialias: profile !== "performance", powerPreference: "high-performance", alpha: false }}>
       <Suspense fallback={null}>
         {diagnosticsEnabled && <RendererTelemetry enabled={diagnosticsEnabled} onSample={handleRendererSample} />}
         <Physics gravity={[0, -9.81, 0]} colliders={false}>
