@@ -2736,7 +2736,7 @@ function SeasonalWeather({ season }: { season: "monsoon" | "winter" | "spring" |
     spring: { color: "#e7a6a0", sky: "#e4c6a9", ground: "#526e48", speed: 1.15, opacity: .78 },
     summer: { color: "#d9b46d", sky: "#e8c18b", ground: "#806343", speed: .72, opacity: .5 }
   }[season];
-  useFrame(({ clock }, delta) => {
+  useFrame(({ clock }) => {
     const mesh = particles.current;
     if (!mesh) return;
     for (let i = 0; i < count; i++) {
