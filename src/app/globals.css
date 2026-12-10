@@ -68,3 +68,54 @@ button { font: inherit; cursor: pointer; }
 @media (prefers-reduced-motion:reduce) {
   .voxel-transition-cell { animation-duration:.01ms; }
 }
+
+
+/* Original Sahyadri gate-reveal transition: a warm aperture opens through the
+   intro, then clears the frame as the playable world takes over. */
+.world-gate-transition {
+  position:absolute; inset:0; z-index:30; overflow:hidden; pointer-events:none;
+  opacity:0; clip-path:circle(0% at 50% 53%);
+  background:
+    radial-gradient(circle at 50% 53%, rgba(231,190,132,.98) 0%, rgba(154,116,79,.94) 11%, rgba(35,54,57,.98) 34%, rgba(12,22,34,1) 72%);
+}
+.world-gate-transition--active {
+  animation: sahyadriGateReveal 1.12s cubic-bezier(.76,0,.18,1) forwards;
+}
+.world-gate-transition__horizon {
+  position:absolute; left:-12%; right:-12%; top:52%; height:1px;
+  background:linear-gradient(90deg,transparent,rgba(244,220,183,.95),transparent);
+  box-shadow:0 0 38px 12px rgba(226,183,128,.28);
+  transform:scaleX(.08); transform-origin:center;
+}
+.world-gate-transition--active .world-gate-transition__horizon {
+  animation: sahyadriHorizonFlash .9s cubic-bezier(.2,.8,.2,1) both;
+}
+.world-gate-transition__core {
+  position:absolute; inset:0; opacity:0;
+  background:radial-gradient(ellipse at 50% 53%,transparent 0%,rgba(5,12,22,.12) 48%,rgba(5,12,22,.72) 100%);
+}
+.world-gate-transition--active .world-gate-transition__core {
+  animation:sahyadriCoreFade 1.12s ease-out both;
+}
+@keyframes sahyadriGateReveal {
+  0% { opacity:0; clip-path:circle(0% at 50% 53%); }
+  12% { opacity:1; }
+  66% { opacity:1; clip-path:circle(92% at 50% 53%); }
+  100% { opacity:0; clip-path:circle(145% at 50% 53%); }
+}
+@keyframes sahyadriHorizonFlash {
+  0% { transform:scaleX(.08); opacity:0; }
+  28% { transform:scaleX(1); opacity:1; }
+  72% { transform:scaleX(1); opacity:.6; }
+  100% { transform:scaleX(1.2); opacity:0; }
+}
+@keyframes sahyadriCoreFade {
+  0%,25% { opacity:0; }
+  52% { opacity:.3; }
+  100% { opacity:0; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .world-gate-transition--active { animation-duration:.01ms; }
+  .world-gate-transition--active .world-gate-transition__horizon,
+  .world-gate-transition--active .world-gate-transition__core { animation-duration:.01ms; }
+}
