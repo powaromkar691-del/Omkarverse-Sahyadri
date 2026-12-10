@@ -2174,6 +2174,47 @@ function SeasonalWeather({ season, profile }: { season: "monsoon" | "winter" | "
   </group>;
 }
 
+function RaigadPond({ position, size = [4.2, 2.8] }: { position: [number, number, number]; size?: [number, number] }) {
+  const ripples = useRef<Array<THREE.Mesh | null>>([]);
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    ripples.current.forEach((ring, index) => {
+      if (!ring) return;
+      const phase = (t * .12 + index / 3) % 1;
+      const scale = .25 + phase * .9;
+      ring.scale.set(scale, scale, 1);
+      const material = ring.material as THREE.MeshBasicMaterial;
+      material.opacity = (1 - phase) * .2;
+    });
+  });
+  return <group position={position}>
+    <mesh position={[0,-.04,0]} receiveShadow>
+      <boxGeometry args={[size[0] + .72,.3,size[1] + .72]} />
+      <meshStandardMaterial color="#71614d" roughness={1} />
+    </mesh>
+    <mesh position={[0,.12,0]}>
+      <boxGeometry args={[size[0],.055,size[1]]} />
+      <meshStandardMaterial color="#193b43" roughness={.16} metalness={.18} />
+    </mesh>
+    {[-1,1].map((side) => <mesh key={"x"+side} position={[side*(size[0]/2+.13),.22,0]} castShadow>
+      <boxGeometry args={[.24,.25,size[1]+.45]} />
+      <meshStandardMaterial color="#a18a6a" roughness={.96} />
+    </mesh>)}
+    {[-1,1].map((side) => <mesh key={"z"+side} position={[0,.22,side*(size[1]/2+.13)]} castShadow>
+      <boxGeometry args={[size[0]+.45,.25,.24]} />
+      <meshStandardMaterial color="#927b5d" roughness={.96} />
+    </mesh>)}
+    {[0,1,2].map((index) => <mesh key={"ripple"+index} ref={(node) => { ripples.current[index] = node; }} position={[0,.16+index*.002,0]} rotation={[-Math.PI/2,0,0]}>
+      <torusGeometry args={[.7,.012,5,32]} />
+      <meshBasicMaterial color="#b4d8d2" transparent opacity={.16} depthWrite={false} />
+    </mesh>)}
+    <mesh position={[-size[0]*.18,.17,-size[1]*.12]} rotation={[-Math.PI/2,0,-.28]}>
+      <planeGeometry args={[.72,.035]} />
+      <meshBasicMaterial color="#d2e4d7" transparent opacity={.3} depthWrite={false} />
+    </mesh>
+  </group>;
+}
+
 function RaigadCitadel() {
   const wallPath: [number, number][] = [[-18,-6],[-15,-15],[-6,-18],[7,-17],[17,-10],[19,1],[15,11],[6,17],[-7,16],[-18,8]];
   const wallSegments = wallPath.map((point, index) => {
@@ -2212,13 +2253,9 @@ function RaigadCitadel() {
       <mesh position={[0,4.18,0]} castShadow><boxGeometry args={[6.2,.32,1.65]}/><meshStandardMaterial color="#a18a68" roughness={.95}/></mesh>
       {[-2.35,-1.55,-.78,0,.78,1.55,2.35].map((x)=> <mesh key={x} position={[x,4.48,0]} castShadow><boxGeometry args={[.5,.5,1.45]}/><meshStandardMaterial color="#927b5d" roughness={.98}/></mesh>)}
     </group>
-    {/* Gangasagar-style stepped tank with dark water and worn stone coping. */}
-    <group position={[-10.5,.05,-5.8]}>
-      <mesh position={[0,.16,0]} castShadow><boxGeometry args={[4.9,.32,3.5]}/><meshStandardMaterial color="#77664e" roughness={1}/></mesh>
-      <mesh position={[0,.34,0]}><boxGeometry args={[4.2,.08,2.8]}/><meshStandardMaterial color="#293d3b" metalness={.12} roughness={.25}/></mesh>
-      {[-1.9,1.9].map((x)=> <mesh key={x} position={[x,.44,0]}><boxGeometry args={[.16,.18,3.05]}/><meshStandardMaterial color="#aa916e" roughness={.95}/></mesh>)}
-      {[-1.25,0,1.25].map((z)=> <mesh key={z} position={[0,.44,z]}><boxGeometry args={[4.25,.18,.16]}/><meshStandardMaterial color="#aa916e" roughness={.95}/></mesh>)}
-    </group>
+    {/* Gangasagar and Hatti Talav: separate masonry tanks with restrained animated water. */}
+    <RaigadPond position={[-10.5,.05,-5.8]} size={[4.2,2.8]} />
+    <RaigadPond position={[-15.1,.05,3.8]} size={[2.55,1.8]} />
     {/* Jagadishwar-inspired stone shrine silhouette on the citadel's eastern court. */}
     <group position={[11,0,-5.2]}>
       <mesh position={[0,.25,0]} castShadow><boxGeometry args={[4,.5,4]}/><meshStandardMaterial color="#75634c" roughness={1}/></mesh>
