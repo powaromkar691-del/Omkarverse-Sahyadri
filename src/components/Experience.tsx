@@ -21,6 +21,7 @@ type GraphicsProfile = "high" | "balanced" | "performance";
 type SoundZone = "village" | "fort" | "forest" | "mountain";
 
 function getSoundZone(x: number, z: number): SoundZone {
+  if (Math.hypot(x + 92, z - 76) < 31) return "forest";
   if (Math.hypot(x - 14, z + 35) < 27) return "village";
   if (z < -17) return "fort";
   if (z < 7) return "forest";
@@ -1449,7 +1450,7 @@ function Horse({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCa
       { slug: "culture", x: 14, z: -35, range: 6.2 },
       { slug: "journey", x: 4.1, z: 26, range: 5.4 },
       { slug: "final-horizon", x: -5.1, z: 50, range: 5.6 },
-      { slug: "jyotiba-temple", x: 58, z: -80, range: 13 },
+      { slug: "jyotiba-temple", x: 58, z: -63, range: 10 },
       { slug: "forest-sanctuary", x: -92, z: 76, range: 10 }
     ];
     const closest = landmarks
@@ -2901,7 +2902,7 @@ const MAP_DESTINATIONS = [
   { id: "culture", label: "Cultural Village", x: 30, y: 73, worldX: -28, worldZ: 32 },
   { id: "journey", label: "Sahyadri Journey", x: 20, y: 43, worldX: -42, worldZ: -8 },
   { id: "forest-sanctuary", label: "2 km Forest Sanctuary", x: 13, y: 24, worldX: -92, worldZ: 76 },
-  { id: "jyotiba-temple", label: "Shri Jyotiba Temple · Dakshin Kedar", x: 79, y: 78, worldX: 58, worldZ: -80 },
+  { id: "jyotiba-temple", label: "Shri Jyotiba Temple · Dakshin Kedar", x: 79, y: 78, worldX: 58, worldZ: -63 },
   { id: "final-horizon", label: "River Confluence", x: 50, y: 14, worldX: 2, worldZ: 55 }
 ] as const;
 
