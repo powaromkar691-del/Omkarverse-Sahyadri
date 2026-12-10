@@ -34,23 +34,20 @@ function AdaptiveQualityMonitor({ onProfile }: { onProfile: (profile: GraphicsPr
   const cooldown = useRef(0);
   const current = useRef<GraphicsProfile>("balanced");
   useFrame((_, delta) => {
-    const dt = Math.min(delta, .1);
-    elapsed.current += dt;
+    elapsed.current += Math.min(delta, .1);
     frames.current += 1;
-    cooldown.current = Math.max(0, cooldown.current - dt);
-    if (elapsed.current < 2.5) return;
+    cooldown.current = Math.max(0, cooldown.current - delta);
+    if (elapsed.current < 3) return;
     const fps = frames.current / elapsed.current;
     elapsed.current = 0;
     frames.current = 0;
     if (cooldown.current > 0) return;
     let next = current.current;
-    if (fps < 30 && current.current !== "performance") next = "performance";
-    else if (fps < 40 && current.current === "high") next = "balanced";
-    else if (fps > 48 && current.current === "performance") next = "balanced";
-    else if (fps > 56 && current.current === "balanced") next = "high";
+    if (fps < 48 && current.current !== "performance") next = "performance";
+    else if (fps > 57 && current.current === "performance") next = "balanced";
     if (next !== current.current) {
       current.current = next;
-      cooldown.current = 7;
+      cooldown.current = 12;
       onProfile(next);
     }
   });
@@ -66,7 +63,8 @@ function RendererLookDevelopment({ profile }: { profile: GraphicsProfile }) {
     gl.toneMappingExposure = profile === "high" ? 1.08 : profile === "balanced" ? 1.02 : .96;
     gl.outputColorSpace = THREE.SRGBColorSpace;
     gl.shadowMap.type = THREE.PCFSoftShadowMap;
-    gl.shadowMap.autoUpdate = true;
+    gl.shadowMap.autoUpdate = profile === "high";
+    gl.shadowMap.needsUpdate = profile === "high";
   }, [gl, profile]);
   return null;
 }
@@ -1868,9 +1866,9 @@ function FollowCamera({ target, galloping, orbit, zoom }: { target: React.RefObj
   return null;
 }
 
-function Terrain() {
+function Terrain({ segments = 140 }: { segments?: number }) {
   const geometry = useMemo(() => {
-    const geo = new THREE.PlaneGeometry(280, 280, 280, 280);
+    const geo = new THREE.PlaneGeometry(280, 280, segments, segments);
     geo.rotateX(-Math.PI / 2);
     const positions = geo.attributes.position as THREE.BufferAttribute;
     const colors = new Float32Array(positions.count * 3);
@@ -1897,7 +1895,7 @@ function Terrain() {
     positions.needsUpdate = true;
     geo.computeVertexNormals();
     return geo;
-  }, []);
+  }, [segments]);
   return <mesh geometry={geometry} receiveShadow><meshStandardMaterial vertexColors roughness={1} /></mesh>;
 }
 
@@ -2307,36 +2305,45 @@ function StoneSteps() {
   </group></PBRStoneSurface>;
 }
 
-function SahyadriTree({ position, scale = 1 }: { position: [number, number, number]; scale?: number }) {
-  const crown = useRef<THREE.Group>(null);
-  const phase = position[0] * .31 + position[2] * .17;
-  useFrame(({ clock }) => {
-    if (!crown.current) return;
-    const breeze = Math.sin(clock.elapsedTime * .58 + phase) * .022;
-    crown.current.rotation.z = breeze;
-    crown.current.rotation.x = Math.cos(clock.elapsedTime * .43 + phase) * .014;
-  });
-  const foliage = [
-    { p: [0, 1.12, 0] as [number, number, number], r: .94, c: "#294737" },
-    { p: [-.53, .78, .16] as [number, number, number], r: .62, c: "#35563e" },
-    { p: [.5, .83, -.13] as [number, number, number], r: .67, c: "#213d30" },
-    { p: [-.12, 1.53, -.18] as [number, number, number], r: .57, c: "#3c6043" },
-    { p: [.18, .52, .38] as [number, number, number], r: .48, c: "#2e4e38" }
-  ];
-  return <group position={position} scale={scale}>
-    <mesh position={[0, .88, 0]} castShadow><cylinderGeometry args={[.105, .23, 1.76, 8]} /><meshStandardMaterial color="#59432f" roughness={1} /></mesh>
-    <mesh position={[0, .16, 0]} castShadow><cylinderGeometry args={[.24, .3, .28, 8]} /><meshStandardMaterial color="#57432f" roughness={1} /></mesh>
-    {[-1, 1].map((side) => <mesh key={side} position={[side * .23, 1.02, .02]} rotation={[0, 0, -side * .58]} castShadow>
-      <cylinderGeometry args={[.045, .075, .78, 6]} /><meshStandardMaterial color="#59432f" roughness={1} />
-    </mesh>)}
-    <group ref={crown} position={[0, 1.08, 0]}>
-      {foliage.map((leaf, index) => <mesh key={index} position={leaf.p} castShadow>
-        <boxGeometry args={[leaf.r * 1.42, leaf.r * 1.08, leaf.r * 1.38]} /><meshStandardMaterial color={leaf.c} roughness={1} flatShading />
-      </mesh>)}
-    </group>
+type TreePlacement = { x: number; z: number; scale: number };
+
+function SahyadriTreeField({ trees }: { trees: TreePlacement[] }) {
+  const trunks = useRef<THREE.InstancedMesh>(null);
+  const crowns = useRef<THREE.InstancedMesh>(null);
+  useEffect(() => {
+    const trunk = trunks.current;
+    const crown = crowns.current;
+    if (!trunk || !crown) return;
+    const dummy = new THREE.Object3D();
+    const palette = ["#294737", "#35563e", "#213d30", "#3c6043", "#2e4e38"];
+    trees.forEach((tree, index) => {
+      const ground = terrainHeight(tree.x, tree.z);
+      dummy.position.set(tree.x, ground + .88 * tree.scale, tree.z);
+      dummy.rotation.set(0, (index * 2.399) % (Math.PI * 2), 0);
+      dummy.scale.setScalar(tree.scale);
+      dummy.updateMatrix();
+      trunk.setMatrixAt(index, dummy.matrix);
+      dummy.position.set(tree.x, ground + 1.55 * tree.scale, tree.z);
+      dummy.scale.set(1.25 * tree.scale, 1.12 * tree.scale, 1.25 * tree.scale);
+      dummy.updateMatrix();
+      crown.setMatrixAt(index, dummy.matrix);
+      crown.setColorAt(index, new THREE.Color(palette[index % palette.length]));
+    });
+    trunk.instanceMatrix.needsUpdate = true;
+    crown.instanceMatrix.needsUpdate = true;
+    if (crown.instanceColor) crown.instanceColor.needsUpdate = true;
+  }, [trees]);
+  return <group>
+    <instancedMesh ref={trunks} args={[undefined, undefined, trees.length]} castShadow receiveShadow>
+      <cylinderGeometry args={[.105, .23, 1.76, 6]} />
+      <meshStandardMaterial color="#59432f" roughness={1} />
+    </instancedMesh>
+    <instancedMesh ref={crowns} args={[undefined, undefined, trees.length]} castShadow receiveShadow>
+      <icosahedronGeometry args={[1, 1]} />
+      <meshStandardMaterial roughness={1} flatShading />
+    </instancedMesh>
   </group>;
 }
-
 
 function MountainMass({ position, width, height, depth, color, peaks }: {
   position: [number, number, number]; width: number; height: number; depth: number;
@@ -2564,7 +2571,7 @@ function TimeOfDayLighting({ profile }: { profile: GraphicsProfile }) {
     <fog ref={fog} attach="fog" args={["#182b24", 13, 72]} />
     <ambientLight ref={ambient} intensity={.46} />
     <directionalLight ref={sun} position={[-18, 12, -26]} color="#e4a56f" intensity={.95}
-      castShadow={profile !== "performance"} shadow-mapSize={profile === "high" ? [2048, 2048] : profile === "balanced" ? [1024, 1024] : [512, 512]} shadow-bias={-0.00015} shadow-normalBias={0.035} shadow-camera-far={100} />
+      castShadow={profile === "high"} shadow-mapSize={[1024, 1024]} shadow-bias={-0.00015} shadow-normalBias={0.035} shadow-camera-far={100} />
     <hemisphereLight ref={sky} args={["#788779", "#4b4938", .7]} />
   </>;
 }
@@ -2574,7 +2581,7 @@ function CinematicPostProcessing({ profile }: { profile: GraphicsProfile }) {
   const composer = useRef<EffectComposer | null>(null);
 
   useEffect(() => {
-    if (profile === "performance") {
+    if (profile !== "high") {
       composer.current = null;
       return;
     }
@@ -2582,18 +2589,11 @@ function CinematicPostProcessing({ profile }: { profile: GraphicsProfile }) {
     pipeline.setPixelRatio(gl.getPixelRatio());
     pipeline.setSize(size.width, size.height);
     pipeline.addPass(new RenderPass(scene, camera));
-    if (profile === "high" && gl.capabilities.isWebGL2) {
-      const ao = new SSAOPass(scene, camera, size.width, size.height);
-      ao.kernelRadius = 9;
-      ao.minDistance = .001;
-      ao.maxDistance = .075;
-      pipeline.addPass(ao);
-    }
     const bloom = new UnrealBloomPass(
       new THREE.Vector2(size.width, size.height),
-      profile === "high" ? .19 : .1,
-      .38,
-      .88
+      .14,
+      .34,
+      .9
     );
     pipeline.addPass(bloom);
     pipeline.addPass(new OutputPass());
@@ -2756,7 +2756,7 @@ function ForestEdge() {
     const z = -2.8 - ((slot * 31 + row * 17) % 270) / 10;
     return { x, z, scale: .48 + ((i * 7) % 11) / 15 };
   }), []);
-  return <group>{trees.map((tree, i) => <SahyadriTree key={i} position={[tree.x, terrainHeight(tree.x, tree.z), tree.z]} scale={tree.scale} />)}</group>;
+  return <SahyadriTreeField trees={trees} />;
 }
 
 
@@ -3230,9 +3230,7 @@ function RegionalLandscape() {
     { x: -49, z: -23 }, { x: 8, z: 48 }, { x: -14, z: -51 }
   ], []);
   return <group>
-    <group>
-      {forestTrees.map((tree, i) => <SahyadriTree key={"regional-tree-"+i} position={[tree.x, terrainHeight(tree.x, tree.z), tree.z]} scale={tree.scale} />)}
-    </group>
+    <SahyadriTreeField trees={forestTrees} />
     <instancedMesh ref={grassRef} args={[undefined, undefined, grass.length]} frustumCulled={false}>
       <coneGeometry args={[.42, 1, 4]} />
       <meshStandardMaterial roughness={1} vertexColors />
@@ -3296,8 +3294,9 @@ function World({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCa
     <SeasonalWeather season={season} />
     {/* The rendered heightfield is also the physical ground surface for the horse controller. */}
     <RigidBody type="fixed" colliders="trimesh">
-      <Terrain />
+      <Terrain segments={56} />
     </RigidBody>
+    <Terrain segments={140} />
     <GroundCover />
     <SahyadriForestFauna center={[-92, 76]} size={56} />
     <JyotibaTempleExterior position={[58, terrainHeight(58, -80) - .1, -80]} />
@@ -3318,7 +3317,7 @@ function World({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCa
     <PBRStoneSurface key={gatewayLoaded ? "gateway-model" : "gateway-fallback"} filterDarkMaterials><AssetModel assetId="raigad-gateway" position={MAHA_DARWAJA_APPROACH.gatePosition} scale={2.8} onLoaded={markGatewayLoaded}><Gate position={[0, 0, 0]} /></AssetModel></PBRStoneSurface>
     <Flag position={[-3.55, 23.5, MAHA_DARWAJA_APPROACH.bastionCenterZ]} scale={1.72} />
     <group scale={2.35}><RaigadCitadel /></group>
-    {APPROACH_TREES.map((tree) => <SahyadriTree key={tree.x + ":" + tree.z} position={[tree.x, terrainHeight(tree.x, tree.z), tree.z]} scale={tree.scale} />)}
+    <SahyadriTreeField trees={APPROACH_TREES} />
     {PROJECT_LANDMARKS.map((landmark) => <ProjectShrine key={landmark.id} position={[landmark.x, terrainHeight(landmark.x, landmark.z), landmark.z]} title={landmark.title} accent={landmark.accent} />)}
     <CulturalWada position={[14, terrainHeight(14, -35) - .12, -35]} />
     <SahyadriJourneyTrail />
@@ -3327,7 +3326,7 @@ function World({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCa
     <Horse root={horseRef} controls={templeInside ? { forward:false, back:false, left:false, right:false, gallop:false, stop:true, jump:false, moveX:0, moveY:0 } : controls} onNear={onNear} onZone={onZone} onCollect={onCollect} autoTarget={autoTarget} onArrive={onArrive} onCancelAuto={onCancelAuto} />
     {!templeInside && <FollowCamera target={horseRef} galloping={controls.gallop} orbit={cameraOrbit} zoom={cameraZoom} />}
     <Float speed={.35} rotationIntensity={.04} floatIntensity={.1}><mesh position={[-6, 3.5, -12]}><sphereGeometry args={[.8, 20, 16]} /><meshBasicMaterial color="#9fc5d3" transparent opacity={.1} /></mesh></Float>
-    {profile !== "performance" && <Sparkles count={profile === "high" ? 38 : 12} scale={[22, 7, 32]} size={1.1} speed={profile === "high" ? .16 : .1} color="#e8c38a" opacity={.42} />}
+    {profile === "high" && <Sparkles count={28} scale={[22, 7, 32]} size={1.1} speed={.14} color="#e8c38a" opacity={.42} />}
   </>;
 }
 
@@ -3681,7 +3680,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
   const trialClock = `${String(Math.floor(trialSeconds / 60)).padStart(2, "0")}:${String(trialSeconds % 60).padStart(2, "0")}`;
   return <div className="absolute inset-0">
     <VillageSoundscape zone={soundZone} />
-    <Canvas fallback={<div className="grid h-full place-items-center bg-[#263747] p-8 text-center text-sm text-[#e9ddc7]/75">This interactive scene needs WebGL. Use the project and journey pages from the navigation instead.</div>} shadows={profile !== "performance"} camera={{ position: [0, 2.5, 10], fov: 48 }} dpr={profile === "high" ? [1, 1.5] : profile === "balanced" ? [0.85, 1.15] : [0.7, 0.9]} gl={{ antialias: profile !== "performance", powerPreference: "high-performance", alpha: false }}>
+    <Canvas fallback={<div className="grid h-full place-items-center bg-[#263747] p-8 text-center text-sm text-[#e9ddc7]/75">This interactive scene needs WebGL. Use the project and journey pages from the navigation instead.</div>} shadows={profile === "high"} camera={{ position: [0, 2.5, 10], fov: 48 }} dpr={profile === "high" ? 0.95 : profile === "balanced" ? 0.78 : 0.62} gl={{ antialias: profile === "high", powerPreference: "high-performance", alpha: false, stencil: false, preserveDrawingBuffer: false }}>
       <Suspense fallback={null}>
         {diagnosticsEnabled && <RendererTelemetry enabled={diagnosticsEnabled} onSample={handleRendererSample} />}
         <Physics gravity={[0, -9.81, 0]} colliders={false}>
