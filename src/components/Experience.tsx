@@ -130,16 +130,16 @@ const APPROACH_TREES = [
 ] as const;
 
 const PROJECT_LANDMARKS: readonly WorldLandmark[] = [
-  { id: "proxyai", x: 0, z: -17, radius: 1.35, title: "PROXYAI", accent: "#e87522" },
+  { id: "proxyai", x: 0, z: -17, radius: 1.35, title: "PROXYAI", accent: "#c48d68" },
   { id: "smart-village-management", x: -8, z: -26, radius: 1.35, title: "DIGITAL GRAM", accent: "#c7a15b" },
   { id: "interview-coach", x: 8, z: -26, radius: 1.35, title: "INTERVIEW COACH", accent: "#8aa8c1" }
 ] as const;
 
 const JOURNEY_MARKERS = [
   { id: "ridge-one", x: -4.1, z: 15, title: "LEARN", subtitle: "Curiosity becomes direction", accent: "#c7a15b" },
-  { id: "ridge-two", x: 4.1, z: 26, title: "BUILD", subtitle: "Ideas become systems", accent: "#e87522" },
+  { id: "ridge-two", x: 4.1, z: 26, title: "BUILD", subtitle: "Ideas become systems", accent: "#c48d68" },
   { id: "ridge-three", x: -4.1, z: 37, title: "SHARE", subtitle: "Knowledge moves forward", accent: "#9db18a" },
-  { id: "final-horizon", x: -5.1, z: 50, title: "HORIZON", subtitle: "The next chapter begins here", accent: "#d6a46a" }
+  { id: "final-horizon", x: -5.1, z: 50, title: "HORIZON", subtitle: "The next chapter begins here", accent: "#9fc5d3" }
 ] as const;
 
 const JOURNEY_ROCKS = [
@@ -476,7 +476,7 @@ function Gate({ position }: { position: [number, number, number] }) {
   </group>;
 }
 
-function ProjectShrine({ position, title, accent = "#e87522" }: { position: [number, number, number]; title: string; accent?: string }) {
+function ProjectShrine({ position, title, accent = "#c48d68" }: { position: [number, number, number]; title: string; accent?: string }) {
   return <group position={position}>
     {/* Contemporary project pavilion: a portfolio installation, not historic Raigad architecture. */}
     <mesh position={[0, .12, 0]} castShadow receiveShadow><boxGeometry args={[3.85, .24, 3.05]} /><meshStandardMaterial color="#4b463b" roughness={1} flatShading /></mesh>
@@ -493,11 +493,11 @@ function ProjectShrine({ position, title, accent = "#e87522" }: { position: [num
     <mesh position={[0,2.34,.035]}><boxGeometry args={[.92,.48,.025]}/><meshStandardMaterial color="#17251e" roughness={.94}/></mesh>
     <mesh position={[0,2.34,.055]}><boxGeometry args={[.78,.035,.035]}/><meshStandardMaterial color={accent} emissive={accent} emissiveIntensity={.34} metalness={.25}/></mesh>
     <mesh position={[0,2.86,-.52]} castShadow><coneGeometry args={[.92,.54,4]}/><meshStandardMaterial color={accent} roughness={.74} metalness={.12}/></mesh>
-    <mesh position={[0,3.18,-.52]}><sphereGeometry args={[.1,10,8]}/><meshStandardMaterial color="#d6a46a" metalness={.55} roughness={.38}/></mesh>
+    <mesh position={[0,3.18,-.52]}><sphereGeometry args={[.1,10,8]}/><meshStandardMaterial color="#9fc5d3" metalness={.55} roughness={.38}/></mesh>
     <mesh position={[0,3.02,.05]}><boxGeometry args={[2.85,.055,.12]}/><meshStandardMaterial color="#b18d60" roughness={.85}/></mesh>
-    <Text position={[0,3.58,.08]} fontSize={title.length > 12 ? .19 : .26} color="#f4e8ce" anchorX="center" outlineWidth={.018} outlineColor="#172d25">{title}</Text>
-    <Text position={[0,.56,1.275]} fontSize={.085} color="#e9ddc7" anchorX="center" outlineWidth={.006} outlineColor="#172d25">ENTER THE CASE STUDY</Text>
-    {[-1,1].map((side)=><group key={side}>{[0,1,2].map((index)=><mesh key={index} position={[side*1.48,.48+index*.22,1.43]}><sphereGeometry args={[.035,8,6]}/><meshStandardMaterial color="#d6a46a" metalness={.6} roughness={.35}/></mesh>)}</group>)}
+    <Text position={[0,3.58,.08]} fontSize={title.length > 12 ? .19 : .26} color="#f4e8ce" anchorX="center" outlineWidth={.018} outlineColor="#263747">{title}</Text>
+    <Text position={[0,.56,1.275]} fontSize={.085} color="#e9ddc7" anchorX="center" outlineWidth={.006} outlineColor="#263747">ENTER THE CASE STUDY</Text>
+    {[-1,1].map((side)=><group key={side}>{[0,1,2].map((index)=><mesh key={index} position={[side*1.48,.48+index*.22,1.43]}><sphereGeometry args={[.035,8,6]}/><meshStandardMaterial color="#9fc5d3" metalness={.6} roughness={.35}/></mesh>)}</group>)}
   </group>;
 }
 
@@ -508,9 +508,9 @@ function JourneyMarker({ position, title, subtitle, accent }: { position: [numbe
     <mesh position={[0, 1.48, 0]} castShadow><boxGeometry args={[1.18, .72, .13]} /><meshStandardMaterial color="#69482f" roughness={.92} /></mesh>
     <mesh position={[0, 1.48, .078]}><boxGeometry args={[1.02, .56, .018]} /><meshStandardMaterial color="#b58a60" roughness={.9} /></mesh>
     <mesh position={[0, 1.48, .092]}><boxGeometry args={[.94, .48, .012]} /><meshStandardMaterial color="#26382d" roughness={.95} /></mesh>
-    <Text position={[0, 1.57, .11]} fontSize={.19} color={accent} anchorX="center" outlineWidth={.008} outlineColor="#172d25">{title}</Text>
+    <Text position={[0, 1.57, .11]} fontSize={.19} color={accent} anchorX="center" outlineWidth={.008} outlineColor="#263747">{title}</Text>
     <mesh position={[0, 2.02, 0]}><boxGeometry args={[1.28, .09, .18]} /><meshStandardMaterial color="#a17a50" roughness={.9} /></mesh>
-    <Text position={[0, 2.28, .02]} fontSize={.105} maxWidth={3.4} color="#e9ddc7" anchorX="center" outlineWidth={.006} outlineColor="#172d25">{subtitle}</Text>
+    <Text position={[0, 2.28, .02]} fontSize={.105} maxWidth={3.4} color="#e9ddc7" anchorX="center" outlineWidth={.006} outlineColor="#263747">{subtitle}</Text>
     <mesh position={[0, .34, .02]}><boxGeometry args={[.7, .035, .66]} /><meshStandardMaterial color={accent} roughness={.9} /></mesh>
   </group>;
 }
@@ -679,7 +679,7 @@ function FinalHorizonObservatoryDetails() {
       <mesh position={[0, 1.82, 0]} castShadow><cylinderGeometry args={[.25, .18, .18, 12]} /><meshStandardMaterial color="#a18b6b" roughness={.82} /></mesh>
       <group position={[0, 1.92, -.08]} rotation={[-.24, 0, -.12]}>
         <mesh castShadow><cylinderGeometry args={[.105, .14, 1.28, 12]} /><meshStandardMaterial color="#8d7049" metalness={.56} roughness={.4} /></mesh>
-        {[-.66,.66].map((z)=><mesh key={z} position={[0,0,z]} rotation={[Math.PI/2,0,0]}><torusGeometry args={[z<0?.14:.19,.025,8,20]}/><meshStandardMaterial color="#d6a46a" metalness={.7} roughness={.32}/></mesh>)}
+        {[-.66,.66].map((z)=><mesh key={z} position={[0,0,z]} rotation={[Math.PI/2,0,0]}><torusGeometry args={[z<0?.14:.19,.025,8,20]}/><meshStandardMaterial color="#9fc5d3" metalness={.7} roughness={.32}/></mesh>)}
         <mesh position={[0,0,-.69]} rotation={[Math.PI/2,0,0]}><circleGeometry args={[.105,20]}/><meshStandardMaterial color="#314b43" emissive="#426b5b" emissiveIntensity={.18}/></mesh>
       </group>
       {[-.24,.24].map(x=><mesh key={x} position={[x,.16,0]} rotation={[0,0,x*1.8]} castShadow><boxGeometry args={[.1,.42,.1]}/><meshStandardMaterial color="#75634c" roughness={.95}/></mesh>)}
@@ -689,15 +689,15 @@ function FinalHorizonObservatoryDetails() {
       <mesh position={[0,.56,0]} castShadow receiveShadow><boxGeometry args={[.72,1.12,.22]}/><meshStandardMaterial color="#655b49" roughness={1} flatShading/></mesh>
       <mesh position={[0,1.15,0]} castShadow><boxGeometry args={[.84,.1,.3]}/><meshStandardMaterial color="#9b8667" roughness={.95}/></mesh>
       <mesh position={[0,.56,.116]}><boxGeometry args={[.48,.012,.012]}/><meshStandardMaterial color="#c7a15b" metalness={.42} roughness={.55}/></mesh>
-      <Text position={[0,.82,.13]} fontSize={.085} color="#e9ddc7" anchorX="center" outlineWidth={.004} outlineColor="#172d25">{side<0?"LEARN":"BUILD"}</Text>
-      <Text position={[0,.56,.13]} fontSize={.055} color="#d6a46a" anchorX="center" outlineWidth={.003} outlineColor="#172d25">{side<0?"STAY CURIOUS":"MAKE IT USEFUL"}</Text>
-      <Text position={[0,.32,.13]} fontSize={.055} color="#e9ddc7" anchorX="center" outlineWidth={.003} outlineColor="#172d25">{side<0?"01":"02"}</Text>
+      <Text position={[0,.82,.13]} fontSize={.085} color="#e9ddc7" anchorX="center" outlineWidth={.004} outlineColor="#263747">{side<0?"LEARN":"BUILD"}</Text>
+      <Text position={[0,.56,.13]} fontSize={.055} color="#9fc5d3" anchorX="center" outlineWidth={.003} outlineColor="#263747">{side<0?"STAY CURIOUS":"MAKE IT USEFUL"}</Text>
+      <Text position={[0,.32,.13]} fontSize={.055} color="#e9ddc7" anchorX="center" outlineWidth={.003} outlineColor="#263747">{side<0?"01":"02"}</Text>
     </group>)}
     <group position={[0,.37,1.92]} rotation={[-Math.PI/2,0,0]}>
       <mesh><ringGeometry args={[.34,.43,32]}/><meshStandardMaterial color="#b18d60" metalness={.55} roughness={.45} side={THREE.DoubleSide}/></mesh>
       <mesh position={[0,0,.008]}><circleGeometry args={[.31,32]}/><meshStandardMaterial color="#514b3e" roughness={1} side={THREE.DoubleSide}/></mesh>
-      {Array.from({length:8},(_,i)=>{const a=i*Math.PI/4;return <mesh key={i} position={[Math.sin(a)*.23,Math.cos(a)*.23,.018]} rotation={[0,0,-a]}><boxGeometry args={[.018,.11,.012]}/><meshStandardMaterial color="#d6a46a" metalness={.48} roughness={.48}/></mesh>;})}
-      <mesh position={[0,0,.025]}><coneGeometry args={[.07,.2,4]}/><meshStandardMaterial color="#e87522"/></mesh>
+      {Array.from({length:8},(_,i)=>{const a=i*Math.PI/4;return <mesh key={i} position={[Math.sin(a)*.23,Math.cos(a)*.23,.018]} rotation={[0,0,-a]}><boxGeometry args={[.018,.11,.012]}/><meshStandardMaterial color="#9fc5d3" metalness={.48} roughness={.48}/></mesh>;})}
+      <mesh position={[0,0,.025]}><coneGeometry args={[.07,.2,4]}/><meshStandardMaterial color="#c48d68"/></mesh>
     </group>
   </group>;
 }
@@ -721,15 +721,15 @@ function FinalHorizonGateway() {
     {/* Contemporary destination architecture: deliberately not presented as a Raigad monument. */}
     <mesh position={[0, 1.52, -.14]}>
       <planeGeometry args={[2.72, 3.04]} />
-      <meshStandardMaterial color="#172d25" emissive="#315443" emissiveIntensity={.24} transparent opacity={.38} side={THREE.DoubleSide} depthWrite={false} />
+      <meshStandardMaterial color="#263747" emissive="#315443" emissiveIntensity={.24} transparent opacity={.38} side={THREE.DoubleSide} depthWrite={false} />
     </mesh>
     <mesh ref={halo} position={[0, 1.78, -.22]}>
       <torusGeometry args={[1.12, .045, 8, 56]} />
-      <meshStandardMaterial color="#d6a46a" emissive="#c78a42" emissiveIntensity={.72} metalness={.35} roughness={.38} />
+      <meshStandardMaterial color="#9fc5d3" emissive="#c78a42" emissiveIntensity={.72} metalness={.35} roughness={.38} />
     </mesh>
     <mesh ref={lightBand} position={[0, 1.78, -.25]}>
       <planeGeometry args={[1.9, 2.55]} />
-      <meshBasicMaterial color="#d6a46a" transparent opacity={.2} depthWrite={false} side={THREE.DoubleSide} />
+      <meshBasicMaterial color="#9fc5d3" transparent opacity={.2} depthWrite={false} side={THREE.DoubleSide} />
     </mesh>
     {[-1, 1].map((side) => <group key={side} position={[side * 1.48, 0, 0]}>
       <mesh position={[0, 1.55, 0]} castShadow receiveShadow>
@@ -742,7 +742,7 @@ function FinalHorizonGateway() {
       </mesh>
       <mesh position={[0, .24, .235]}>
         <boxGeometry args={[.13, .035, .018]} />
-        <meshStandardMaterial color="#d6a46a" metalness={.5} roughness={.45} />
+        <meshStandardMaterial color="#9fc5d3" metalness={.5} roughness={.45} />
       </mesh>
     </group>)}
     <mesh position={[0, 3.1, 0]} castShadow receiveShadow>
@@ -757,12 +757,12 @@ function FinalHorizonGateway() {
       <boxGeometry args={[3.65, .24, .78]} />
       <meshStandardMaterial color="#625a4b" roughness={1} flatShading />
     </mesh>
-    <Text position={[0, 2.08, .035]} fontSize={.235} color="#f4f0e8" anchorX="center" outlineWidth={.012} outlineColor="#172d25">THE NEXT HORIZON</Text>
-    <Text position={[0, 1.72, .04]} fontSize={.105} color="#e9ddc7" anchorX="center" outlineWidth={.006} outlineColor="#172d25">ROOTED IN HERITAGE · BUILT FOR THE FUTURE</Text>
-    <Text position={[0, .52, .27]} fontSize={.1} color="#d6a46a" anchorX="center" outlineWidth={.005} outlineColor="#172d25">A CONTEMPORARY PORTFOLIO WAYFINDER</Text>
+    <Text position={[0, 2.08, .035]} fontSize={.235} color="#f4f0e8" anchorX="center" outlineWidth={.012} outlineColor="#263747">THE NEXT HORIZON</Text>
+    <Text position={[0, 1.72, .04]} fontSize={.105} color="#e9ddc7" anchorX="center" outlineWidth={.006} outlineColor="#263747">ROOTED IN HERITAGE · BUILT FOR THE FUTURE</Text>
+    <Text position={[0, .52, .27]} fontSize={.1} color="#9fc5d3" anchorX="center" outlineWidth={.005} outlineColor="#263747">A CONTEMPORARY PORTFOLIO WAYFINDER</Text>
     {/* Concentric portal reveals, brass joints and threshold inlay add depth without new lights. */}
     {[1.02,.88].map((radius,index)=><mesh key={radius} position={[0,1.78,-.16+index*.012]}><torusGeometry args={[radius,index===0?.018:.009,6,56]}/><meshStandardMaterial color={index===0?"#b18d60":"#e3c18a"} metalness={.62} roughness={.4}/></mesh>)}
-    {Array.from({length:12},(_,i)=>{const a=i/12*Math.PI*2;return <mesh key={i} position={[Math.sin(a)*1.12,1.78+Math.cos(a)*1.12,.018]}><sphereGeometry args={[.035,8,6]}/><meshStandardMaterial color="#d6a46a" metalness={.72} roughness={.32}/></mesh>;})}
+    {Array.from({length:12},(_,i)=>{const a=i/12*Math.PI*2;return <mesh key={i} position={[Math.sin(a)*1.12,1.78+Math.cos(a)*1.12,.018]}><sphereGeometry args={[.035,8,6]}/><meshStandardMaterial color="#9fc5d3" metalness={.72} roughness={.32}/></mesh>;})}
     {[-1,1].map(side=><group key={side} position={[side*1.48,.38,.224]}>{Array.from({length:5},(_,i)=><mesh key={i} position={[0,.34+i*.48,0]}><boxGeometry args={[.38,.018,.012]}/><meshStandardMaterial color="#b18d60" metalness={.36} roughness={.56}/></mesh>)}</group>)}
     <mesh position={[0,.255,.49]} rotation={[-Math.PI/2,0,0]} receiveShadow><ringGeometry args={[.34,.48,32]}/><meshStandardMaterial color="#c7a15b" metalness={.55} roughness={.5} side={THREE.DoubleSide}/></mesh>
 
@@ -2988,7 +2988,7 @@ function World({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCa
     <StaticWorldColliders />
     <Horse root={horseRef} controls={controls} onNear={onNear} onZone={onZone} onCollect={onCollect} autoTarget={autoTarget} onArrive={onArrive} onCancelAuto={onCancelAuto} />
     <FollowCamera target={horseRef} galloping={controls.gallop} orbit={cameraOrbit} zoom={cameraZoom} />
-    <Float speed={.35} rotationIntensity={.04} floatIntensity={.1}><mesh position={[-6, 3.5, -12]}><sphereGeometry args={[.8, 20, 16]} /><meshBasicMaterial color="#d6a46a" transparent opacity={.1} /></mesh></Float>
+    <Float speed={.35} rotationIntensity={.04} floatIntensity={.1}><mesh position={[-6, 3.5, -12]}><sphereGeometry args={[.8, 20, 16]} /><meshBasicMaterial color="#9fc5d3" transparent opacity={.1} /></mesh></Float>
     {profile !== "performance" && <Sparkles count={profile === "high" ? 70 : 28} scale={[22, 7, 32]} size={1.1} speed={profile === "high" ? .16 : .1} color="#e8c38a" opacity={.42} />}
   </>;
 }
@@ -3002,6 +3002,7 @@ function VillageSoundscape({ zone }: { zone: SoundZone }) {
   const birdsRef = useRef<GainNode | null>(null);
   const filterRef = useRef<BiquadFilterNode | null>(null);
   const intervalRef = useRef<number | null>(null);
+  const animalIntervalRef = useRef<number | null>(null);
 
   const start = useCallback(async () => {
     if (typeof window === "undefined" || !("AudioContext" in window)) return;
@@ -3053,6 +3054,28 @@ function VillageSoundscape({ zone }: { zone: SoundZone }) {
         tone.start(now);
         tone.stop(now + .25);
       }, 11500);
+      animalIntervalRef.current = window.setInterval(() => {
+        if (context!.state !== "running" || !birdsRef.current) return;
+        const now = context!.currentTime;
+        const call = context!.createOscillator();
+        const overtone = context!.createOscillator();
+        const envelope = context!.createGain();
+        const tone = 420 + Math.random() * 260;
+        call.type = "triangle";
+        overtone.type = "sine";
+        call.frequency.setValueAtTime(tone, now);
+        call.frequency.exponentialRampToValueAtTime(tone * (zone === "forest" ? .72 : .88), now + .42);
+        overtone.frequency.setValueAtTime(tone * 2.04, now);
+        overtone.frequency.exponentialRampToValueAtTime(tone * 1.52, now + .38);
+        envelope.gain.setValueAtTime(.0001, now);
+        envelope.gain.exponentialRampToValueAtTime(.012, now + .07);
+        envelope.gain.exponentialRampToValueAtTime(.0001, now + .46);
+        call.connect(envelope);
+        overtone.connect(envelope);
+        envelope.connect(birdsRef.current);
+        call.start(now); overtone.start(now);
+        call.stop(now + .48); overtone.stop(now + .48);
+      }, 17300);
     }
     await context.resume();
     setEnabled(true);
@@ -3085,6 +3108,7 @@ function VillageSoundscape({ zone }: { zone: SoundZone }) {
 
   useEffect(() => () => {
     if (intervalRef.current !== null) window.clearInterval(intervalRef.current);
+    if (animalIntervalRef.current !== null) window.clearInterval(animalIntervalRef.current);
     void contextRef.current?.close();
   }, []);
 
@@ -3097,12 +3121,12 @@ function VillageSoundscape({ zone }: { zone: SoundZone }) {
 
   return <div className="pointer-events-auto absolute right-4 top-4 z-40 flex items-center gap-2 rounded-full border border-[#e9ddc7]/20 bg-[#dce8ed]/[.12] backdrop-blur-2xl px-3 py-2 text-[#eef5f7] shadow-xl backdrop-blur-xl md:right-5 md:top-16">
     <span aria-live="polite" className="hidden text-[8px] uppercase tracking-wider text-[#e9ddc7]/55 sm:inline">{labels[zone]}</span>
-    <button type="button" aria-pressed={enabled} onClick={() => { if (enabled) void stop(); else void start(); }} className="text-[9px] uppercase tracking-[.14em] transition hover:text-[#e87522]">
+    <button type="button" aria-pressed={enabled} onClick={() => { if (enabled) void stop(); else void start(); }} className="text-[9px] uppercase tracking-[.14em] transition hover:text-[#c48d68]">
       {enabled ? "Sound · On" : "Sound · Off"}
     </button>
     <label className="flex items-center gap-2" title="Ambient sound volume">
       <span className="text-[8px] uppercase tracking-wider text-[#e9ddc7]/55">Vol</span>
-      <input aria-label="Ambient sound volume" type="range" min="0" max="100" step="5" value={volume} onChange={(event) => setVolume(Number(event.target.value))} className="w-16 accent-[#e87522]" />
+      <input aria-label="Ambient sound volume" type="range" min="0" max="100" step="5" value={volume} onChange={(event) => setVolume(Number(event.target.value))} className="w-16 accent-[#c48d68]" />
     </label>
   </div>;
 }
@@ -3163,7 +3187,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
   const handleCancelAuto = useCallback(() => setAutoTarget(null), []);
   const handleCollect = useCallback((id: string) => {
     setCollectedSigils((current) => current.includes(id) ? current : [...current, id]);
-    setDiscoveryToast("Saffron seal recovered");
+    setDiscoveryToast("Landmark recorded");
   }, []);
   const toggleTrial = useCallback(() => {
     if (trialStartedAt !== null) {
@@ -3312,7 +3336,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
   const trialClock = `${String(Math.floor(trialSeconds / 60)).padStart(2, "0")}:${String(trialSeconds % 60).padStart(2, "0")}`;
   return <div className="absolute inset-0">
     <VillageSoundscape zone={soundZone} />
-    <Canvas fallback={<div className="grid h-full place-items-center bg-[#172d25] p-8 text-center text-sm text-[#e9ddc7]/75">This interactive scene needs WebGL. Use the project and journey pages from the navigation instead.</div>} shadows={profile !== "performance"} camera={{ position: [0, 2.5, 10], fov: 48 }} dpr={profile === "high" ? [1, 1.5] : profile === "balanced" ? [0.85, 1.15] : [0.65, 0.9]}>
+    <Canvas fallback={<div className="grid h-full place-items-center bg-[#263747] p-8 text-center text-sm text-[#e9ddc7]/75">This interactive scene needs WebGL. Use the project and journey pages from the navigation instead.</div>} shadows={profile !== "performance"} camera={{ position: [0, 2.5, 10], fov: 48 }} dpr={profile === "high" ? [1, 1.5] : profile === "balanced" ? [0.85, 1.15] : [0.65, 0.9]}>
       <Suspense fallback={null}>
         {diagnosticsEnabled && <RendererTelemetry enabled={diagnosticsEnabled} onSample={handleRendererSample} />}
         <Physics gravity={[0, -9.81, 0]} colliders={false}>
@@ -3343,25 +3367,25 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
       onLostPointerCapture={() => { cameraPointer.current = null; }}
       onWheel={(event) => setCameraZoom((value) => THREE.MathUtils.clamp(value + Math.sign(event.deltaY) * .045, .72, 1.55))}
     />
-    {(trialStartedAt !== null || trialComplete || trialElapsed > 0) && <div className="pointer-events-none absolute left-1/2 top-16 z-30 -translate-x-1/2 rounded-full border border-white/25 bg-[#101915]/80 px-4 py-2 text-center text-[9px] uppercase tracking-[.15em] text-[#e9ddc7] shadow-xl backdrop-blur-xl">
-      <span className="text-[#d6a46a]">{trialComplete ? "Horizon reached" : trialStartedAt !== null ? "Horizon time trial" : "Trial paused"}</span>
-      <span className="mx-2 text-[#e87522]">{trialClock}</span>
+    {(trialStartedAt !== null || trialComplete || trialElapsed > 0) && <div className="pointer-events-none absolute left-1/2 top-16 z-30 -translate-x-1/2 rounded-full border border-white/25 bg-[#111b2b]/80 px-4 py-2 text-center text-[9px] uppercase tracking-[.15em] text-[#e9ddc7] shadow-xl backdrop-blur-xl">
+      <span className="text-[#9fc5d3]">{trialComplete ? "Horizon reached" : trialStartedAt !== null ? "Horizon time trial" : "Trial paused"}</span>
+      <span className="mx-2 text-[#c48d68]">{trialClock}</span>
       <span className="text-[#e9ddc7]/45">T {trialStartedAt !== null ? "stop" : "restart"}</span>
     </div>}
     {discoveryToast && <div role="status" aria-live="polite" className="pointer-events-none absolute left-1/2 top-1/2 z-50 -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-white/35 bg-[#dce8ed]/[.16] backdrop-blur-2xl px-6 py-4 text-center text-[#f4f0e8] shadow-2xl backdrop-blur-xl">
-      <span className="block text-[8px] uppercase tracking-[.25em] text-[#d6a46a]">Landmark discovered</span>
+      <span className="block text-[8px] uppercase tracking-[.25em] text-[#9fc5d3]">Landmark discovered</span>
       <span className="mt-1 block font-display text-xl">{discoveryToast}</span>
       <span className="mt-1 block text-[9px] uppercase tracking-[.16em] text-[#e9ddc7]/50">{visited.length} of 7 discoveries</span>
     </div>}
     <div className="pointer-events-auto absolute right-4 top-4 z-40 flex items-center gap-2 md:right-5 md:top-16">
-      <button type="button" onClick={() => { setMapOpen((open) => !open); setHelpOpen(false); }} aria-expanded={mapOpen} className="rounded-full border border-[#e9ddc7]/25 bg-[#101915]/80 px-4 py-2 text-[9px] uppercase tracking-[.14em] text-[#e9ddc7] backdrop-blur-xl transition hover:border-[#e87522]/70">Map · M</button>
-      <button type="button" onClick={() => { setHelpOpen((open) => !open); setMapOpen(false); }} aria-expanded={helpOpen} className="rounded-full border border-[#e9ddc7]/25 bg-[#101915]/80 px-4 py-2 text-[9px] uppercase tracking-[.14em] text-[#e9ddc7] backdrop-blur-xl transition hover:border-[#e87522]/70">Controls · ?</button>
+      <button type="button" onClick={() => { setMapOpen((open) => !open); setHelpOpen(false); }} aria-expanded={mapOpen} className="rounded-full border border-[#e9ddc7]/25 bg-[#111b2b]/80 px-4 py-2 text-[9px] uppercase tracking-[.14em] text-[#e9ddc7] backdrop-blur-xl transition hover:border-[#c48d68]/70">Map · M</button>
+      <button type="button" onClick={() => { setHelpOpen((open) => !open); setMapOpen(false); }} aria-expanded={helpOpen} className="rounded-full border border-[#e9ddc7]/25 bg-[#111b2b]/80 px-4 py-2 text-[9px] uppercase tracking-[.14em] text-[#e9ddc7] backdrop-blur-xl transition hover:border-[#c48d68]/70">Controls · ?</button>
     </div>
     {mapOpen && <div className="pointer-events-auto fixed inset-2 z-[100] flex items-center justify-center bg-[#101a25]/45 p-2 backdrop-blur-2xl md:inset-4 md:p-4">
       <aside aria-label="World map and exploration progress" className="flex h-full max-h-[940px] w-full max-w-[1500px] flex-col overflow-hidden rounded-2xl border border-white/25 bg-[#dce8ed]/[.13] text-[#eef5f7] shadow-[0_30px_100px_rgba(0,0,0,.48)] backdrop-blur-2xl animate-[mapEnter_.35s_ease-out]">
         <header className="flex shrink-0 items-center justify-between gap-4 border-b border-white/10 px-5 py-4 md:px-7">
-          <div><p className="text-[9px] uppercase tracking-[.28em] text-[#d6a46a]">OMKARVERSE · SAHYADRI</p><h2 className="mt-1 font-display text-xl text-[#f4f0e8] md:text-2xl">5 × 5 km regional atlas</h2><p className="mt-1 text-[10px] text-white/65">Select a zone to teleport instantly. One scene unit represents approximately 35.7 metres.</p></div>
-          <button type="button" aria-label="Close map" onClick={() => setMapOpen(false)} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/15 text-xl transition hover:border-[#e87522] hover:bg-white/5">×</button>
+          <div><p className="text-[9px] uppercase tracking-[.28em] text-[#9fc5d3]">OMKARVERSE · SAHYADRI</p><h2 className="mt-1 font-display text-xl text-[#f4f0e8] md:text-2xl">5 × 5 km regional atlas</h2><p className="mt-1 text-[10px] text-white/65">Select a zone to teleport instantly. One scene unit represents approximately 35.7 metres.</p></div>
+          <button type="button" aria-label="Close map" onClick={() => setMapOpen(false)} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/15 text-xl transition hover:border-[#c48d68] hover:bg-white/5">×</button>
         </header>
         <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-y-auto p-3 md:grid-cols-[minmax(0,1fr)_300px] md:overflow-hidden md:p-5">
           <section className="flex min-h-[390px] flex-col rounded-xl border border-[#9c8058]/50 bg-[#d9e4e8]/[.13] p-3 text-[#eef5f7] shadow-inner backdrop-blur-xl md:min-h-0 md:p-5">
@@ -3420,14 +3444,14 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
             <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[8px] text-[#755b36]"><span>● Undiscovered</span><span className="text-[#8a6035]">● Discovered</span><span className="text-[#b64b22]">● Current destination</span><span className="ml-auto uppercase tracking-[.14em]">Select a marker to teleport</span></div>
           </section>
           <section className="flex min-h-0 flex-col gap-3 md:overflow-y-auto md:pr-1">
-            <div className="flex items-center justify-between"><h3 className="text-[10px] uppercase tracking-[.2em] text-[#d6a46a]">Destinations</h3><span className="text-[10px] tabular-nums text-[#e87522]">{visited.length} / 7 discovered</span></div>
-            <div className="h-1 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-gradient-to-r from-[#c7a15b] to-[#e87522] transition-all" style={{ width: (visited.length / 7 * 100) + "%" }} /></div>
-            {MAP_DESTINATIONS.map((point, index) => <button key={point.id} type="button" onClick={() => handleNavigate({ id: point.id, label: point.label, x: point.worldX, z: point.worldZ })} className={"flex w-full items-center gap-3 rounded-lg border p-3 text-left transition duration-200 hover:translate-x-0.5 hover:border-[#e87522]/60 " + (autoTarget?.id === point.id ? "border-[#e87522]/70 bg-[#e87522]/10" : "border-white/10 bg-white/[.025] hover:bg-white/[.05]")}>
-              <span className={"grid h-8 w-8 shrink-0 place-items-center rounded-md border text-[10px] " + (visited.includes(point.id) ? "border-[#d6a46a]/50 bg-[#a45c2b]/20 text-[#e8c38a]" : "border-white/15 bg-white/5 text-[#e9ddc7]/65")}>{String(index + 1).padStart(2,"0")}</span>
+            <div className="flex items-center justify-between"><h3 className="text-[10px] uppercase tracking-[.2em] text-[#9fc5d3]">Destinations</h3><span className="text-[10px] tabular-nums text-[#c48d68]">{visited.length} / 7 discovered</span></div>
+            <div className="h-1 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-gradient-to-r from-[#c7a15b] to-[#c48d68] transition-all" style={{ width: (visited.length / 7 * 100) + "%" }} /></div>
+            {MAP_DESTINATIONS.map((point, index) => <button key={point.id} type="button" onClick={() => handleNavigate({ id: point.id, label: point.label, x: point.worldX, z: point.worldZ })} className={"flex w-full items-center gap-3 rounded-lg border p-3 text-left transition duration-200 hover:translate-x-0.5 hover:border-[#c48d68]/60 " + (autoTarget?.id === point.id ? "border-[#c48d68]/70 bg-[#c48d68]/10" : "border-white/10 bg-white/[.025] hover:bg-white/[.05]")}>
+              <span className={"grid h-8 w-8 shrink-0 place-items-center rounded-md border text-[10px] " + (visited.includes(point.id) ? "border-[#9fc5d3]/50 bg-[#a45c2b]/20 text-[#e8c38a]" : "border-white/15 bg-white/5 text-[#e9ddc7]/65")}>{String(index + 1).padStart(2,"0")}</span>
               <span className="min-w-0 flex-1"><span className="block truncate text-[11px] font-medium text-[#f4f0e8]">{point.label}</span><span className="mt-1 block text-[8px] uppercase tracking-[.12em] text-[#e9ddc7]/40">{visited.includes(point.id) ? "Discovered" : "Undiscovered"}</span></span>
-              <span className="text-sm text-[#d6a46a]">↗</span>
+              <span className="text-sm text-[#9fc5d3]">↗</span>
             </button>)}
-            {autoTarget ? <div className="mt-auto rounded-lg border border-[#e87522]/30 bg-[#e87522]/[.07] p-3"><p className="text-[8px] uppercase tracking-[.18em] text-[#d6a46a]">Active journey</p><p className="mt-1 text-sm text-[#f4f0e8]">{autoTarget.label}</p><p className="mt-1 text-[9px] leading-4 text-[#e9ddc7]/55">The horse has arrived at this landmark.</p><button type="button" onClick={handleCancelAuto} className="mt-3 w-full rounded-md border border-[#e87522]/40 px-3 py-2 text-[9px] uppercase tracking-[.15em] hover:bg-[#e87522]/10">Cancel journey</button></div> : <p className="mt-auto rounded-lg border border-white/10 bg-white/[.025] p-3 text-[9px] leading-4 text-[#e9ddc7]/50">Select a destination to teleport instantly. Discover each region and explore its local landscape.</p>}
+            {autoTarget ? <div className="mt-auto rounded-lg border border-[#c48d68]/30 bg-[#c48d68]/[.07] p-3"><p className="text-[8px] uppercase tracking-[.18em] text-[#9fc5d3]">Active journey</p><p className="mt-1 text-sm text-[#f4f0e8]">{autoTarget.label}</p><p className="mt-1 text-[9px] leading-4 text-[#e9ddc7]/55">The horse has arrived at this landmark.</p><button type="button" onClick={handleCancelAuto} className="mt-3 w-full rounded-md border border-[#c48d68]/40 px-3 py-2 text-[9px] uppercase tracking-[.15em] hover:bg-[#c48d68]/10">Cancel journey</button></div> : <p className="mt-auto rounded-lg border border-white/10 bg-white/[.025] p-3 text-[9px] leading-4 text-[#e9ddc7]/50">Select a destination to teleport instantly. Discover each region and explore its local landscape.</p>}
           </section>
         </div>
       </aside>
@@ -3437,19 +3461,19 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
         <div className="absolute inset-0 grid grid-cols-9 grid-rows-9">
           {Array.from({ length: 81 }, (_, index) => <span key={index} className="voxel-transition-cell" style={{ animationDelay: ((index * 17) % 29) * 12 + "ms" }} />)}
         </div>
-        <div className="relative z-10 flex flex-col items-center border border-[#d6a46a]/25 bg-[#dce8ed]/[.12] backdrop-blur-xl px-10 py-8 text-center backdrop-blur-sm">
-          <p className="text-[9px] uppercase tracking-[.42em] text-[#d6a46a]">OMKARVERSE · SAHYADRI</p>
+        <div className="relative z-10 flex flex-col items-center border border-[#9fc5d3]/25 bg-[#dce8ed]/[.12] backdrop-blur-xl px-10 py-8 text-center backdrop-blur-sm">
+          <p className="text-[9px] uppercase tracking-[.42em] text-[#9fc5d3]">OMKARVERSE · SAHYADRI</p>
           <h2 className="mt-4 font-display text-3xl text-[#f4f0e8] md:text-5xl">{transitionTarget.label}</h2>
           <p className="mt-3 text-[9px] uppercase tracking-[.24em] text-[#e9ddc7]/55">Rebuilding the path · Loading region</p>
-          <div className="mt-7 flex gap-1.5">{Array.from({ length: 7 }, (_, i) => <span key={i} className="h-2 w-2 bg-[#d6a46a] animate-pulse" style={{ animationDelay: i * 90 + "ms" }} />)}</div>
+          <div className="mt-7 flex gap-1.5">{Array.from({ length: 7 }, (_, i) => <span key={i} className="h-2 w-2 bg-[#9fc5d3] animate-pulse" style={{ animationDelay: i * 90 + "ms" }} />)}</div>
         </div>
       </div>}
     </div>
-    {autoTarget && <div className="pointer-events-auto absolute bottom-24 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-full border border-[#d6a46a]/40 bg-[#101915]/90 px-4 py-2 text-[9px] uppercase tracking-[.13em] text-[#e9ddc7] shadow-xl backdrop-blur-xl"><span className="h-2 w-2 animate-pulse rounded-full bg-[#e87522]"/><span>At {autoTarget.label}</span><button type="button" onClick={handleCancelAuto} className="ml-1 rounded-full border border-white/20 px-2 py-1 text-[8px] hover:border-[#e87522]">Cancel</button></div>}
-    {helpOpen && <aside aria-label="Keyboard and controller controls" className="pointer-events-auto absolute right-4 top-16 z-50 w-[min(22rem,calc(100vw-2rem))] rounded-2xl border border-[#d6a46a]/35 bg-[#101915]/95 p-5 text-[#e9ddc7] shadow-2xl backdrop-blur-2xl md:right-5 md:top-28">
-      <div className="flex items-start justify-between"><div><p className="text-[9px] uppercase tracking-[.22em] text-[#d6a46a]">Field guide</p><h2 className="mt-1 font-display text-xl text-[#f4f0e8]">How to ride</h2></div><button type="button" aria-label="Close controls" onClick={() => setHelpOpen(false)} className="rounded-full border border-white/15 px-3 py-1 text-xs hover:border-[#e87522]">×</button></div>
+    {autoTarget && <div className="pointer-events-auto absolute bottom-24 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-full border border-[#9fc5d3]/40 bg-[#111b2b]/90 px-4 py-2 text-[9px] uppercase tracking-[.13em] text-[#e9ddc7] shadow-xl backdrop-blur-xl"><span className="h-2 w-2 animate-pulse rounded-full bg-[#c48d68]"/><span>At {autoTarget.label}</span><button type="button" onClick={handleCancelAuto} className="ml-1 rounded-full border border-white/20 px-2 py-1 text-[8px] hover:border-[#c48d68]">Cancel</button></div>}
+    {helpOpen && <aside aria-label="Keyboard and controller controls" className="pointer-events-auto absolute right-4 top-16 z-50 w-[min(22rem,calc(100vw-2rem))] rounded-2xl border border-[#9fc5d3]/35 bg-[#111b2b]/95 p-5 text-[#e9ddc7] shadow-2xl backdrop-blur-2xl md:right-5 md:top-28">
+      <div className="flex items-start justify-between"><div><p className="text-[9px] uppercase tracking-[.22em] text-[#9fc5d3]">Field guide</p><h2 className="mt-1 font-display text-xl text-[#f4f0e8]">How to ride</h2></div><button type="button" aria-label="Close controls" onClick={() => setHelpOpen(false)} className="rounded-full border border-white/15 px-3 py-1 text-xs hover:border-[#c48d68]">×</button></div>
       <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-[10px]">
-        {[["W / ↑","Ride forward"],["S / ↓","Reverse"],["A / D","Steer"],["SHIFT","Gallop"],["SPACE","Brake"],["J / Pad LB","Jump"],["E","Explore nearby"],["R","Reset to trail"],["M","World map"],["T","Horizon time trial"],["?","This guide"],["Mouse drag","Orbit camera"],["Scroll","Camera zoom"],["Gamepad","Left stick ride"]].map(([key, action]) => <div key={key} className="flex flex-col gap-1"><span className="font-bold tracking-wider text-[#e87522]">{key}</span><span className="text-[#e9ddc7]/65">{action}</span></div>)}
+        {[["W / ↑","Ride forward"],["S / ↓","Reverse"],["A / D","Steer"],["SHIFT","Gallop"],["SPACE","Brake"],["J / Pad LB","Jump"],["E","Explore nearby"],["R","Reset to trail"],["M","World map"],["T","Horizon time trial"],["?","This guide"],["Mouse drag","Orbit camera"],["Scroll","Camera zoom"],["Gamepad","Left stick ride"]].map(([key, action]) => <div key={key} className="flex flex-col gap-1"><span className="font-bold tracking-wider text-[#c48d68]">{key}</span><span className="text-[#e9ddc7]/65">{action}</span></div>)}
       </div>
       <p className="mt-4 border-t border-white/10 pt-3 text-[9px] leading-4 text-[#e9ddc7]/45">On touchscreens, use the on-screen joystick, Gallop and Stop controls. Drag the upper-right area to orbit the camera.</p>
     </aside>}
@@ -3459,7 +3483,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
       aria-label={`Graphics quality: ${qualityMode === "auto" ? `Auto, currently ${profile}` : qualityMode}. Change graphics quality`}
       title="Change graphics quality"
       onClick={() => setQualityMode((mode) => mode === "auto" ? "high" : mode === "high" ? "balanced" : mode === "balanced" ? "performance" : "auto")}
-      className="pointer-events-auto absolute left-4 top-4 z-40 rounded-full border border-[#e9ddc7]/25 bg-[#101915]/75 px-3 py-2 text-[9px] uppercase tracking-[.14em] text-[#e9ddc7]/85 backdrop-blur-xl transition hover:border-[#e87522]/70"
+      className="pointer-events-auto absolute left-4 top-4 z-40 rounded-full border border-[#e9ddc7]/25 bg-[#111b2b]/75 px-3 py-2 text-[9px] uppercase tracking-[.14em] text-[#e9ddc7]/85 backdrop-blur-xl transition hover:border-[#c48d68]/70"
     >Graphics · {qualityMode === "auto" ? `Auto / ${profile}` : qualityMode}</button>
     <div
       className="pointer-events-auto absolute right-0 top-0 z-20 h-[58%] w-[42%] touch-none md:hidden"
@@ -3480,9 +3504,9 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
       onPointerCancel={() => { cameraPointer.current = null; }}
       onLostPointerCapture={() => { cameraPointer.current = null; }}
     />
-    {gamepadConnected && <div className="pointer-events-none absolute left-1/2 top-16 z-30 -translate-x-1/2 rounded-full border border-[#c7a15b]/40 bg-[#101915]/75 px-4 py-2 text-center text-[9px] uppercase tracking-[.12em] text-[#e9ddc7]/80 backdrop-blur-xl">Controller connected · Left stick ride · Right stick camera · A explore · LB jump · X gallop · B stop · Y reset · Start trial</div>}
+    {gamepadConnected && <div className="pointer-events-none absolute left-1/2 top-16 z-30 -translate-x-1/2 rounded-full border border-[#c7a15b]/40 bg-[#111b2b]/75 px-4 py-2 text-center text-[9px] uppercase tracking-[.12em] text-[#e9ddc7]/80 backdrop-blur-xl">Controller connected · Left stick ride · Right stick camera · A explore · LB jump · X gallop · B stop · Y reset · Start trial</div>}
     <div className="pointer-events-none absolute bottom-7 left-1/2 hidden -translate-x-1/2 items-center gap-5 rounded-full border border-[#e9ddc7]/20 bg-[#dce8ed]/[.12] backdrop-blur-xl px-6 py-3 text-[9px] uppercase tracking-[.16em] text-[#e9ddc7]/75 backdrop-blur-xl md:flex">
-      <span><b className="text-[#e87522]">W A S D</b> Ride</span><span><b className="text-[#e87522]">SHIFT</b> Gallop</span><span><b className="text-[#e87522]">SPACE</b> Stop</span><span><b className="text-[#e87522]">J</b> Jump</span><span><b className="text-[#e87522]">R</b> Reset</span><span><b className="text-[#e87522]">E</b> Interact</span><span><b className="text-[#e87522]">T</b> Time trial</span>
+      <span><b className="text-[#c48d68]">W A S D</b> Ride</span><span><b className="text-[#c48d68]">SHIFT</b> Gallop</span><span><b className="text-[#c48d68]">SPACE</b> Stop</span><span><b className="text-[#c48d68]">J</b> Jump</span><span><b className="text-[#c48d68]">R</b> Reset</span><span><b className="text-[#c48d68]">E</b> Interact</span><span><b className="text-[#c48d68]">T</b> Time trial</span>
     </div>
     <div className="pointer-events-none absolute left-1/2 top-4 z-30 flex -translate-x-1/2 items-center gap-2 md:hidden">
       <button aria-label="Zoom camera out" onClick={() => setCameraZoom((value) => THREE.MathUtils.clamp(value + .12, .72, 1.55))} className="mobile-control">−</button>
@@ -3494,7 +3518,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
         ref={joystickRef}
         role="group"
         aria-label="Virtual movement joystick"
-        className="pointer-events-auto relative h-36 w-36 touch-none rounded-full border border-[#e9ddc7]/35 bg-[#101915]/35 shadow-2xl backdrop-blur-sm"
+        className="pointer-events-auto relative h-36 w-36 touch-none rounded-full border border-[#e9ddc7]/35 bg-[#111b2b]/35 shadow-2xl backdrop-blur-sm"
         onPointerDown={(event) => {
           joystickPointer.current = event.pointerId;
           event.currentTarget.setPointerCapture(event.pointerId);
@@ -3510,7 +3534,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
         onLostPointerCapture={releaseJoystick}
       >
         <div className="absolute inset-[27%] rounded-full border border-[#e9ddc7]/15" />
-        <div className="absolute left-1/2 top-1/2 h-12 w-12 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#e87522]/70 bg-[#e87522]/30 shadow-lg"
+        <div className="absolute left-1/2 top-1/2 h-12 w-12 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#c48d68]/70 bg-[#c48d68]/30 shadow-lg"
           style={{ transform: `translate(calc(-50% + ${joystickPoint.x * 38}px), calc(-50% + ${joystickPoint.y * 38}px))` }} />
         <span className="absolute bottom-2 left-1/2 -translate-x-1/2 text-[8px] uppercase tracking-widest text-[#e9ddc7]/65">Ride</span>
       </div>
@@ -3524,7 +3548,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
         <button aria-label="Reset horse position" onClick={() => window.dispatchEvent(new CustomEvent("horse-reset"))} className="mobile-control mobile-control-wide">Reset</button>
       </div>
     </div>
-    {near && <button onClick={() => onProject(near)} className="absolute bottom-24 left-1/2 z-30 -translate-x-1/2 rounded-full border border-[#e87522]/60 bg-[#172d25]/90 px-5 py-3 text-xs uppercase tracking-[.15em] text-[#f4f0e8] shadow-xl backdrop-blur-xl">
+    {near && <button onClick={() => onProject(near)} className="absolute bottom-24 left-1/2 z-30 -translate-x-1/2 rounded-full border border-[#c48d68]/60 bg-[#263747]/90 px-5 py-3 text-xs uppercase tracking-[.15em] text-[#f4f0e8] shadow-xl backdrop-blur-xl">
       {near === "maha-darwaja" ? "Press E · Enter through Maha Darwaja" : `Press E · Explore ${near === "proxyai" ? "ProxyAI" : near === "smart-village-management" ? "Digital Gram" : near === "culture" ? "Cultural Village" : near === "journey" ? "Sahyadri Journey" : near === "final-horizon" ? "Final Horizon" : "Interview Coach"}`}
     </button>}
   </div>;
