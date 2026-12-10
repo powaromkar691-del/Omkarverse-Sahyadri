@@ -17,6 +17,7 @@ An immersive portfolio world whose defining historical setting is Raigad Fort, M
 - Gamepad support: left stick to ride, right stick to orbit, A to interact, LB to jump, X to gallop, B to stop and Y to reset
 - **M** opens the illustrative world map and discovery tracker; ride close to landmarks to record discoveries
 - **?** opens the in-world control guide; **Escape** closes overlays
+- Three.js ACES filmic colour management, CC0 Poly Haven sky HDRI for image-based lighting, and tiled 1K basalt PBR maps (albedo, OpenGL normal and roughness) applied to the gateway, bastions, ramparts and approach steps
 - Adaptive graphics quality, zone-responsive procedural ambience and adjustable sound volume
 - Three project strongholds for ProxyAI, Smart Village Management System and Interview Coach; ride close to a landmark and press **E** or use the on-screen prompt to open its case study
 - Dedicated Projects archive, individual case-study routes, About, Journey and Contact pages
