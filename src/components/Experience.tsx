@@ -1028,7 +1028,7 @@ function Horse({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCa
   useFrame((state, delta) => {
     if (!root.current) return;
     const dt = Math.min(delta, .033);
-    const manualInput = controls.forward || controls.back || controls.left || controls.right || controls.stop || Math.abs(controls.moveX) > .12 || Math.abs(controls.moveY) > .12;
+    const manualInput = controls.forward || controls.back || controls.left || controls.right || controls.gallop || controls.stop || controls.jump || Math.abs(controls.moveX) > .12 || Math.abs(controls.moveY) > .12;
     if (!autoTarget) {
       autoPath.current = null;
       autoArrivedId.current = null;
@@ -2633,8 +2633,8 @@ type NavigationTarget = { id: string; label: string; x: number; z: number };
 const MAP_DESTINATIONS = [
   { id: "maha-darwaja", label: "Maha Darwaja", x: 50, y: 10, worldX: 0, worldZ: -4.2 },
   { id: "proxyai", label: "ProxyAI", x: 50, y: 31, worldX: 0, worldZ: -12.5 },
-  { id: "smart-village-management", label: "Digital Gram", x: 20, y: 43, worldX: -10, worldZ: -25 },
-  { id: "interview-coach", label: "Interview Coach", x: 80, y: 43, worldX: 10, worldZ: -25 },
+  { id: "smart-village-management", label: "Digital Gram", x: 20, y: 43, worldX: -4.5, worldZ: -29 },
+  { id: "interview-coach", label: "Interview Coach", x: 80, y: 43, worldX: 4.5, worldZ: -29 },
   { id: "culture", label: "Cultural Village", x: 84, y: 67, worldX: 14, worldZ: -30 },
   { id: "journey", label: "Journey Ridge", x: 67, y: 83, worldX: 4.1, worldZ: 22 },
   { id: "final-horizon", label: "Final Horizon", x: 35, y: 94, worldX: -5.1, worldZ: 45 }
