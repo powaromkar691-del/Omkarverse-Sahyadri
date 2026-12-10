@@ -2960,7 +2960,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
       onPointerCancel={() => { cameraPointer.current = null; }}
       onLostPointerCapture={() => { cameraPointer.current = null; }}
     />
-    {gamepadConnected && <div className="pointer-events-none absolute left-1/2 top-16 z-30 -translate-x-1/2 rounded-full border border-[#c7a15b]/40 bg-[#101915]/75 px-4 py-2 text-center text-[9px] uppercase tracking-[.12em] text-[#e9ddc7]/80 backdrop-blur-xl">Controller connected · Left stick ride · Right stick camera · A explore · X gallop · B stop · Y reset</div>}
+    {gamepadConnected && <div className="pointer-events-none absolute left-1/2 top-16 z-30 -translate-x-1/2 rounded-full border border-[#c7a15b]/40 bg-[#101915]/75 px-4 py-2 text-center text-[9px] uppercase tracking-[.12em] text-[#e9ddc7]/80 backdrop-blur-xl">Controller connected · Left stick ride · Right stick camera · A explore · LB jump · X gallop · B stop · Y reset</div>}
     <div className="pointer-events-none absolute bottom-7 left-1/2 hidden -translate-x-1/2 items-center gap-5 rounded-full border border-[#e9ddc7]/20 bg-[#101915]/65 px-6 py-3 text-[9px] uppercase tracking-[.16em] text-[#e9ddc7]/75 backdrop-blur-xl md:flex">
       <span><b className="text-[#e87522]">W A S D</b> Ride</span><span><b className="text-[#e87522]">SHIFT</b> Gallop</span><span><b className="text-[#e87522]">SPACE</b> Stop</span><span><b className="text-[#e87522]">J</b> Jump</span><span><b className="text-[#e87522]">R</b> Reset</span><span><b className="text-[#e87522]">E</b> Interact</span>
     </div>
