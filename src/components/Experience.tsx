@@ -994,7 +994,7 @@ function MountedExplorer({ visible }: { visible: boolean }) {
   useFrame(({ clock }, delta) => {
     if (!mount.current || !visible) return;
     const t = clock.elapsedTime;
-    mount.current.position.y = 1.34 + Math.sin(t * 4.2) * .012;
+    mount.current.position.y = Math.sin(t * 4.2) * .012;
     mount.current.rotation.z = Math.sin(t * 2.1) * .008;
   });
   return <group ref={mount} visible={visible} position={[0, 0, .02]} scale={.82}>
@@ -1026,6 +1026,18 @@ function MountedExplorer({ visible }: { visible: boolean }) {
         <mesh position={[side * .35, .98, .04]} rotation={[0, 0, side * -.12]}><boxGeometry args={[.035, .42, .045]} /><meshStandardMaterial color="#3a261e" roughness={.8} /></mesh>
         <mesh position={[side * .37, .77, .02]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[.105, .018, 6, 16]} /><meshStandardMaterial color="#bd955c" metalness={.62} roughness={.35} /></mesh>
       </group>)}
+    </group>
+    {/* Hand-fitted leather bridle, brass cheek rings and reins */}
+    <group position={[0, 0, 0]}>
+      {[-1, 1].map((side) => <group key={"bridle-" + side}>
+        <mesh position={[side * .19, 1.58, -.72]} rotation={[.16, 0, side * -.12]} castShadow><boxGeometry args={[.035, .42, .045]} /><meshStandardMaterial color="#38231a" roughness={.78} /></mesh>
+        <mesh position={[side * .17, 1.39, -.91]} rotation={[.18, 0, side * -.08]} castShadow><boxGeometry args={[.035, .045, .28]} /><meshStandardMaterial color="#493023" roughness={.8} /></mesh>
+        <mesh position={[side * .2, 1.61, -.78]}><sphereGeometry args={[.032, 10, 8]} /><meshStandardMaterial color="#c29a61" metalness={.68} roughness={.34} /></mesh>
+      </group>)}
+      <mesh position={[0, 1.82, -.76]}><boxGeometry args={[.39, .045, .04]} /><meshStandardMaterial color="#4b3022" roughness={.8} /></mesh>
+      <mesh position={[0, 1.4, -.99]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[.13, .014, 6, 18]} /><meshStandardMaterial color="#c29a61" metalness={.68} roughness={.34} /></mesh>
+      <mesh position={[-.09, 1.73, -.57]} rotation={[.16, 0, -.12]}><cylinderGeometry args={[.012, .012, .66, 6]} /><meshStandardMaterial color="#3c261b" roughness={.78} /></mesh>
+      <mesh position={[.09, 1.73, -.57]} rotation={[.16, 0, .12]}><cylinderGeometry args={[.012, .012, .66, 6]} /><meshStandardMaterial color="#3c261b" roughness={.78} /></mesh>
     </group>
     {/* Scabbard at the rider's left hip */}
     <mesh position={[-.27, 1.57, .13]} rotation={[.18, 0, -.18]} castShadow><cylinderGeometry args={[.035, .045, .7, 8]} /><meshStandardMaterial color="#3b2119" roughness={.72} /></mesh>
