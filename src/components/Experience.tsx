@@ -2,8 +2,8 @@
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { CapsuleCollider, CylinderCollider, CuboidCollider, Physics, RigidBody, useRapier, type RapierCollider, type RapierRigidBody } from "@react-three/rapier";
-import { Environment, Float, Sparkles, Text } from "@react-three/drei";
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { Environment, Float, Sparkles, Text, useTexture } from "@react-three/drei";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import * as THREE from "three";
 import { AssetModel } from "@/components/AssetModel";
 import { CulturalWada } from "@/components/CulturalWada";
@@ -361,7 +361,7 @@ function Gate({ position }: { position: [number, number, number] }) {
     });
   }, []);
   const archTones = ["#927858", "#a08766", "#806b52", "#9a8060", "#887253", "#a38a69"];
-  return <group position={position}>
+  return <PBRStoneSurface filterDarkMaterials><group position={position}>
     {/* Deep-set gateway and heavy timber doors */}
     <mesh position={[0, 1.34, -.12]}><boxGeometry args={[2.38, 2.55, .18]} /><meshStandardMaterial color="#211c17" roughness={1} /></mesh>
     {[-1, 1].map((side) => <group key={side} position={[side * 1.48, 1.28, .12]}>
@@ -487,7 +487,7 @@ function Gate({ position }: { position: [number, number, number] }) {
       <boxGeometry args={[.42, .28, 1.05]} /><meshStandardMaterial color={i % 2 ? "#8d7050" : "#a18461"} roughness={.96} />
     </mesh>)}
     {/* The principal fort flag is mounted above the taller west bastion in the world composition. */}
-  </group>;
+  </group></PBRStoneSurface>;
 }
 
 function ProjectShrine({ position, title, accent = "#c48d68" }: { position: [number, number, number]; title: string; accent?: string }) {
@@ -2025,7 +2025,7 @@ function TrailShoulders() {
 
 function EntranceBastions() {
   const courseTones = ["#806348", "#927858", "#78634d", "#9a8060", "#887253"];
-  return <group>
+  return <PBRStoneSurface><group>
     {ENTRANCE_BASTIONS.map((bastion) => {
       const height = bastion.height;
       const topRadius = 1.66;
@@ -2078,7 +2078,7 @@ function EntranceBastions() {
         </mesh>
       </group>;
     })}
-  </group>;
+  </group></PBRStoneSurface>;
 }
 
 
@@ -2148,7 +2148,7 @@ function BasaltBlockwork({ side, run, face }: { side: number; run: number; face:
 
 function RampartWalls() {
   const wallRuns = RAMPART_CORRIDOR.wallRunCenters;
-  return <group>
+  return <PBRStoneSurface><group>
     {[-1, 1].map((side) => <group key={side}>
       {wallRuns.map((z, run) => <group key={z} position={[side * RAMPART_CORRIDOR.visualWallOffset, -1.16 + run * .035, z]}>
         <mesh position={[0, .82, 0]} castShadow receiveShadow>
@@ -2177,7 +2177,7 @@ function RampartWalls() {
         </mesh>)}
       </group>)}
     </group>)}
-  </group>;
+  </group></PBRStoneSurface>;
 }
 
 
@@ -2220,7 +2220,7 @@ function StoneSteps() {
     tone: ["#968064", "#88745b", "#a18a6b", "#806d55"][i % 4],
     phase: i % 2 ? .12 : -.08
   })), []);
-  return <group>
+  return <PBRStoneSurface><group>
     {/* Broad dressed treads with separate nosings and dark riser reveals. */}
     {courses.map((step, i) => <group key={i} position={[0, step.y, step.z]}>
       <mesh position={[0, -.075, 0]} castShadow receiveShadow>
@@ -2261,7 +2261,7 @@ function StoneSteps() {
       <boxGeometry args={[2.7, .16, .42]} />
       <meshStandardMaterial color="#b09a79" roughness={.97} />
     </mesh>
-  </group>;
+  </group></PBRStoneSurface>;
 }
 
 function SahyadriTree({ position, scale = 1 }: { position: [number, number, number]; scale?: number }) {
@@ -2524,6 +2524,42 @@ function TimeOfDayLighting({ profile }: { profile: GraphicsProfile }) {
       castShadow={profile !== "performance"} shadow-mapSize={profile === "high" ? [2048, 2048] : profile === "balanced" ? [1024, 1024] : [512, 512]} shadow-bias={-0.00015} shadow-normalBias={0.035} shadow-camera-far={100} />
     <hemisphereLight ref={sky} args={["#788779", "#4b4938", .7]} />
   </>;
+}
+
+function PBRStoneSurface({ children, filterDarkMaterials = false }: { children: ReactNode; filterDarkMaterials?: boolean }) {
+  const root = useRef<THREE.Group>(null);
+  const [albedo, normal, roughness] = useTexture([
+    "/textures/basalt/rock_01_diff_1k.jpg",
+    "/textures/basalt/rock_01_nor_gl_1k.jpg",
+    "/textures/basalt/rock_01_rough_1k.jpg"
+  ]);
+  useEffect(() => {
+    [albedo, normal, roughness].forEach((texture) => {
+      texture.wrapS = THREE.RepeatWrapping;
+      texture.wrapT = THREE.RepeatWrapping;
+      texture.repeat.set(2.4, 2.4);
+      texture.anisotropy = 8;
+      texture.needsUpdate = true;
+    });
+    albedo.colorSpace = THREE.SRGBColorSpace;
+    normal.colorSpace = THREE.NoColorSpace;
+    roughness.colorSpace = THREE.NoColorSpace;
+    root.current?.traverse((object) => {
+      const mesh = object as THREE.Mesh;
+      if (!mesh.isMesh || !mesh.material) return;
+      const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      materials.forEach((material) => {
+        if (!(material instanceof THREE.MeshStandardMaterial)) return;
+        if (filterDarkMaterials && material.color.getHSL({ h: 0, s: 0, l: 0 }).l < .29) return;
+        material.map = albedo;
+        material.normalMap = normal;
+        material.roughnessMap = roughness;
+        material.normalScale.set(.38, .38);
+        material.needsUpdate = true;
+      });
+    });
+  }, [albedo, normal, roughness, filterDarkMaterials]);
+  return <group ref={root}>{children}</group>;
 }
 
 function RockOutcrops() {
