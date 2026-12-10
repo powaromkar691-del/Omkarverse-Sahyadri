@@ -11,10 +11,10 @@ An immersive portfolio world whose defining historical setting is Raigad Fort, M
 - Cinematic Raigad Fort-inspired entrance prototype; its current gateway, bastions and terrain remain procedural greybox elements and are not yet verified architectural reconstructions
 - Procedural horse prototype with idle movement and animated legs
 - Third-person follow camera
-- Keyboard riding controls: **W / A / S / D** or arrow keys to ride and steer, **Shift** to gallop, **Space** to brake, **R** to reset, **E** to interact
+- Keyboard riding controls: **W / A / S / D** or arrow keys to ride and steer, **Shift** to gallop, **J** to jump, **Space** to brake, **R** to reset, **E** to interact
 - Desktop camera orbit by dragging the right side of the scene; mouse wheel zooms the follow camera
 - Touch controls for mobile browsers, including a virtual joystick, hold-to-gallop, hold-to-stop and camera orbit/zoom
-- Gamepad support: left stick to ride, right stick to orbit, A to interact, X to gallop, B to stop and Y to reset
+- Gamepad support: left stick to ride, right stick to orbit, A to interact, LB to jump, X to gallop, B to stop and Y to reset
 - **M** opens the illustrative world map and discovery tracker; ride close to landmarks to record discoveries
 - **?** opens the in-world control guide; **Escape** closes overlays
 - Adaptive graphics quality, zone-responsive procedural ambience and adjustable sound volume
