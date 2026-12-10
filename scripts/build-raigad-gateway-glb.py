@@ -106,20 +106,20 @@ for side in (-1, 1):
 for side in (-1, 1):
     for row in range(6):
         y = .35 + row * .57
-        x = side * (2.25 + (row % 2) * .12)
-        box((x, y, .02), (1.52, .53, 1.12),
+        x = side * (1.72 + (row % 2) * .06)
+        box((x, y, .02), (.78, .53, 1.12),
             ("stone_warm", "stone", "stone_light", "basalt")[(row + (side > 0)) % 4])
-    box((side * 2.28, 3.73, .02), (1.78, .18, 1.32), "stone_light")
+    box((side * 1.78, 3.73, .02), (.9, .18, 1.32), "stone_light")
 
 # Upper spandrel and cornice stones.
 for row in range(2):
     y = 3.24 + row * .52
-    for col in range(9):
-        x = -2.72 + col * .68 + (row % 2) * .18
-        box((x, y, .02), (.64, .47, 1.14),
+    for col in range(7):
+        x = -1.8 + col * .6 + (row % 2) * .1
+        box((x, y, .02), (.55, .47, 1.14),
             ("stone", "stone_warm", "stone_light")[(row + col) % 3])
-box((0, 4.23, .02), (6.2, .2, 1.42), "basalt")
-box((0, 4.36, .02), (5.95, .09, 1.32), "stone_light")
+box((0, 4.23, .02), (4.45, .2, 1.42), "basalt")
+box((0, 4.36, .02), (4.3, .09, 1.32), "stone_light")
 
 # Inner arch ring: individual wedge stones with visible joint gaps.
 for index in range(13):
@@ -161,16 +161,16 @@ box((0, .055, -.64), (2.75, .11, .55), "stone_light")
 box((0, .015, -.42), (3.1, .07, .26), "basalt")
 
 # Lotus relief pair, placed on the outer face of the side piers.
-lotus_relief(-2.27, 1.48, -.59, .42)
-lotus_relief(2.27, 1.48, -.59, .42)
+lotus_relief(-1.98, 1.48, -.59, .42)
+lotus_relief(1.98, 1.48, -.59, .42)
 
 # Top parapet and merlons give the gateway a fortification silhouette.
-for index in range(9):
-    x = -2.72 + index * .68
-    box((x, 4.58, .02), (.42, .36, .72), "basalt")
-    box((x, 4.77, -.02), (.48, .06, .78), "stone_light")
+for index in range(7):
+    x = -1.8 + index * .6
+    box((x, 4.58, .02), (.36, .36, .72), "basalt")
+    box((x, 4.77, -.02), (.42, .06, .78), "stone_light")
 # Small brass bosses and stone pegs along the lintel band.
-for x in (-2.55, -1.7, -.85, 0, .85, 1.7, 2.55):
+for x in (-1.8, -1.2, -.6, 0, .6, 1.2, 1.8):
     cylinder_y((x, 4.08, -.62), .035, .035, "brass", 8)
 
 # Merge by material for predictable draw calls and compact GLB output.
