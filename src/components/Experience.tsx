@@ -1808,6 +1808,39 @@ function GroundCover() {
 }
 
 
+function VoxelOutcrops() {
+  const meshRef = useRef<THREE.InstancedMesh>(null);
+  const blocks = useMemo(() => Array.from({ length: 132 }, (_, index) => {
+    const side = index % 2 === 0 ? -1 : 1;
+    const x = side * (13.2 + ((index * 17) % 68) / 10);
+    const z = -39 + ((index * 29) % 88);
+    const height = .22 + ((index * 11) % 8) * .105;
+    const width = .38 + ((index * 7) % 8) * .12;
+    const depth = .4 + ((index * 13) % 7) * .13;
+    return { x, z, height, width, depth, tone: (index * 3) % 5, turn: (index % 4) * Math.PI / 2 };
+  }).filter((block) => Math.hypot(block.x - 14, block.z + 35) > 5), []);
+  useEffect(() => {
+    const mesh = meshRef.current;
+    if (!mesh) return;
+    const dummy = new THREE.Object3D();
+    const palette = ["#625b45", "#71674d", "#817357", "#526044", "#8a795b"];
+    blocks.forEach((block, index) => {
+      dummy.position.set(block.x, terrainHeight(block.x, block.z) + block.height / 2, block.z);
+      dummy.rotation.set(0, block.turn, 0);
+      dummy.scale.set(block.width, block.height, block.depth);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(index, dummy.matrix);
+      mesh.setColorAt(index, new THREE.Color(palette[block.tone]));
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  }, [blocks]);
+  return <instancedMesh ref={meshRef} args={[undefined, undefined, blocks.length]} castShadow receiveShadow>
+    <boxGeometry args={[1, 1, 1]} />
+    <meshStandardMaterial roughness={1} flatShading />
+  </instancedMesh>;
+}
+
 function StoneTrail() {
   const stones = useMemo(() => {
     // Interpretive riding line: a pair of blind bends keeps the gate out of
@@ -2706,6 +2739,7 @@ function World({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCa
     <MountainBackdrop />
     <MountainVegetation />
     <RockOutcrops />
+    <VoxelOutcrops />
     <ForestEdge />
     <StoneTrail />
     <TrailShoulders />
