@@ -964,7 +964,7 @@ function SahyadriJourneyTrail() {
   </group>;
 }
 
-function Horse({ controls, onNear, onZone, onCollect, root }: { controls: Controls; onNear: (slug: string | null) => void; onZone: (zone: SoundZone) => void; onCollect: (id: string) => void; root: React.RefObject<THREE.Group | null> }) {
+function Horse({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCancelAuto, root }: { controls: Controls; onNear: (slug: string | null) => void; onZone: (zone: SoundZone) => void; onCollect: (id: string) => void; autoTarget: NavigationTarget | null; onArrive: (id: string) => void; onCancelAuto: () => void; root: React.RefObject<THREE.Group | null> }) {
   const legs = useRef<THREE.Group[]>([]);
   const knees = useRef<THREE.Group[]>([]);
   const head = useRef<THREE.Group>(null);
@@ -977,6 +977,7 @@ function Horse({ controls, onNear, onZone, onCollect, root }: { controls: Contro
   const riderForearms = useRef<Array<THREE.Mesh | null>>([]);
   const barrel = useRef<THREE.Group>(null);
   const speed = useRef(0);
+  const autoPath = useRef<{ id: string; points: Array<{ x: number; z: number }>; index: number } | null>(null);
   const verticalVelocity = useRef(-1.2);
   const grounded = useRef(false);
   const jumpHeld = useRef(false);
@@ -1026,6 +1027,37 @@ function Horse({ controls, onNear, onZone, onCollect, root }: { controls: Contro
   useFrame((state, delta) => {
     if (!root.current) return;
     const dt = Math.min(delta, .033);
+    const manualInput = controls.forward || controls.back || controls.left || controls.right || controls.stop || Math.abs(controls.moveX) > .12 || Math.abs(controls.moveY) > .12;
+    if (autoTarget && autoPath.current?.id !== autoTarget.id) {
+      const start = root.current.position;
+      autoPath.current = { id: autoTarget.id, points: findRidingPath(start.x, start.z, autoTarget.x, autoTarget.z), index: 0 };
+    }
+    if (manualInput && autoPath.current) {
+      autoPath.current = null;
+      onCancelAuto();
+    }
+    let autoSteering: number | null = null;
+    let autoThrottle = false;
+    if (autoTarget && !manualInput && autoPath.current?.id === autoTarget.id) {
+      const route = autoPath.current;
+      let waypoint = route.points[Math.min(route.index, route.points.length - 1)] ?? { x: autoTarget.x, z: autoTarget.z };
+      let distance = Math.hypot(waypoint.x - root.current.position.x, waypoint.z - root.current.position.z);
+      while (distance < .9 && route.index < route.points.length - 1) {
+        route.index += 1;
+        waypoint = route.points[route.index];
+        distance = Math.hypot(waypoint.x - root.current.position.x, waypoint.z - root.current.position.z);
+      }
+      const finalDistance = Math.hypot(autoTarget.x - root.current.position.x, autoTarget.z - root.current.position.z);
+      if (finalDistance < 1.45) {
+        autoPath.current = null;
+        onArrive(autoTarget.id);
+      } else {
+        const desiredHeading = Math.atan2(waypoint.x - root.current.position.x, -(waypoint.z - root.current.position.z));
+        const headingError = Math.atan2(Math.sin(desiredHeading - heading.current), Math.cos(desiredHeading - heading.current));
+        autoSteering = THREE.MathUtils.clamp(headingError * 1.6, -1, 1);
+        autoThrottle = distance > .65;
+      }
+    }
     const jumpPressed = controls.jump && !jumpHeld.current;
     jumpHeld.current = controls.jump;
     if (jumpPressed && grounded.current) {
@@ -1037,14 +1069,14 @@ function Horse({ controls, onNear, onZone, onCollect, root }: { controls: Contro
     const gradeAhead = (terrainHeight(root.current.position.x + probeX * 1.25, root.current.position.z + probeZ * 1.25) - terrainHeight(root.current.position.x, root.current.position.z)) / 1.25;
     const slopeSpeedFactor = THREE.MathUtils.clamp(1 - Math.max(0, gradeAhead) * 1.35 - Math.max(0, -gradeAhead) * .3, .58, 1);
     const analogThrottle = THREE.MathUtils.clamp(controls.moveY, -1, 1);
-    const throttle = Math.abs(analogThrottle) > .08 ? analogThrottle : controls.forward ? 1 : controls.back ? -.45 : 0;
-    const desiredSpeed = controls.stop ? 0 : throttle > 0 ? throttle * (controls.gallop ? 8.2 : 3.4) * slopeSpeedFactor : throttle < 0 ? throttle * 3.3 * slopeSpeedFactor : 0;
+    const throttle = autoSteering !== null ? (autoThrottle ? 1 : 0) : Math.abs(analogThrottle) > .08 ? analogThrottle : controls.forward ? 1 : controls.back ? -.45 : 0;
+    const desiredSpeed = controls.stop ? 0 : throttle > 0 ? throttle * (autoSteering !== null ? 4.7 : controls.gallop ? 8.2 : 3.4) * slopeSpeedFactor : throttle < 0 ? throttle * 3.3 * slopeSpeedFactor : 0;
     const acceleration = controls.stop ? 10 : desiredSpeed === 0 ? 3.6 : 2.4;
     speed.current = THREE.MathUtils.damp(speed.current, desiredSpeed, acceleration, dt);
 
     // Steering follows the horse's travel direction: reverse steering is inverted.
     const analogSteering = THREE.MathUtils.clamp(controls.moveX, -1, 1);
-    const steering = Math.abs(analogSteering) > .08 ? analogSteering : Number(controls.right) - Number(controls.left);
+    const steering = autoSteering !== null ? autoSteering : Math.abs(analogSteering) > .08 ? analogSteering : Number(controls.right) - Number(controls.left);
     const travelFactor = Math.abs(speed.current) > .15 ? Math.sign(speed.current) : 1;
     const turnRate = THREE.MathUtils.lerp(.72, 1.55, THREE.MathUtils.clamp(Math.abs(speed.current) / 5, 0, 1));
     heading.current += steering * turnRate * travelFactor * dt;
@@ -2592,7 +2624,62 @@ function WadaPhysicsBoundary() {
   </RigidBody>;
 }
 
-function World({ controls, onNear, onZone, onCollect, cameraOrbit, cameraZoom, profile }: { controls: Controls; onNear: (slug: string | null) => void; onZone: (zone: SoundZone) => void; onCollect: (id: string) => void; cameraOrbit: { x: number; y: number }; cameraZoom: number; profile: GraphicsProfile }) {
+type NavigationTarget = { id: string; label: string; x: number; z: number };
+const MAP_DESTINATIONS = [
+  { id: "maha-darwaja", label: "Maha Darwaja", x: 50, y: 10, worldX: 0, worldZ: -4.2 },
+  { id: "proxyai", label: "ProxyAI", x: 50, y: 31, worldX: 0, worldZ: -12.5 },
+  { id: "smart-village-management", label: "Digital Gram", x: 20, y: 43, worldX: -10, worldZ: -25 },
+  { id: "interview-coach", label: "Interview Coach", x: 80, y: 43, worldX: 10, worldZ: -25 },
+  { id: "culture", label: "Cultural Village", x: 84, y: 67, worldX: 14, worldZ: -30 },
+  { id: "journey", label: "Journey Ridge", x: 67, y: 83, worldX: 4.1, worldZ: 22 },
+  { id: "final-horizon", label: "Final Horizon", x: 35, y: 94, worldX: -5.1, worldZ: 45 }
+] as const;
+
+function findRidingPath(startX: number, startZ: number, endX: number, endZ: number): Array<{ x: number; z: number }> {
+  const step = 1.25, minX = -21.25, minZ = -42.5, width = 35, height = 80;
+  const toCell = (x: number, z: number) => ({
+    x: THREE.MathUtils.clamp(Math.round((x - minX) / step), 0, width - 1),
+    z: THREE.MathUtils.clamp(Math.round((z - minZ) / step), 0, height - 1)
+  });
+  const toIndex = (x: number, z: number) => z * width + x;
+  const start = toCell(startX, startZ), goal = toCell(endX, endZ);
+  const blocked = (gx: number, gz: number, allowStart = false) => {
+    if (gx < 0 || gx >= width || gz < 0 || gz >= height) return true;
+    const x = minX + gx * step, z = minZ + gz * step;
+    if (z > RAMPART_CORRIDOR.minZ && z < RAMPART_CORRIDOR.maxZ && (x < RAMPART_CORRIDOR.minX + .35 || x > RAMPART_CORRIDOR.maxX - .35)) return true;
+    if (allowStart) return false;
+    return WORLD_OBSTACLES.some((obstacle) => Math.hypot(x - obstacle.x, z - obstacle.z) < obstacle.radius + .82);
+  };
+  const queue = [toIndex(start.x, start.z)];
+  const previous = new Int32Array(width * height).fill(-1);
+  const seen = new Uint8Array(width * height);
+  const startIndex = queue[0];
+  seen[startIndex] = 1;
+  const directions = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]] as const;
+  let found = -1;
+  for (let cursor = 0; cursor < queue.length; cursor++) {
+    const current = queue[cursor];
+    if (current === toIndex(goal.x, goal.z)) { found = current; break; }
+    const gx = current % width, gz = Math.floor(current / width);
+    for (const [dx, dz] of directions) {
+      const nx = gx + dx, nz = gz + dz, next = toIndex(nx, nz);
+      if (seen[next] || blocked(nx, nz)) continue;
+      if (dx !== 0 && dz !== 0 && (blocked(gx + dx, gz) || blocked(gx, gz + dz))) continue;
+      seen[next] = 1;
+      previous[next] = current;
+      queue.push(next);
+    }
+  }
+  if (found < 0) return [{ x: endX, z: endZ }];
+  const cells: number[] = [];
+  for (let at = found; at !== startIndex && at >= 0; at = previous[at]) cells.push(at);
+  cells.reverse();
+  const path = cells.map((index) => ({ x: minX + (index % width) * step, z: minZ + Math.floor(index / width) * step }));
+  path.push({ x: endX, z: endZ });
+  return path;
+}
+
+function World({ controls, onNear, onZone, onCollect, autoTarget, onArrive, onCancelAuto, onNavigate, cameraOrbit, cameraZoom, profile }: { controls: Controls; onNear: (slug: string | null) => void; onZone: (zone: SoundZone) => void; onCollect: (id: string) => void; autoTarget: NavigationTarget | null; onArrive: (id: string) => void; onCancelAuto: () => void; onNavigate: (target: NavigationTarget) => void; cameraOrbit: { x: number; y: number }; cameraZoom: number; profile: GraphicsProfile }) {
   const horseRef = useRef<THREE.Group>(null);
   return <>
     <TimeOfDayLighting profile={profile} />
@@ -2631,7 +2718,7 @@ function World({ controls, onNear, onZone, onCollect, cameraOrbit, cameraZoom, p
     <Flag position={[-4, -1.2, -5]} scale={.8} />
     <Flag position={[4, -1.2, -5]} scale={.8} />
     <StaticWorldColliders />
-    <Horse root={horseRef} controls={controls} onNear={onNear} onZone={onZone} onCollect={onCollect} />
+    <Horse root={horseRef} controls={controls} onNear={onNear} onZone={onZone} onCollect={onCollect} autoTarget={autoTarget} onArrive={onArrive} onCancelAuto={onCancelAuto} />
     <FollowCamera target={horseRef} galloping={controls.gallop} orbit={cameraOrbit} zoom={cameraZoom} />
     <Float speed={.35} rotationIntensity={.04} floatIntensity={.1}><mesh position={[-6, 3.5, -12]}><sphereGeometry args={[.8, 20, 16]} /><meshBasicMaterial color="#d6a46a" transparent opacity={.1} /></mesh></Float>
     {profile !== "performance" && <Sparkles count={profile === "high" ? 70 : 28} scale={[22, 7, 32]} size={1.1} speed={profile === "high" ? .16 : .1} color="#e8c38a" opacity={.42} />}
@@ -2784,6 +2871,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
   const [keys, setKeys] = useState<Controls>({ forward: false, back: false, left: false, right: false, gallop: false, stop: false, jump: false, moveX: 0, moveY: 0 });
   const [near, setNear] = useState<string | null>(null);
   const [mapOpen, setMapOpen] = useState(false);
+  const [autoTarget, setAutoTarget] = useState<NavigationTarget | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
   const [visited, setVisited] = useState<string[]>([]);
   const [collectedSigils, setCollectedSigils] = useState<string[]>([]);
@@ -2797,6 +2885,19 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
   const joystickPointer = useRef<number | null>(null);
   const joystickAxes = useRef({ x: 0, y: 0 });
   const [gamepadConnected, setGamepadConnected] = useState(false);
+  const handleNavigate = useCallback((target: NavigationTarget) => {
+    setAutoTarget(target);
+    setMapOpen(false);
+    setHelpOpen(false);
+    setDiscoveryToast("Riding to " + target.label);
+  }, []);
+  const handleArrive = useCallback((id: string) => {
+    const target = MAP_DESTINATIONS.find((point) => point.id === id);
+    setAutoTarget(null);
+    setVisited((current) => current.includes(id) ? current : [...current, id]);
+    setDiscoveryToast("Arrived at " + (target?.label ?? "destination"));
+  }, []);
+  const handleCancelAuto = useCallback(() => setAutoTarget(null), []);
   const handleCollect = useCallback((id: string) => {
     setCollectedSigils((current) => current.includes(id) ? current : [...current, id]);
     setDiscoveryToast("Saffron seal recovered");
@@ -2953,7 +3054,7 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
         {diagnosticsEnabled && <RendererTelemetry enabled={diagnosticsEnabled} onSample={handleRendererSample} />}
         <Physics gravity={[0, -9.81, 0]} colliders={false}>
           {qualityMode === "auto" && <AdaptiveQualityMonitor onProfile={setAutoProfile} />}
-          <World controls={keys} onNear={setNear} onZone={setSoundZone} onCollect={handleCollect} cameraOrbit={cameraOrbit} cameraZoom={cameraZoom} profile={profile} />
+          <World controls={keys} onNear={setNear} onZone={setSoundZone} onCollect={handleCollect} autoTarget={autoTarget} onArrive={handleArrive} onCancelAuto={handleCancelAuto} onNavigate={handleNavigate} cameraOrbit={cameraOrbit} cameraZoom={cameraZoom} profile={profile} />
         </Physics>
       </Suspense>
     </Canvas>
@@ -3001,25 +3102,19 @@ export default function Experience({ onProject }: { onProject: (slug: string) =>
       <div className="mt-4 rounded-xl border border-[#d6a46a]/20 bg-[radial-gradient(ellipse_at_50%_45%,rgba(80,111,79,.38),rgba(16,25,21,.2)_70%)] p-3">
         <div className="relative mx-auto h-48 max-w-[15rem]">
           <div className="absolute left-1/2 top-3 h-[88%] w-px -translate-x-1/2 rotate-[12deg] bg-gradient-to-b from-[#d6a46a]/10 via-[#d6a46a]/70 to-[#e87522]/20" />
-          {[
-            { id: "maha-darwaja", label: "Maha Darwaja", x: 50, y: 10 },
-            { id: "proxyai", label: "ProxyAI", x: 50, y: 31 },
-            { id: "smart-village-management", label: "Digital Gram", x: 20, y: 43 },
-            { id: "interview-coach", label: "Interview Coach", x: 80, y: 43 },
-            { id: "culture", label: "Cultural Village", x: 84, y: 67 },
-            { id: "journey", label: "Journey Ridge", x: 67, y: 83 },
-            { id: "final-horizon", label: "Final Horizon", x: 35, y: 94 }
-          ].map((point) => <div key={point.id} className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: point.x + "%", top: point.y + "%" }}>
-            <span className={"block h-3 w-3 rounded-full border " + (visited.includes(point.id) ? "border-[#f4f0e8] bg-[#e87522] shadow-[0_0_12px_#e87522]" : "border-[#d6a46a] bg-[#294737]")} />
-            <span className="absolute left-1/2 top-4 -translate-x-1/2 whitespace-nowrap text-[8px] text-[#e9ddc7]/75">{point.label}</span>
-          </div>)}
+          {MAP_DESTINATIONS.map((point) => <button key={point.id} type="button" title={`Ride to ${point.label}`} aria-label={`Ride horse to ${point.label}`} onClick={() => onNavigate({ id: point.id, label: point.label, x: point.worldX, z: point.worldZ })} className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full p-2 outline-none transition hover:scale-125 focus-visible:ring-2 focus-visible:ring-[#f4f0e8]" style={{ left: point.x + "%", top: point.y + "%" }}>
+            <span className={"block h-3.5 w-3.5 rounded-full border shadow-lg " + (autoTarget?.id === point.id ? "border-white bg-[#e87522] shadow-[0_0_16px_#e87522]" : visited.includes(point.id) ? "border-[#f4f0e8] bg-[#e87522] shadow-[0_0_12px_#e87522]" : "border-[#d6a46a] bg-[#294737]")} />
+            <span className="absolute left-1/2 top-7 -translate-x-1/2 whitespace-nowrap rounded bg-[#101915]/90 px-1.5 py-1 text-[8px] text-[#e9ddc7]/85">{point.label}</span>
+          </button>)}
         </div>
-        <p className="mt-2 text-center text-[8px] uppercase tracking-[.14em] text-[#e9ddc7]/40">Illustrative portfolio route · not a surveyed fort map</p>
+        <p className="mt-2 text-center text-[8px] uppercase tracking-[.14em] text-[#e9ddc7]/55">Select any glowing marker to send the horse there</p>
       </div>
       <div className="mt-4 flex items-center justify-between text-[10px] uppercase tracking-[.13em]"><span>Discoveries</span><span className="text-[#e87522]">{visited.length} / 7</span></div>
       <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-gradient-to-r from-[#c7a15b] to-[#e87522] transition-all" style={{ width: (visited.length / 7 * 100) + "%" }} /></div>
-      <p className="mt-3 text-xs leading-5 text-[#e9ddc7]/65">{visited.length >= 7 ? "All world landmarks discovered. The next horizon is yours to define." : "Ride close to a landmark to record it as discovered. Press E when the interaction prompt appears."}</p>
+      <p className="mt-3 text-xs leading-5 text-[#e9ddc7]/65">{autoTarget ? "Horse navigating to " + autoTarget.label + ". Use WASD or the joystick to take control." : "Choose a destination. The horse will find a route through the world; manual controls always take priority."}</p>
+      {autoTarget && <button type="button" onClick={() => setAutoTarget(null)} className="mt-3 w-full rounded-full border border-[#e87522]/45 px-3 py-2 text-[9px] uppercase tracking-[.15em] text-[#e9ddc7] hover:bg-[#e87522]/10">Cancel navigation</button>}
     </aside>}
+    {autoTarget && <div className="pointer-events-auto absolute bottom-24 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-full border border-[#d6a46a]/40 bg-[#101915]/90 px-4 py-2 text-[9px] uppercase tracking-[.13em] text-[#e9ddc7] shadow-xl backdrop-blur-xl"><span className="h-2 w-2 animate-pulse rounded-full bg-[#e87522]"/><span>Riding to {autoTarget.label}</span><button type="button" onClick={handleCancelAuto} className="ml-1 rounded-full border border-white/20 px-2 py-1 text-[8px] hover:border-[#e87522]">Cancel</button></div>}
     {helpOpen && <aside aria-label="Keyboard and controller controls" className="pointer-events-auto absolute right-4 top-16 z-50 w-[min(22rem,calc(100vw-2rem))] rounded-2xl border border-[#d6a46a]/35 bg-[#101915]/95 p-5 text-[#e9ddc7] shadow-2xl backdrop-blur-2xl md:right-5 md:top-28">
       <div className="flex items-start justify-between"><div><p className="text-[9px] uppercase tracking-[.22em] text-[#d6a46a]">Field guide</p><h2 className="mt-1 font-display text-xl text-[#f4f0e8]">How to ride</h2></div><button type="button" aria-label="Close controls" onClick={() => setHelpOpen(false)} className="rounded-full border border-white/15 px-3 py-1 text-xs hover:border-[#e87522]">×</button></div>
       <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-[10px]">
